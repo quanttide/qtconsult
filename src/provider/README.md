@@ -54,7 +54,6 @@ QTCONSULT_STORAGE=local QTCONSULT_DATA_DIR=data go run ./cmd/server
 QTCONSULT_STORAGE=s3 \
 QTCONSULT_S3_BUCKET=qtconsult-provider \
 QTCONSULT_S3_PREFIX=platform \
-QTCONSULT_API_TOKEN=<令牌> \
 go run ./cmd/server
 ```
 
@@ -84,7 +83,6 @@ QTCONSULT_WORKSPACE_ID=workspace1 go run ./cmd/server
 QTCONSULT_STORAGE=s3 \
 QTCONSULT_S3_BUCKET=<桶名> \
 QTCONSULT_S3_PREFIX=platform \
-QTCONSULT_API_TOKEN=<令牌> \
 go run ./cmd/server
 ```
 
@@ -93,7 +91,6 @@ go run ./cmd/server
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `QTCONSULT_ADDR` | 监听地址 | `:8080` |
-| `QTCONSULT_API_TOKEN` | 写操作令牌；空表示不鉴权 | `""` |
 | `QTCONSULT_WORKSPACE_ID` | 只对外暴露该工作区 | `""` |
 | `QTCONSULT_STORAGE` | 存储驱动：`local` / `s3` | `local` |
 | `QTCONSULT_DATA_DIR` | `local` 驱动的数据目录 | `data` |

@@ -15,9 +15,6 @@ func TestDefaults(t *testing.T) {
 	if cfg.Storage != "local" || cfg.DataDir != "data" {
 		t.Fatalf("默认存储应为本地目录，实际 %q %q", cfg.Storage, cfg.DataDir)
 	}
-	if cfg.APIToken != "" {
-		t.Fatalf("默认不开启鉴权，实际 %q", cfg.APIToken)
-	}
 	if cfg.LogLevel != "info" || cfg.LogFormat != "text" {
 		t.Fatalf("默认日志配置不对：%q %q", cfg.LogLevel, cfg.LogFormat)
 	}
@@ -25,7 +22,6 @@ func TestDefaults(t *testing.T) {
 
 func TestEnvOverride(t *testing.T) {
 	t.Setenv("QTCONSULT_ADDR", ":9000")
-	t.Setenv("QTCONSULT_API_TOKEN", "secret")
 	t.Setenv("QTCONSULT_WORKSPACE_ID", "workspace1")
 	t.Setenv("QTCONSULT_STORAGE", "s3")
 	t.Setenv("QTCONSULT_S3_BUCKET", "qtconsult-provider")
@@ -33,7 +29,7 @@ func TestEnvOverride(t *testing.T) {
 	t.Setenv("QTCONSULT_LOG_FORMAT", "json")
 
 	cfg := Load()
-	if cfg.Addr != ":9000" || cfg.APIToken != "secret" || cfg.WorkspaceID != "workspace1" {
+	if cfg.Addr != ":9000" || cfg.WorkspaceID != "workspace1" {
 		t.Fatalf("环境变量未生效：%+v", cfg)
 	}
 	if cfg.Storage != "s3" || cfg.LogFormat != "json" {

@@ -44,6 +44,20 @@ func fixtures(t *testing.T) string {
 // newServer 起一个打完样例的测试服务。
 func newServer(t *testing.T, opts Options) (*Server, store.Store, http.Handler) {
 	t.Helper()
+	if opts.AuthBase == "" {
+		// 写操作要登录：测试统一挂一个假身份云，/userinfo 回固定账号
+		auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Header.Get("Authorization") != "Bearer "+testToken {
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":"invalid_token"}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"sub":"sub-1","username":"顾问甲"}`))
+		}))
+		t.Cleanup(auth.Close)
+		opts.AuthBase = auth.URL
+	}
 	st, err := store.New(store.Config{Path: t.TempDir()})
 	if err != nil {
 		t.Fatalf("new store: %v", err)
@@ -68,6 +82,7 @@ func do(t *testing.T, h http.Handler, method, path, token, body string) *httptes
 		reader = strings.NewReader(body)
 	}
 	req := httptest.NewRequest(method, path, reader)
+	// 空 token 表示「不带凭据」；常量 testToken 表示带有效登录凭据
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -146,11 +161,14 @@ func TestGetProjectKeepsTasksAndCustomFields(t *testing.T) {
 	}
 }
 
+// testToken 是假身份云认可的凭据（见 newServer 的假上游）。
+const testToken = "good-token"
+
 func TestCardCRUD(t *testing.T) {
 	_, st, h := newServer(t, Options{})
 	base := "/workspaces/workspace1/projects/project1"
 
-	rec := do(t, h, http.MethodPost, base+"/cards", "",
+	rec := do(t, h, http.MethodPost, base+"/cards", testToken,
 		`{"id":"new-1","title":"新事实","description":"新建","type":"clarify"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("建卡状态码 %d（body=%s）", rec.Code, rec.Body.String())
@@ -169,7 +187,7 @@ func TestCardCRUD(t *testing.T) {
 		t.Fatalf("新建卡片未落存储")
 	}
 
-	rec = do(t, h, http.MethodPut, base+"/cards/c1", "", `{"title":"改标题","status":"done"}`)
+	rec = do(t, h, http.MethodPut, base+"/cards/c1", testToken, `{"title":"改标题","status":"done"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("改卡状态码 %d（body=%s）", rec.Code, rec.Body.String())
 	}
@@ -184,7 +202,7 @@ func TestCardCRUD(t *testing.T) {
 		t.Fatalf("id 不应被请求体改掉：%v", updated)
 	}
 
-	rec = do(t, h, http.MethodDelete, base+"/cards/new-1", "", "")
+	rec = do(t, h, http.MethodDelete, base+"/cards/new-1", testToken, "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("删卡状态码 %d", rec.Code)
 	}
@@ -200,48 +218,43 @@ func TestValidationAndMissing(t *testing.T) {
 	_, _, h := newServer(t, Options{})
 	base := "/workspaces/workspace1/projects/project1"
 
-	if rec := do(t, h, http.MethodPost, base+"/cards", "", `{"title":"没有 id"}`); rec.Code != http.StatusUnprocessableEntity {
+	if rec := do(t, h, http.MethodPost, base+"/cards", testToken, `{"title":"没有 id"}`); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("缺 id 应 422，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodPost, base+"/cards", "", `{"id":"x"}`); rec.Code != http.StatusUnprocessableEntity {
+	if rec := do(t, h, http.MethodPost, base+"/cards", testToken, `{"id":"x"}`); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("缺 title 应 422，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodPost, base+"/cards", "", `{"id":"c1","title":"重复"}`); rec.Code != http.StatusUnprocessableEntity {
+	if rec := do(t, h, http.MethodPost, base+"/cards", testToken, `{"id":"c1","title":"重复"}`); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("重复 id 应 422，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodPost, base+"/cards", "", `not-json`); rec.Code != http.StatusBadRequest {
+	if rec := do(t, h, http.MethodPost, base+"/cards", testToken, `not-json`); rec.Code != http.StatusBadRequest {
 		t.Fatalf("坏 JSON 应 400，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodPut, base+"/cards/zzz", "", `{"title":"x"}`); rec.Code != http.StatusNotFound {
+	if rec := do(t, h, http.MethodPut, base+"/cards/zzz", testToken, `{"title":"x"}`); rec.Code != http.StatusNotFound {
 		t.Fatalf("改不存在的卡片应 404，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodDelete, base+"/cards/zzz", "", ""); rec.Code != http.StatusNotFound {
+	if rec := do(t, h, http.MethodDelete, base+"/cards/zzz", testToken, ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("删不存在的卡片应 404，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodPost, "/workspaces/workspace1/projects/nope/cards", "", `{"id":"x","title":"y"}`); rec.Code != http.StatusNotFound {
+	if rec := do(t, h, http.MethodPost, "/workspaces/workspace1/projects/nope/cards", testToken, `{"id":"x","title":"y"}`); rec.Code != http.StatusNotFound {
 		t.Fatalf("往不存在的项目建卡应 404，实际 %d", rec.Code)
 	}
 }
 
-func TestAuthOnWrites(t *testing.T) {
-	_, _, h := newServer(t, Options{APIToken: "secret"})
+// 写操作对登录用户开放：没有共享写令牌，只认身份云凭据。
+func TestWritesRequireIdentity(t *testing.T) {
+	_, _, h := newServer(t, Options{})
 	base := "/workspaces/workspace1/projects/project1"
 	body := `{"id":"auth-1","title":"鉴权"}`
 
 	if rec := do(t, h, http.MethodPost, base+"/cards", "", body); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("无令牌写应 401，实际 %d", rec.Code)
+		t.Fatalf("无凭据写应 401，实际 %d", rec.Code)
 	}
 	if rec := do(t, h, http.MethodPost, base+"/cards", "wrong", body); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("错令牌写应 401，实际 %d", rec.Code)
+		t.Fatalf("错凭据写应 401，实际 %d", rec.Code)
 	}
-	if rec := do(t, h, http.MethodPost, base+"/cards", "workspace0:secret", body); rec.Code != http.StatusForbidden {
-		t.Fatalf("越界范围令牌应 403，实际 %d", rec.Code)
-	}
-	if rec := do(t, h, http.MethodPost, base+"/cards", "workspace1:secret", body); rec.Code != http.StatusCreated {
-		t.Fatalf("命中范围令牌应 201，实际 %d", rec.Code)
-	}
-	if rec := do(t, h, http.MethodGet, "/workspaces/workspace1/projects/project1", "", ""); rec.Code != http.StatusOK {
-		t.Fatalf("读接口不需要令牌，实际 %d", rec.Code)
+	if rec := do(t, h, http.MethodGet, base, "", ""); rec.Code != http.StatusOK {
+		t.Fatalf("读接口不需要凭据，实际 %d", rec.Code)
 	}
 }
 
@@ -249,7 +262,7 @@ func TestWorkspaceIsolationAndRestart(t *testing.T) {
 	dir := fixtures(t)
 	_, st, h := newServer(t, Options{FixturesDir: dir})
 
-	rec := do(t, h, http.MethodPost, "/workspaces/workspace0/projects/project0/cards", "",
+	rec := do(t, h, http.MethodPost, "/workspaces/workspace0/projects/project0/cards", testToken,
 		`{"id":"w0-only","title":"只在 workspace0"}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("建卡状态码 %d", rec.Code)

@@ -16,15 +16,12 @@ import (
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 
-	"github.com/quanttide/qtconsult-provider/internal/auth"
 	"github.com/quanttide/qtconsult-provider/internal/model"
 	"github.com/quanttide/qtconsult-provider/internal/store"
 )
 
 // Options 是服务装配参数。
 type Options struct {
-	// APIToken 写操作令牌；为空不鉴权。
-	APIToken string
 	// WorkspaceID 非空时只对外暴露该工作区。
 	WorkspaceID string
 	// FixturesDir 启动时导入的样例数据目录；为空跳过。
@@ -57,7 +54,6 @@ func New(st store.Store, opts Options) *Server {
 // Router 组装路由。健康检查与读接口公开，写接口过令牌守卫。
 func (s *Server) Router() http.Handler {
 	mux := http.NewServeMux()
-	guard := auth.Guard(s.opts.APIToken)
 
 	mux.HandleFunc("GET /healthz", s.health)
 
@@ -67,21 +63,19 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("GET /workspaces/{workspace_id}/projects/{project_id}", s.getProject)
 
 	mux.HandleFunc("GET /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", s.getCard)
-	mux.Handle("POST /workspaces/{workspace_id}/projects/{project_id}/cards", guard(http.HandlerFunc(s.createCard)))
-	mux.Handle("PUT /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", guard(http.HandlerFunc(s.updateCard)))
-	mux.Handle("DELETE /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", guard(http.HandlerFunc(s.deleteCard)))
+	mux.Handle("POST /workspaces/{workspace_id}/projects/{project_id}/cards", s.requireUser(http.HandlerFunc(s.createCard)))
+	mux.Handle("PUT /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", s.requireUser(http.HandlerFunc(s.updateCard)))
+	mux.Handle("DELETE /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", s.requireUser(http.HandlerFunc(s.deleteCard)))
 
-	// 认领与验收判定：身份走身份云，不套写令牌守卫（两者凭据语义不同）
+	// 认领与验收判定：判定只有认领人自己能写，凭身份云身份，不另造令牌
 	mux.HandleFunc("POST /claims", s.claims.Claim)
 	mux.HandleFunc("GET /claims", s.claims.List)
-	mux.Handle("GET /claims/all", guard(http.HandlerFunc(s.claims.ListAll)))
-	mux.Handle("PUT /admin/claims/{owner}/{solution}/acceptance", guard(http.HandlerFunc(s.claims.Review)))
 	mux.HandleFunc("PUT /claims/{solution}/acceptance", s.claims.Mark)
 
 	// 方案契约：读公开（Lite 直接读），写走写令牌守卫
 	mux.HandleFunc("GET /solutions", s.listSolutions)
 	mux.HandleFunc("GET /solutions/{slug}", s.getSolution)
-	mux.Handle("PUT /solutions/{slug}", guard(http.HandlerFunc(s.putSolution)))
+	mux.Handle("PUT /solutions/{slug}", s.requireUser(http.HandlerFunc(s.putSolution)))
 
 	return mux
 }
@@ -580,4 +574,16 @@ func (s *Server) seedSolutions() error {
 		}
 	}
 	return nil
+}
+
+// requireUser 要求请求带有效身份云凭据：写操作对登录用户开放，不再有共享写令牌。
+func (s *Server) requireUser(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, ok := s.claims.authenticate(w, r)
+		if !ok {
+			return
+		}
+		_ = user
+		next.ServeHTTP(w, r)
+	})
 }

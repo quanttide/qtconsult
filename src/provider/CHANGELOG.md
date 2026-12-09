@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### 移除
+
+- 删除共享写令牌：`QTCONSULT_API_TOKEN` / `internal/auth.Guard` / 作用域令牌全部删除。写操作（卡片增删改、方案契约写入）改为要求身份云登录凭据，判定只有认领人自己能写（`PUT /claims/{solution}/acceptance` 早就是身份云鉴权）
+- 删除 `GET /claims/all`（管理员台账）与 `PUT /admin/claims/{owner}/{solution}/acceptance`（管理员复核）：判定归认领人，另设一套令牌复核等于把判定权复制一份
+
+
 ## [0.3.0] - 2026-12-09
 
 正式版（同 0.3.0-beta.1，无功能变更）。

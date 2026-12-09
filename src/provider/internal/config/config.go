@@ -12,8 +12,6 @@ import (
 type Config struct {
 	// Addr 监听地址，默认 ":8080"。
 	Addr string
-	// APIToken 写操作令牌；为空表示不鉴权。
-	APIToken string
 	// WorkspaceID 非空时只对外暴露该工作区。
 	WorkspaceID string
 	// Storage 存储驱动：local（开发默认，数据落容器盘随实例回收即失）/ s3。
@@ -43,7 +41,6 @@ type Config struct {
 func Load() *Config {
 	return &Config{
 		Addr:              getEnv("QTCONSULT_ADDR", ":8080"),
-		APIToken:          getEnv("QTCONSULT_API_TOKEN", ""),
 		WorkspaceID:       getEnv("QTCONSULT_WORKSPACE_ID", ""),
 		Storage:           getEnv("QTCONSULT_STORAGE", "local"),
 		DataDir:           getEnv("QTCONSULT_DATA_DIR", "data"),

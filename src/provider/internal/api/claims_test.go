@@ -191,10 +191,14 @@ func TestSolutionsContractRoundTrip(t *testing.T) {
 
 	body := `{"slug":"vibe-working","name":"AI 办公平台选择","goal":"员工自己让 AI 读写文档。","acceptance":[{"id":"read","standard":"读得到自己的文档。"}]}`
 
-	// 写契约要写令牌
+	// 写契约要登录用户：没有共享写令牌了
 	rec := do(t, h, http.MethodPut, "/solutions/vibe-working", body, "")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("无凭据写契约应 401，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+	rec = do(t, h, http.MethodPut, "/solutions/vibe-working", body, "Bearer good-token")
 	if rec.Code != http.StatusOK {
-		t.Fatalf("无令牌时 apiToken 为空放行，期望 200，实际 %d: %s", rec.Code, rec.Body.String())
+		t.Fatalf("登录用户应能写契约，实际 %d: %s", rec.Code, rec.Body.String())
 	}
 
 	rec = do(t, h, http.MethodGet, "/solutions/vibe-working", "", "")
@@ -246,19 +250,5 @@ func TestMarkKeepsHistory(t *testing.T) {
 	}
 	if !got.Claim.History[0].Passed || got.Claim.History[1].Passed {
 		t.Fatalf("留痕顺序应保持先通过后不通过：%+v", got.Claim.History)
-	}
-}
-
-func TestListAllClaimsIsAdminView(t *testing.T) {
-	h := newClaimsServer(t, http.StatusOK, okUser)
-
-	do(t, h, http.MethodPost, "/claims", `{"solution":"ai-coding","org":"量潮科技"}`, "Bearer qtpat_1")
-
-	rec := do(t, h, http.MethodGet, "/claims/all", "", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
-	}
-	if !strings.Contains(rec.Body.String(), `"ai-coding"`) {
-		t.Fatalf("管理面应看到全部认领：%s", rec.Body.String())
 	}
 }

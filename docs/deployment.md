@@ -73,6 +73,6 @@
 ## 待补
 
 - **provider 镜像路径未启用**：仓内有 `Dockerfile`，但 ACR 推送凭证不在手，故本次改走 FC 代码包（`custom.debian12`）。改用镜像时需建 ACR 仓库 `quanttide/qtconsult-provider` 并补 `deploy-provider.yml`。
-- **写入令牌未设**：FC 未配 `QTCONSULT_API_TOKEN`，`PUT /solutions/{slug}` 与管理员验收入口当前无需令牌即可写。对外开放后应设令牌并只发给 Studio。
+- **写操作只认身份云登录**：共享写令牌已删除，`PUT /solutions/{slug}` 与卡片写操作都要带登录凭据；Studio 目前没有登录，写操作会 401。
 - **terraform 未纳管**：本轮 FC 函数与网关 API 均为手动配置，terraform init 因 provider 镜像不可达未能执行；后续纳管需 `terraform import` 现有资源。
 - **遗留探针**：调试期建的 `qtconsult-echo`（指向 httpbin 的透传探针）与 `qtconsult-probe` 函数未能删除（前者报 `DependencyViolationApi`，后者触发器已删、函数仍在），需在控制台清理。

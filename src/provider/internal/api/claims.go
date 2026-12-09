@@ -124,19 +124,6 @@ func (h *ClaimsHandler) List(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, claimListResponse{Claims: claims}, http.StatusOK)
 }
 
-// ListAll GET /claims/all：全部认领记录（管理面，过写令牌守卫）。
-func (h *ClaimsHandler) ListAll(w http.ResponseWriter, r *http.Request) {
-	claims, err := h.Store.ListAllClaims()
-	if err != nil {
-		WriteError(w, CodeInternal, "claims not readable", http.StatusInternalServerError)
-		return
-	}
-	if claims == nil {
-		claims = []*model.Claim{}
-	}
-	WriteJSON(w, claimListResponse{Claims: claims}, http.StatusOK)
-}
-
 // Mark PUT /claims/{solution}/acceptance：给一条验收标准落结论。
 func (h *ClaimsHandler) Mark(w http.ResponseWriter, r *http.Request) {
 	user, ok := h.authenticate(w, r)
@@ -161,44 +148,6 @@ func (h *ClaimsHandler) Mark(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := claim.MarkCriterion(req.Criterion, req.Passed, user.Username, h.Now()); err != nil {
-		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
-		return
-	}
-	if err := h.Store.SaveClaim(claim); err != nil {
-		WriteError(w, CodeInternal, "claim not saved", http.StatusInternalServerError)
-		return
-	}
-	WriteJSON(w, claimResponse{Claim: *claim}, http.StatusOK)
-}
-
-// Review PUT /admin/claims/{owner}/{solution}/acceptance：顾问复核改判（管理面，令牌守卫）。
-//
-// 复核人由请求体带上（by）：Studio 以写令牌接入，还没有顾问角色模型；
-// 待角色模型落地后改为身份云 Bearer 取人，这里的字段随之收掉。
-func (h *ClaimsHandler) Review(w http.ResponseWriter, r *http.Request) {
-	owner := r.PathValue("owner")
-	solution := r.PathValue("solution")
-
-	claim, err := h.Store.LoadClaim(owner, solution)
-	if err != nil {
-		if store.IsNotFound(err) {
-			WriteError(w, CodeNotFound, "claim not found", http.StatusNotFound)
-			return
-		}
-		WriteError(w, CodeInternal, "claim not readable", http.StatusInternalServerError)
-		return
-	}
-
-	var req reviewRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		WriteError(w, CodeBadRequest, "invalid body", http.StatusBadRequest)
-		return
-	}
-	by := req.By
-	if by == "" {
-		by = "顾问复核"
-	}
-	if err := claim.MarkCriterion(req.Criterion, req.Passed, by, h.Now()); err != nil {
 		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
 		return
 	}

@@ -37,7 +37,6 @@ func main() {
 	}
 
 	srv := api.New(st, api.Options{
-		APIToken:    cfg.APIToken,
 		WorkspaceID: cfg.WorkspaceID,
 		FixturesDir: cfg.FixturesDir,
 		AuthBase:    cfg.AuthBase(),
@@ -55,7 +54,7 @@ func main() {
 	server := &http.Server{Addr: cfg.Addr, Handler: handler}
 
 	go func() {
-		slog.Info("listening", "addr", cfg.Addr, "storage", cfg.Storage, "auth", cfg.APIToken != "")
+		slog.Info("listening", "addr", cfg.Addr, "storage", cfg.Storage, "auth", "identity")
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server error", "error", err)
 			os.Exit(1)
