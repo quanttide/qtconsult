@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from './App'
-import { solutions, vibeWorking } from './data/solutions'
+import { solutions, vibeWorking, vibeWorkingDeployment } from './data/solutions'
 
 function renderAt(path: string) {
   return render(
@@ -23,12 +23,22 @@ describe('解决方案 lite', () => {
     expect(link).toHaveAttribute('href', '/solutions/vibe-working')
   })
 
-  it('solutions/vibe-working 详情展示计算与存储单元分工', () => {
+  it('solutions/vibe-working 详情把槽位与产品分开：产品落在本企业接入', () => {
     renderAt('/solutions/vibe-working')
 
-    expect(screen.getByText('WorkBuddy · 计算单元')).toBeInTheDocument()
-    expect(screen.getByText('腾讯文档 · 存储单元')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /← 解决方案/ })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('heading', { level: 2, name: '本企业接入' })).toBeInTheDocument()
+    Object.values(vibeWorkingDeployment).forEach((product) => {
+      expect(screen.getByText(product)).toBeInTheDocument()
+    })
+
+    const plan = [
+      vibeWorking.goal,
+      ...vibeWorking.steps,
+      ...vibeWorking.acceptance.map((item) => item.standard),
+    ].join()
+    Object.values(vibeWorkingDeployment).forEach((product) => {
+      expect(plan).not.toContain(product)
+    })
   })
 
   it('solutions/vibe-working 详情给出目标、部署步骤与验收标准', () => {

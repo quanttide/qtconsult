@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { findSolution, vibeWorking } from '../data/solutions'
+import { findSolution, vibeWorking, vibeWorkingDeployment } from '../data/solutions'
 
 export default function SolutionDetail() {
   const { slug } = useParams()
@@ -23,13 +23,27 @@ export default function SolutionDetail() {
       <div className="liteBadge">{verdict}</div>
       <p className="liteConclusion">{vibeWorking.conclusion}</p>
       <div className="liteModules">
-        <span>
-          {vibeWorking.compute.name} · {vibeWorking.compute.role}
-        </span>
-        <span>
-          {vibeWorking.storage.name} · {vibeWorking.storage.role}
-        </span>
+        <span>{vibeWorking.slots.storage}</span>
+        <span>{vibeWorking.slots.compute}</span>
+        <span>{vibeWorking.slots.connector}</span>
       </div>
+      <section className="liteSection">
+        <h2>本企业接入</h2>
+        <dl className="liteDeployment">
+          <div>
+            <dt>{vibeWorking.slots.storage}</dt>
+            <dd>{vibeWorkingDeployment.storage}</dd>
+          </div>
+          <div>
+            <dt>{vibeWorking.slots.compute}</dt>
+            <dd>{vibeWorkingDeployment.compute}</dd>
+          </div>
+          <div>
+            <dt>{vibeWorking.slots.connector}</dt>
+            <dd>{vibeWorkingDeployment.connector}</dd>
+          </div>
+        </dl>
+      </section>
       <section className="liteSection">
         <h2>目标</h2>
         <p className="liteGoal">{vibeWorking.goal}</p>

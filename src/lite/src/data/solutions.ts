@@ -1,6 +1,8 @@
 /**
  * 方案注册表：加一个方案 = 加一条记录再发版（lite/v0.x.y）。
  * 首页只列打包单元，详情走 /solutions/<slug>。
+ *
+ * 方案固定的是槽位与验收，产品名不进方案——产品只出现在「本企业接入」里。
  */
 
 export interface SolutionMeta {
@@ -15,11 +17,18 @@ export interface AcceptanceCriterion {
   standard: string
 }
 
+/** 本企业接入：换一家企业只改这一段，目标与验收标准不动 */
+export interface Deployment {
+  storage: string
+  compute: string
+  connector: string
+}
+
 export const solutions: SolutionMeta[] = [
   {
     slug: 'vibe-working',
     name: 'AI 办公平台选择',
-    summary: 'WorkBuddy 计算单元 + 腾讯文档存储单元，服务一个企业的 AI 办公升级改造。',
+    summary: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
   },
 ]
 
@@ -31,17 +40,16 @@ export function findSolution(slug: string): SolutionMeta | undefined {
 export const vibeWorking = {
   name: 'AI 办公平台选择',
   problem: '企业 AI 办公升级改造的平台选型：用什么平台组合把 AI 装进日常办公。',
-  conclusion: 'WorkBuddy + 腾讯文档组合，用于一个企业的 AI 办公升级改造。',
-  compute: { name: 'WorkBuddy', role: '计算单元' },
-  storage: { name: '腾讯文档', role: '存储单元' },
+  conclusion: '存储单元 + 计算单元 + 连接器，用于一个企业的 AI 办公升级改造。',
+  slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
   decidedAt: '2026-11-24',
-  goal: '员工在自己的电脑上、用自己已登录的腾讯文档，就能让 AI 读到并改写文档，全程不需要顾问在场。',
+  goal: '员工在自己的电脑上、用自己已登录的文档平台，就能让 AI 读到并改写文档，全程不需要顾问在场。',
   steps: [
-    '员工用本人账号登录腾讯文档，建一份测试文档，正文写两句——存储单元就位。',
-    '员工在自己电脑上装 WorkBuddy，登录本人账号——计算单元就位。',
-    '在 WorkBuddy 里按界面提示接入腾讯文档，并确认授权的账号是员工本人——接入由人做，AI 接不了。',
-    '接入后让 WorkBuddy 读一次测试文档的第一句，读得到才算接上；读不到按界面提示补权限。',
-    '换一个没参与部署的员工，只看这份手册自己走一遗。',
+    '员工用本人账号登录本企业的存储平台，建一份测试文档，正文写两句——存储单元就位。',
+    '员工在自己电脑上装本企业的计算单元客户端，登录本人账号——计算单元就位。',
+    '在客户端里按界面提示接入存储平台，并确认授权的账号是员工本人——接入由人做，AI 接不了。',
+    '接入后让计算单元读一次测试文档的第一句，读得到才算接上；读不到按界面提示补权限。',
+    '换一个没参与部署的员工，只看这份手册自己走一遍。',
   ],
   acceptance: [
     { id: 'read', standard: '员工能让 AI 读到自己文档的正文，且读不到自己没权限的文档。' },
@@ -50,4 +58,11 @@ export const vibeWorking = {
   ] as AcceptanceCriterion[],
   source:
     'https://github.com/quanttide/quanttide-profile-of-consulting-management/blob/main/vibe-working/platform-decision/index.md',
+}
+
+/** 本企业接入：我们自己这套用飞书，换企业只改这里 */
+export const vibeWorkingDeployment: Deployment = {
+  storage: '飞书云文档',
+  compute: 'WorkBuddy',
+  connector: '飞书连接器',
 }
