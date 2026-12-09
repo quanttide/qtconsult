@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+### 变更
+
+- Provider 由 Python FastAPI 全量重写为 Go：`cmd/server` + `internal/{api,auth,config,middleware,model,store,version}`，接口路径与响应形状保持不变（工作区、项目、任务卡）
+- 卡片模型改为扁平任务：`Project{id,name,title,tasks}`，阶段由 `type`（clarify / research / decide / execute）区分；`lists` 四列表与样例数据、Studio 早已脱节，随之取消
+- 写接口按卡 id 操作：`PUT /workspaces/{wid}/projects/{pid}/cards/{cid}` 局部更新，只覆盖提交的字段
+- 存储驱动保留 `local` / `s3` 两个取值，对象键仍为 `<前缀>/<工作区>/<项目>.json`，已有桶数据直接可读
+
+### 新增
+
+- `GET /healthz`、优雅关闭、`slog` 日志（`QTCONSULT_LOG_LEVEL` / `QTCONSULT_LOG_FORMAT`）、CORS 中间件
+- Provider Go 测试 28 个：model / store（file、oss）/ auth / config / api
+
+### 移除
+
+- `src/provider/app/`、`src/provider/tests/`、`src/provider/pyproject.toml`、`src/provider/uv.lock`
+- `lists/{name}` 读取与 `POST /cards?list_name=` 写入：扁平任务模型下没有列表层
+
 ## [0.2.0] - 2026-05-08
 
 ### 新增

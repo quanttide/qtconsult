@@ -12,7 +12,7 @@
 - [x] 所有数据模型关联 Workspace，按 workspace_id 隔离读写
 - [x] Studio workspace 顶栏切换器（替代旧的选择页）
 - [x] 认证机制关联当前 workspace，限制跨 workspace 访问
-- [x] Provider 64 测试，79% 覆盖率
+- [x] Provider 28 测试（api / store / auth / config / model 五组），Go 重写后接口路径与数据形状不变
 - [x] Studio 41 测试，95% 覆盖率
 
 ### 进行中

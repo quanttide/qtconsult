@@ -3,7 +3,7 @@
 ## 项目概述
 
 量潮咨询服务平台，双端架构：
-- `src/provider/` — Python FastAPI 后端
+- `src/provider/` — Go 后端（`cmd/server` + `internal/`，数据面接口）
 - `src/studio/` — Flutter 前端（咨询看板），单包结构
 - 原 `src/studio/packages/`（data-sources、qtconsult-project）已取消，代码合并进 `src/studio/lib/`；`quanttide_project: ^0.2.0` 依赖 pub.dev
 
@@ -39,9 +39,9 @@ cd src/studio && flutter test
 cd src/studio && flutter build web
 cd src/studio && flutter run -d chrome
 
-# Python 后端
-cd src/provider && .venv/bin/python -m pytest tests/
-cd src/provider && .venv/bin/uvicorn app.main:app --reload
+# Go 后端
+cd src/provider && go build ./... && go vet ./... && go test ./...
+cd src/provider && go run ./cmd/server
 
 # Bloc 静态检查（一次性安装 CLI）
 dart pub global activate bloc_tools

@@ -6,4 +6,4 @@ PROJECT_DIR="$SCRIPT_DIR/.."
 PROVIDER_DIR="$PROJECT_DIR/src/provider"
 
 cd "$PROVIDER_DIR"
-uv run uvicorn app.main:app --reload
+go run ./cmd/server

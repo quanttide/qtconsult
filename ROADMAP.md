@@ -13,7 +13,7 @@
 ## 现状
 
 - Studio（Flutter）：四阶段作业看板可用，Workspace 数据隔离已落地，内部使用中
-- Provider（FastAPI）：支撑 Studio 的数据面
+- Provider（Go）：支撑 Studio 的数据面
 - Site、Lite：未启动
 
 ## 待办

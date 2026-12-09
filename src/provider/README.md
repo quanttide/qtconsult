@@ -1,62 +1,83 @@
-# QtConsult Provider
+# qtconsult-provider
 
-Backend data provider for the QtConsult board.
+qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，Go 标准库单二进制，容器部署到阿里云 FC。
 
-## Stack
+## 接口
 
-- Python 3.12+
-- FastAPI
-- Local JSON or S3-compatible storage
+| 方法 | 路径 | 说明 | 鉴权 |
+|------|------|------|------|
+| GET | `/healthz` | 健康检查 | 否 |
+| GET | `/workspaces` | 工作区列表（含 `project_ids`） | 否 |
+| GET | `/workspaces/{wid}` | 单个工作区 | 否 |
+| GET | `/workspaces/{wid}/projects` | 工作区下的项目 | 否 |
+| GET | `/workspaces/{wid}/projects/{pid}` | 看板全量数据（`id` / `name` / `title` / `tasks`） | 否 |
+| GET | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 单张任务卡 | 否 |
+| POST | `/workspaces/{wid}/projects/{pid}/cards` | 新建任务卡，阶段由 `type` 决定 | 是 |
+| PUT | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 局部更新任务卡，只覆盖提交的字段 | 是 |
+| DELETE | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 删除任务卡 | 是 |
 
-## Quick Start
+卡片是扁平任务模型：阶段用 `type` 区分（`clarify` / `research` / `decide` / `execute`），各阶段业务字段不同，未识别的字段原样保留，读写往返不丢。错误响应统一 `{"error":{"code","message"}}`。
 
-```bash
-python -m uvicorn app.main:app --reload
+## 结构
+
+```
+cmd/server/main.go        装配：config → 日志 → store → 样例与存储预热 → 路由 → 优雅关闭
+internal/config           默认值 + 环境变量覆盖
+internal/store            Store 接口 + Config{Driver,Path} + file / oss 两种驱动
+internal/model            Project / Task / Workspace
+internal/api              路由与处理函数、启动预热、旧数据迁移
+internal/auth             写操作 Bearer 令牌与工作区范围
+internal/middleware       CORS
+internal/version          构建版本号
 ```
 
-## Configuration
-
-| Variable | Description | Default |
-| --- | --- | --- |
-| `QTCONSULT_API_TOKEN` | Bearer token for write APIs. Empty disables auth. | `""` |
-| `QTCONSULT_STORAGE` | Storage backend: `local` or `s3`. | `local` |
-| `QTCONSULT_DATA_DIR` | Local data directory. | `src/provider/data` |
-| `QTCONSULT_S3_BUCKET` | S3-compatible bucket name. | `""` |
-| `QTCONSULT_S3_PREFIX` | Object key prefix. Use `platform` for provider-owned archive paths. | `""` |
-| `QTCONSULT_S3_REGION` | S3 region. | `cn-hangzhou` |
-| `QTCONSULT_S3_ENDPOINT_URL` | S3-compatible endpoint, such as Aliyun OSS. | `""` |
-| `QTCONSULT_S3_ACCESS_KEY_ID` | S3 access key ID. Falls back to normal boto3 credential resolution if empty. | `""` |
-| `QTCONSULT_S3_SECRET_ACCESS_KEY` | S3 secret access key. | `""` |
-| `QTCONSULT_S3_ADDRESSING_STYLE` | `virtual` or `path`. | `virtual` |
-
-Aliyun OSS S3-compatible example:
+## 运行
 
 ```bash
-QTCONSULT_STORAGE=s3
-QTCONSULT_S3_BUCKET=qtconsult-provider
-QTCONSULT_S3_PREFIX=platform
-QTCONSULT_S3_REGION=cn-hangzhou
-QTCONSULT_S3_ENDPOINT_URL=https://oss-cn-hangzhou.aliyuncs.com
-QTCONSULT_S3_ACCESS_KEY_ID=...
-QTCONSULT_S3_SECRET_ACCESS_KEY=...
-QTCONSULT_S3_ADDRESSING_STYLE=virtual
+# 本地：数据落 data/，样例从 ../../assets/fixtures 导入
+cd src/provider && go run ./cmd/server
+
+# 开发时只锁一个工作区
+QTCONSULT_WORKSPACE_ID=workspace1 go run ./cmd/server
+
+# 生产形态：对象存储驱动 + 令牌
+QTCONSULT_STORAGE=s3 \
+QTCONSULT_S3_BUCKET=<桶名> \
+QTCONSULT_S3_PREFIX=platform \
+QTCONSULT_API_TOKEN=<令牌> \
+go run ./cmd/server
 ```
 
-The `platform/` prefix aligns provider-owned data with the hot archive layout in `docs/dev-guide.md` 的存储与运维一节.
+## 配置
 
-## API
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `QTCONSULT_ADDR` | 监听地址 | `:8080` |
+| `QTCONSULT_API_TOKEN` | 写操作令牌；空表示不鉴权 | `""` |
+| `QTCONSULT_WORKSPACE_ID` | 只对外暴露该工作区 | `""` |
+| `QTCONSULT_STORAGE` | 存储驱动：`local` / `s3` | `local` |
+| `QTCONSULT_DATA_DIR` | `local` 驱动的数据目录 | `data` |
+| `QTCONSULT_FIXTURES_DIR` | 启动时导入的样例目录 | `../../assets/fixtures` |
+| `QTCONSULT_S3_BUCKET` | `s3` 驱动的桶名 | `""` |
+| `QTCONSULT_S3_PREFIX` | 对象键前缀（`platform/` 与归档布局对齐） | `""` |
+| `QTCONSULT_S3_ENDPOINT_URL` | OSS 地域端点 | `https://oss-cn-hangzhou.aliyuncs.com` |
+| `QTCONSULT_S3_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | 显式凭证；空则取 `OSS_ACCESS_KEY_ID` / FC 角色注入 | `""` |
+| `QTCONSULT_LOG_LEVEL` / `QTCONSULT_LOG_FORMAT` | 日志级别与格式（`text` / `json`） | `info` / `text` |
 
-| Method | Path | Description | Auth |
-| --- | --- | --- | --- |
-| `GET` | `/project` | Get the full project. | No |
-| `GET` | `/project/lists/{name}` | Get one board list. | No |
-| `GET` | `/project/cards/{id}` | Get one card. | No |
-| `POST` | `/project/cards?list_name={name}` | Create a card. | Yes |
-| `PUT` | `/project/cards/{id}` | Patch a card. | Yes |
-| `DELETE` | `/project/cards/{id}` | Delete a card. | Yes |
+存储键：`local` 为 `<数据目录>/<工作区>/<项目>.json`，`s3` 为 `<前缀>/<工作区>/<项目>.json`，两边同构。
 
-## Test
+## 令牌
+
+- `Bearer <secret>`：全局令牌，可写任意工作区
+- `Bearer <workspace>:<secret>`：范围令牌，写其他工作区返回 403
+
+## 验证
 
 ```bash
-python -m pytest tests -q
+go build ./... && go vet ./... && go test ./...
 ```
+
+## 历史
+
+- 2026-05-08 `provider/v0.2.0`：Workspace 模型与二级路由（Python FastAPI）
+- FastAPI → Go 全量重写：接口路径与数据形状保持不变，卡片的阶段字段由 `lists` 四列表改为扁平 `tasks` + `type`，与 Studio 和样例数据对齐

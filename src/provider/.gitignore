@@ -1,5 +1,8 @@
-__pycache__/
-.venv/
-.pytest_cache/
-*.pyc
-data/
+/bin/
+/data/
+/server
+*.test
+*.out
+.env
+.idea/
+.vscode/

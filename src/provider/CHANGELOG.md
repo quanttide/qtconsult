@@ -1,5 +1,28 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- FastAPI → Go 全量重写：目录改为 `cmd/server` + `internal/{api,auth,config,middleware,model,store,version}`，删除 `app/`、`tests/` 与 `pyproject.toml`
+- 卡片模型改为扁平任务：`Project{id,name,title,tasks}`，阶段由卡上的 `type`（clarify / research / decide / execute）决定；原来的 `lists` 四列表与 fixtures、Studio 已经脱节，随之取消
+- 写接口改为按卡 id 操作：`POST/PUT/DELETE /workspaces/{wid}/projects/{pid}/cards[/{cid}]`；`PUT` 局部更新，只覆盖提交的字段
+- 存储驱动改名：`local` / `s3` 值不变，`Store` 接口改为项目级 `Load / Save / ListWorkspaces / ListProjects`，本地写盘先写临时文件再改名
+- 错误响应统一为 `{"error":{"code","message"}}`
+
+### Added
+
+- `GET /healthz` 健康检查
+- 优雅关闭（SIGINT / SIGTERM，10 秒超时）与 `slog` 日志（`QTCONSULT_LOG_LEVEL` / `QTCONSULT_LOG_FORMAT`）
+- CORS 中间件（回显 Origin、允许 Authorization、`OPTIONS` 204）
+- `internal/version` 版本号
+- Go 测试：model / store / ossstore / auth / config / api 六组
+
+### Removed
+
+- `GET /workspaces/{wid}/projects/{pid}/lists/{name}` 与 `POST /cards?list_name=`：扁平任务模型下没有列表层
+- `QTCONSULT_S3_REGION` / `QTCONSULT_S3_ADDRESSING_STYLE`：改用 OSS 原生端点与 SDK，地域由 endpoint 表达
+
 ## [0.2.0] - 2026-05-08
 
 ### Added
