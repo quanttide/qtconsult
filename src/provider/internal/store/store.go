@@ -18,7 +18,7 @@ import (
 // ErrNotFound 表示对象不存在。
 var ErrNotFound = errors.New("not found")
 
-// Store 是看板数据的读写契约。
+// Store 是看板数据与认领记录的读写契约。
 type Store interface {
 	// Load 读取一个项目；不存在时返回 ErrNotFound。
 	Load(workspaceID, projectID string) (*model.Project, error)
@@ -28,6 +28,12 @@ type Store interface {
 	ListWorkspaces() ([]string, error)
 	// ListProjects 列出一个工作区内的项目名，按字典序。
 	ListProjects(workspaceID string) ([]string, error)
+	// LoadClaim 读取一个认领记录；不存在时返回 ErrNotFound。
+	LoadClaim(owner, solution string) (*model.Claim, error)
+	// SaveClaim 写入一个认领记录，整体覆盖。
+	SaveClaim(claim *model.Claim) error
+	// ListClaims 列出某人的全部认领记录，按方案名排序。
+	ListClaims(owner string) ([]*model.Claim, error)
 	// Close 释放存储资源。
 	Close() error
 }

@@ -15,6 +15,11 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 | POST | `/workspaces/{wid}/projects/{pid}/cards` | 新建任务卡，阶段由 `type` 决定 | 是 |
 | PUT | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 局部更新任务卡，只覆盖提交的字段 | 是 |
 | DELETE | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 删除任务卡 | 是 |
+| GET | `/claims` | 当前登录人认领的方案（含验收判定） | 身份云 |
+| POST | `/claims` | 认领一个方案，带本企业接入的三个产品（幂等） | 身份云 |
+| PUT | `/claims/{solution}/acceptance` | 给一条验收标准落结论（谁、什么时候由服务端盖章） | 身份云 |
+
+认领接口的凭据不是写令牌，而是身份云的 Bearer：provider 拿它回查 `qtcloud-auth/userinfo`，认领人与判定人由服务端回填，客户端不传用户 id。认领记录落在 `<prefix>/claims/<owner>/<solution>.json`，同一人同一方案只留一条——重复认领返回既有记录，产品组合不被后来的请求覆盖。
 
 卡片是扁平任务模型：阶段用 `type` 区分（`clarify` / `research` / `decide` / `execute`），各阶段业务字段不同，未识别的字段原样保留，读写往返不丢。错误响应统一 `{"error":{"code","message"}}`。
 

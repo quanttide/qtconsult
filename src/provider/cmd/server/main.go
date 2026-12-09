@@ -40,6 +40,7 @@ func main() {
 		APIToken:    cfg.APIToken,
 		WorkspaceID: cfg.WorkspaceID,
 		FixturesDir: cfg.FixturesDir,
+		AuthBase:    cfg.AuthBase(),
 	})
 	if err := srv.Seed(); err != nil {
 		slog.Error("seed failed", "error", err)

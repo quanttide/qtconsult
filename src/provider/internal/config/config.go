@@ -3,6 +3,7 @@ package config
 
 import (
 	"os"
+	"strings"
 
 	"github.com/quanttide/qtconsult-provider/internal/store"
 )
@@ -33,6 +34,8 @@ type Config struct {
 	LogLevel string
 	// LogFormat text / json（容器里用 json）。
 	LogFormat string
+	// APIBaseURL API 网关基址，派生认领接口唯一的身份上游：身份云 = <base>/qtcloud-auth。
+	APIBaseURL string
 }
 
 // Load 从环境变量加载配置，缺失时使用默认值。
@@ -51,8 +54,12 @@ func Load() *Config {
 		S3AccessKeySecret: getEnv("QTCONSULT_S3_SECRET_ACCESS_KEY", ""),
 		LogLevel:          getEnv("QTCONSULT_LOG_LEVEL", "info"),
 		LogFormat:         getEnv("QTCONSULT_LOG_FORMAT", "text"),
+		APIBaseURL:        getEnv("QTCONSULT_API_BASE_URL", "https://api.quanttide.com"),
 	}
 }
+
+// AuthBase 身份云基址（qtcloud-auth）；认领与验收判定一律回查它，不本地判定身份。
+func (c *Config) AuthBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-auth" }
 
 // StoreConfig 把服务配置映射成存储驱动配置：local 用数据目录，s3 用桶名。
 func (c *Config) StoreConfig() store.Config {

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+
 	"github.com/quanttide/qtconsult-provider/internal/auth"
 	"github.com/quanttide/qtconsult-provider/internal/model"
 	"github.com/quanttide/qtconsult-provider/internal/store"
@@ -27,6 +29,8 @@ type Options struct {
 	WorkspaceID string
 	// FixturesDir 启动时导入的样例数据目录；为空跳过。
 	FixturesDir string
+	// AuthBase 身份云基址（qtcloud-auth）；为空则认领接口一律报上游不可用。
+	AuthBase string
 }
 
 // Server 持有看板内存状态与存储句柄。
@@ -36,6 +40,8 @@ type Server struct {
 
 	mu         sync.RWMutex
 	workspaces map[string]map[string]*model.Project
+
+	claims *ClaimsHandler
 }
 
 // New 创建服务。
@@ -44,6 +50,7 @@ func New(st store.Store, opts Options) *Server {
 		store:      st,
 		opts:       opts,
 		workspaces: make(map[string]map[string]*model.Project),
+		claims:     NewClaimsHandler(identity.New(opts.AuthBase), st),
 	}
 }
 
@@ -63,6 +70,11 @@ func (s *Server) Router() http.Handler {
 	mux.Handle("POST /workspaces/{workspace_id}/projects/{project_id}/cards", guard(http.HandlerFunc(s.createCard)))
 	mux.Handle("PUT /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", guard(http.HandlerFunc(s.updateCard)))
 	mux.Handle("DELETE /workspaces/{workspace_id}/projects/{project_id}/cards/{card_id}", guard(http.HandlerFunc(s.deleteCard)))
+
+	// 认领与验收判定：身份走身份云，不套写令牌守卫（两者凭据语义不同）
+	mux.HandleFunc("POST /claims", s.claims.Claim)
+	mux.HandleFunc("GET /claims", s.claims.List)
+	mux.HandleFunc("PUT /claims/{solution}/acceptance", s.claims.Mark)
 
 	return mux
 }
