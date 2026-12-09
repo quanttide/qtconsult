@@ -15,11 +15,27 @@ auth = oss2.Auth(access_key_id, access_key_secret)
 bucket = oss2.Bucket(auth, "oss-cn-hangzhou.aliyuncs.com", "qtconsult-studio")
 
 local_dir = "build/web"
+
+# 缓存策略：入口文件必须每次回源，带 hash 的产物与 canvaskit 长缓存。
+# Flutter 的 main.dart.js 文件名不带 hash，靠 service worker 校验版本，故归入口文件一类。
+NO_CACHE = {"index.html", "flutter_service_worker.js", "version.json", "manifest.json"}
+
+
+def cache_control(oss_path: str) -> str:
+    if oss_path in NO_CACHE:
+        return "no-cache"
+    if oss_path.endswith(".html"):
+        return "no-cache"
+    return "public, max-age=31536000"
+
+
 for root, dirs, files in os.walk(local_dir):
     for file in files:
         local_path = os.path.join(root, file)
         oss_path = os.path.relpath(local_path, local_dir).replace(os.sep, "/")
-        bucket.put_object_from_file(oss_path, local_path)
+        bucket.put_object_from_file(
+            oss_path, local_path, headers={"Cache-Control": cache_control(oss_path)}
+        )
         print(f"Uploaded: {oss_path}")
 
 print("Done!")

@@ -1,4 +1,11 @@
 # Changelog
+## [Unreleased]
+
+### 修复
+
+- studio 上 HTTPS：`studio.consult.quanttide.com` 改由 CDN 承载（原直挂 OSS 无 TLS），acme.sh 签单域名证书并绑定 CDN，`https_force` + TLS1.3，绑定续期脚本
+- studio 加载慢：上传脚本按文件类别设 `Cache-Control`（入口文件 no-cache，其余长缓存），部署后刷新 CDN 边缘缓存
+- studio 未配置后端：仓库变量补齐 `QTCONSULT_PROVIDER_URL` 与 `QTCONSULT_API_BASE_URL`，构建时注入 `https://api.quanttide.com/qtconsult`
 
 ## [Unreleased]
 
