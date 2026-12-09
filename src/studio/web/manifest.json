@@ -1,11 +1,11 @@
 {
-    "name": "studio",
-    "short_name": "studio",
+    "name": "量潮咨询 Studio",
+    "short_name": "咨询 Studio",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "量潮咨询 Studio：认领台账与验收复核",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
