@@ -2,7 +2,7 @@ package store
 
 // 认领记录的存储：一个认领人一个目录，一个方案一个对象。
 //
-// 键布局 <prefix>/claims/<owner>/<solution>.json，file 与 oss 两种驱动同布局。
+// 键布局 <prefix>/solution/claims/<owner>/<solution>.json，file 与 oss 两种驱动同布局。
 // owner 来自身份云 sub，落键前一律过 validOwner 校验——不拿外部字符串直接拼路径。
 
 import (
@@ -16,9 +16,6 @@ import (
 
 	"github.com/quanttide/qtconsult-provider/internal/model"
 )
-
-// claimsDir 是认领记录的一级目录名。
-const claimsDir = "claims"
 
 // validOwner 只接受不含路径分隔符与上跳段的标识。
 func validOwner(owner string) error {
@@ -45,7 +42,7 @@ func validSolution(solution string) error {
 // ---------- file 驱动 ----------
 
 func (fs *fileStore) claimDir(owner string) string {
-	return filepath.Join(fs.path, claimsDir, owner)
+	return filepath.Join(fs.path, solutionGroup, claimsDir, owner)
 }
 
 func (fs *fileStore) claimPath(owner, solution string) string {
@@ -155,7 +152,7 @@ func (s *ossStore) claimPrefix(owner string) string {
 	if s.prefix != "" {
 		parts = append(parts, s.prefix)
 	}
-	parts = append(parts, claimsDir, owner)
+	parts = append(parts, solutionGroup, claimsDir, owner)
 	return strings.Join(parts, "/") + "/"
 }
 

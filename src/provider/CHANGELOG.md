@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 存储按业务域分组，对齐 qtclass provider 惯例：桶 `qtconsult-provider`，键 `<prefix>/board/<workspace>/<project>.json`（看板）与 `<prefix>/solution/claims/<owner>/<solution>.json`（认领）；`QTCONSULT_S3_BUCKET` 默认改 `qtconsult-provider`
+- 老键 `<prefix>/<workspace>/<project>.json` 仍可读，写入一律落新键，桶里已有对象不用搬家
+- `local` 驱动启动时打警告（容器盘随实例回收即失），README 补「数据出处」节：桶布局、ossutil 用法、生产形态
+
+
 ### Changed
 
 - FastAPI → Go 全量重写：目录改为 `cmd/server` + `internal/{api,auth,config,middleware,model,store,version}`，删除 `app/`、`tests/` 与 `pyproject.toml`

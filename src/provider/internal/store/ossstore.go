@@ -1,6 +1,6 @@
 package store
 
-// oss 驱动：一个项目一个对象，键 <prefix>/<workspace>/<project>.json。
+// oss 驱动：一个项目一个对象，键 <prefix>/board/<workspace>/<project>.json。
 //
 // 键布局与迁移前的 S3 兼容实现一致（prefix 缺省时直接以工作区为一级目录），
 // 桶里已有的对象不用搬家。凭证与 endpoint 对齐 qtclass provider 的 OSS 接入方式：
@@ -56,22 +56,27 @@ func newOSSStoreWith(prefix string, client objectStore) *ossStore {
 	return &ossStore{client: client, prefix: strings.Trim(prefix, "/")}
 }
 
-// key 是项目对象键：<prefix>/<workspace>/<project>.json。
+// key 是项目对象键：<prefix>/board/<workspace>/<project>.json。
 func (s *ossStore) key(workspaceID, projectID string) string {
-	parts := make([]string, 0, 3)
-	if s.prefix != "" {
-		parts = append(parts, s.prefix)
-	}
-	parts = append(parts, workspaceID, projectID+".json")
-	return strings.Join(parts, "/")
+	return s.projectPrefix(workspaceID) + projectID + ".json"
 }
 
-// workspacePrefix 是列工作区时的前缀，带尾部 "/" 以便按分隔符分组。
-func (s *ossStore) workspacePrefix() string {
+// legacyKey 是分组成型之前的老键：<prefix>/<workspace>/<project>.json。
+func (s *ossStore) legacyKey(workspaceID, projectID string) string {
+	return s.rootPrefix() + workspaceID + "/" + projectID + ".json"
+}
+
+// rootPrefix 是桶内前缀根，带尾部 "/"。
+func (s *ossStore) rootPrefix() string {
 	if s.prefix == "" {
 		return ""
 	}
 	return s.prefix + "/"
+}
+
+// workspacePrefix 是列工作区时的前缀（看板分组），带尾部 "/" 以便按分隔符分组。
+func (s *ossStore) workspacePrefix() string {
+	return s.rootPrefix() + boardGroup + "/"
 }
 
 // projectPrefix 是列项目时的前缀。
@@ -88,7 +93,15 @@ func (s *ossStore) Load(workspaceID, projectID string) (*model.Project, error) {
 		return nil, fmt.Errorf("store: 探测 %s: %w", key, err)
 	}
 	if !exists {
-		return nil, fmt.Errorf("store: %s/%s: %w", workspaceID, projectID, ErrNotFound)
+		// 老键仍在桶里：读得到就继续用，写入一律落新键
+		key = s.legacyKey(workspaceID, projectID)
+		exists, err = s.client.IsObjectExist(key)
+		if err != nil {
+			return nil, fmt.Errorf("store: 探测 %s: %w", key, err)
+		}
+		if !exists {
+			return nil, fmt.Errorf("store: %s/%s: %w", workspaceID, projectID, ErrNotFound)
+		}
 	}
 
 	body, err := s.client.GetObject(key)

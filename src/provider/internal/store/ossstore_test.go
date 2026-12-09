@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/quanttide/qtconsult-provider/internal/model"
 )
 
 // fakeBucket 是 objectStore 的内存实现，键按 "/" 分组成「目录」。
@@ -74,9 +76,9 @@ func TestOSSKeyLayout(t *testing.T) {
 		prefix string
 		want   string
 	}{
-		{"", "workspace1/project1.json"},
-		{"platform", "platform/workspace1/project1.json"},
-		{"/platform/", "platform/workspace1/project1.json"},
+		{"", "board/workspace1/project1.json"},
+		{"platform", "platform/board/workspace1/project1.json"},
+		{"/platform/", "platform/board/workspace1/project1.json"},
 	}
 	for _, c := range cases {
 		s := newOSSStoreWith(c.prefix, newFakeBucket())
@@ -93,8 +95,8 @@ func TestOSSSaveLoad(t *testing.T) {
 	if err := st.Save("workspace1", "project1", sampleProject("project1")); err != nil {
 		t.Fatalf("save: %v", err)
 	}
-	if _, ok := bucket.objects["platform/workspace1/project1.json"]; !ok {
-		t.Fatalf("对象键未按 prefix/workspace/project.json 落地：%v", bucket.objects)
+	if _, ok := bucket.objects["platform/board/workspace1/project1.json"]; !ok {
+		t.Fatalf("对象键未按 prefix/board/workspace/project.json 落地：%v", bucket.objects)
 	}
 
 	project, err := st.Load("workspace1", "project1")
@@ -125,8 +127,9 @@ func TestOSSList(t *testing.T) {
 			t.Fatalf("save: %v", err)
 		}
 	}
-	// 前缀外的对象不参与列举
-	bucket.objects["other/workspace9/project9.json"] = []byte(`{}`)
+	// 前缀外、以及分组外的老键都不参与列举
+	bucket.objects["other/board/workspace9/project9.json"] = []byte(`{}`)
+	bucket.objects["platform/workspace9/project9.json"] = []byte(`{}`)
 
 	workspaces, err := st.ListWorkspaces()
 	if err != nil {
@@ -154,11 +157,64 @@ func TestOSSSaveProducesParseableProject(t *testing.T) {
 	}
 
 	var project map[string]any
-	raw := bucket.objects["workspace1/project1.json"]
+	raw := bucket.objects["board/workspace1/project1.json"]
 	if err := json.Unmarshal(raw, &project); err != nil {
 		t.Fatalf("写入内容不是合法 JSON：%v", err)
 	}
 	if project["name"] != "project1" {
 		t.Fatalf("写入内容不对：%s", raw)
+	}
+}
+
+func TestOSSReadsLegacyKeyButWritesGrouped(t *testing.T) {
+	bucket := newFakeBucket()
+	st := newOSSStoreWith("platform", bucket)
+
+	// 分组成型前的老对象：键里没有 board/
+	legacy, err := json.Marshal(sampleProject("project1"))
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	bucket.objects["platform/workspace1/project1.json"] = legacy
+
+	project, err := st.Load("workspace1", "project1")
+	if err != nil {
+		t.Fatalf("老键应仍可读：%v", err)
+	}
+	if project.Name != "project1" {
+		t.Fatalf("读回内容不对：%+v", project)
+	}
+
+	if err := st.Save("workspace1", "project1", project); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	if _, ok := bucket.objects["platform/board/workspace1/project1.json"]; !ok {
+		t.Fatalf("写入应落到分组后的新键：%v", bucket.objects)
+	}
+}
+
+func TestOSSClaimKeyLayout(t *testing.T) {
+	bucket := newFakeBucket()
+	st := newOSSStoreWith("platform", bucket)
+	claim := &model.Claim{
+		Solution:  "vibe-working",
+		Owner:     "sub-1",
+		Username:  "顾问甲",
+		CreatedAt: "2026-12-09T00:00:00Z",
+		Marks:     map[string]model.Mark{},
+	}
+	if err := st.SaveClaim(claim); err != nil {
+		t.Fatalf("save claim: %v", err)
+	}
+	if _, ok := bucket.objects["platform/solution/claims/sub-1/vibe-working.json"]; !ok {
+		t.Fatalf("认领对象键未按 solution/claims/<owner>/<solution>.json 落地：%v", bucket.objects)
+	}
+
+	rows, err := st.ListClaims("sub-1")
+	if err != nil {
+		t.Fatalf("list claims: %v", err)
+	}
+	if len(rows) != 1 || rows[0].Solution != "vibe-working" {
+		t.Fatalf("认领列表不对：%+v", rows)
 	}
 }

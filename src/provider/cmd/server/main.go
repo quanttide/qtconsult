@@ -47,6 +47,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	if cfg.Storage == "" || cfg.Storage == "local" || cfg.Storage == "file" {
+		slog.Warn("storage driver is local: 数据落在容器盘，实例回收即失；生产请用 s3（桶 qtconsult-provider）")
+	}
+
 	handler := middleware.WithCORS(loggingMiddleware(srv.Router()))
 	server := &http.Server{Addr: cfg.Addr, Handler: handler}
 

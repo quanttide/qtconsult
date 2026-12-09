@@ -16,7 +16,8 @@ type Config struct {
 	APIToken string
 	// WorkspaceID 非空时只对外暴露该工作区。
 	WorkspaceID string
-	// Storage 存储驱动：local（默认）/ s3。
+	// Storage 存储驱动：local（开发默认，数据落容器盘随实例回收即失）/ s3。
+	// 生产一律 s3：桶名默认 qtconsult-provider，布局见 store 包注释。
 	Storage string
 	// DataDir local 驱动的数据目录。
 	DataDir string
@@ -47,7 +48,7 @@ func Load() *Config {
 		Storage:           getEnv("QTCONSULT_STORAGE", "local"),
 		DataDir:           getEnv("QTCONSULT_DATA_DIR", "data"),
 		FixturesDir:       getEnv("QTCONSULT_FIXTURES_DIR", "../../assets/fixtures"),
-		S3Bucket:          getEnv("QTCONSULT_S3_BUCKET", ""),
+		S3Bucket:          getEnv("QTCONSULT_S3_BUCKET", "qtconsult-provider"),
 		S3Prefix:          getEnv("QTCONSULT_S3_PREFIX", ""),
 		S3Endpoint:        getEnv("QTCONSULT_S3_ENDPOINT_URL", ""),
 		S3AccessKeyID:     getEnv("QTCONSULT_S3_ACCESS_KEY_ID", ""),

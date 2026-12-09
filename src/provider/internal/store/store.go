@@ -1,10 +1,16 @@
-// Package store 承载看板数据的持久化：一个项目一个对象，工作区是对象键的上一级目录。
+// Package store 承载业务数据的持久化：看板与方案认领两块，都按业务域分组落键。
+//
+// 桶布局与 qtclass provider 同一惯例（桶名 <应用>-provider，桶内按业务域分组）：
+//
+//	<prefix>/board/<workspace>/<project>.json       交付看板
+//	<prefix>/solution/claims/<owner>/<solution>.json  方案认领
 //
 // 两种驱动（Config{Driver, Path}）：
-//   - "file"：本地目录（开发与测试）
-//   - "oss"： 阿里云 OSS，键 <prefix>/<workspace>/<project>.json
+//   - "file"：本地目录（开发与测试），布局与桶内同构
+//   - "oss"： 阿里云 OSS（生产）
 //
 // 读方法返回 error：对象存储会失联，「读不到」与「读到了空项目」必须能区分。
+// 分组成型之前的老键（<prefix>/<workspace>/<project>.json）仍可读，写入一律用新键。
 package store
 
 import (
@@ -17,6 +23,16 @@ import (
 
 // ErrNotFound 表示对象不存在。
 var ErrNotFound = errors.New("not found")
+
+// 业务域分组：桶内的一级目录。
+const (
+	// boardGroup 交付看板（工作区 / 项目 / 任务卡）。
+	boardGroup = "board"
+	// solutionGroup 方案认领与验收判定，认领记录在 solutionGroup/claims/ 下。
+	solutionGroup = "solution"
+	// claimsDir 认领记录在 solutionGroup 下的二级目录。
+	claimsDir = "claims"
+)
 
 // Store 是看板数据与认领记录的读写契约。
 type Store interface {

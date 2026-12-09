@@ -34,8 +34,16 @@ func newFileStore(path string) (*fileStore, error) {
 }
 
 func (fs *fileStore) projectPath(workspaceID, projectID string) string {
+	return filepath.Join(fs.path, boardGroup, workspaceID, projectID+".json")
+}
+
+// legacyProjectPath 是分组成型之前的老路径：<path>/<workspace>/<project>.json。
+func (fs *fileStore) legacyProjectPath(workspaceID, projectID string) string {
 	return filepath.Join(fs.path, workspaceID, projectID+".json")
 }
+
+// boardDir 是看板分组的根目录。
+func (fs *fileStore) boardDir() string { return filepath.Join(fs.path, boardGroup) }
 
 // Load 读取一个项目文件。
 func (fs *fileStore) Load(workspaceID, projectID string) (*model.Project, error) {
@@ -44,10 +52,17 @@ func (fs *fileStore) Load(workspaceID, projectID string) (*model.Project, error)
 
 	data, err := os.ReadFile(fs.projectPath(workspaceID, projectID))
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, fmt.Errorf("store: %s/%s: %w", workspaceID, projectID, ErrNotFound)
+		if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("store: read %s/%s: %w", workspaceID, projectID, err)
 		}
-		return nil, fmt.Errorf("store: read %s/%s: %w", workspaceID, projectID, err)
+		// 老目录里的对象继续可读；写入一律落到分组后的新路径
+		data, err = os.ReadFile(fs.legacyProjectPath(workspaceID, projectID))
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil, fmt.Errorf("store: %s/%s: %w", workspaceID, projectID, ErrNotFound)
+			}
+			return nil, fmt.Errorf("store: read %s/%s: %w", workspaceID, projectID, err)
+		}
 	}
 
 	var project model.Project
@@ -90,7 +105,7 @@ func (fs *fileStore) ListWorkspaces() ([]string, error) {
 	fs.mu.RLock()
 	defer fs.mu.RUnlock()
 
-	entries, err := os.ReadDir(fs.path)
+	entries, err := os.ReadDir(fs.boardDir())
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
@@ -114,7 +129,7 @@ func (fs *fileStore) ListProjects(workspaceID string) ([]string, error) {
 	fs.mu.RLock()
 	defer fs.mu.RUnlock()
 
-	entries, err := os.ReadDir(filepath.Join(fs.path, workspaceID))
+	entries, err := os.ReadDir(filepath.Join(fs.boardDir(), workspaceID))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil

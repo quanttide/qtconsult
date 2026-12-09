@@ -23,6 +23,33 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 
 卡片是扁平任务模型：阶段用 `type` 区分（`clarify` / `research` / `decide` / `execute`），各阶段业务字段不同，未识别的字段原样保留，读写往返不丢。错误响应统一 `{"error":{"code","message"}}`。
 
+## 数据出处
+
+**事实源：OSS 桶 `qtconsult-provider`，按业务域分组**（对象键 = 本地目录相对路径，两侧同构）：
+
+```
+oss://qtconsult-provider/
+├── board/      <workspace>/<project>.json                       交付看板（工作区 / 项目 / 任务卡）
+└── solution/   claims/<owner>/<solution>.json                   方案认领与验收判定
+```
+
+- 数据不进二进制、不进镜像：改数据 = 传 OSS，不发版
+- 生产一律走 `QTCONSULT_STORAGE=s3`（桶名默认 `qtconsult-provider`）；`local` 只用于开发与测试，容器盘随实例回收即失，启动时会打警告
+- 分组成型之前的老键 `<prefix>/<workspace>/<project>.json` 仍可读，写入一律落新键——桶里已有对象不用搬家
+- 读失败回 500 / 503，不把「读不到」伪装成空数据
+
+```bash
+# 开发：本地目录直读，改文件立即生效
+QTCONSULT_STORAGE=local QTCONSULT_DATA_DIR=data go run ./cmd/server
+
+# 生产：对象存储 + 令牌
+QTCONSULT_STORAGE=s3 \
+QTCONSULT_S3_BUCKET=qtconsult-provider \
+QTCONSULT_S3_PREFIX=platform \
+QTCONSULT_API_TOKEN=<令牌> \
+go run ./cmd/server
+```
+
 ## 结构
 
 ```
