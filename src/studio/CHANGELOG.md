@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0-beta.1] - 2026-12-09
+
 ### 变更
 
 - Studio 按「认领台账 + 验收复核」整体重写：删除旧看板实现（工作区 / 四阶段任务卡 / bloc 状态机 / 本地缓存 / go_router 与 quanttide_project 依赖的用法），页面只留两块

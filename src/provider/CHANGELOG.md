@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.3.0-beta.1] - 2026-12-09
+
+### 新增
+
+- 方案认领接口三支：`GET /claims`（我的认领与判定）、`POST /claims`（认领方案，幂等，产品组合不被覆盖）、`PUT /claims/{solution}/acceptance`（落一条验收结论）；身份拿 Bearer 回查 `qtcloud-auth/userinfo`，认领人与判定人由服务端回填
+- 方案契约三支：`GET /solutions`、`GET /solutions/{slug}`、`PUT /solutions/{slug}`（写走令牌守卫），契约落 `<prefix>/solution/<slug>.json`，样例 `assets/fixtures/solutions/` 打底
+- 管理面两支：`GET /claims/all`（全部认领台账）、`PUT /admin/claims/{owner}/{solution}/acceptance`（顾问复核改判，判定追加留痕）
+- 判定追加留痕：`Claim.History` 记每次判定原文，`marks` 只记当前结论，改判不覆盖
+
 ### 变更
 
 - 存储按业务域分组，对齐 qtclass provider 惯例：桶 `qtconsult-provider`，键 `<prefix>/board/<workspace>/<project>.json`（看板）与 `<prefix>/solution/claims/<owner>/<solution>.json`（认领）；`QTCONSULT_S3_BUCKET` 默认改 `qtconsult-provider`
