@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { findSolution, vibeWorking, vibeWorkingDeployment } from '../data/solutions'
+import { findSolutionDetail } from '../data/solutions'
 
 export default function SolutionDetail() {
   const { slug } = useParams()
   const [passed, setPassed] = useState<Record<string, boolean>>({})
-  const meta = slug ? findSolution(slug) : undefined
-  if (!meta || meta.slug !== 'vibe-working') return <Navigate to="/" replace />
+  const solution = slug ? findSolutionDetail(slug) : undefined
+  if (!solution) return <Navigate to="/" replace />
 
-  const standards = vibeWorking.acceptance
+  const standards = solution.acceptance
   const done = standards.filter((item) => passed[item.id]).length
   const verdict = done === standards.length ? '可交付' : `待验 ${done}/${standards.length}`
 
@@ -17,41 +17,41 @@ export default function SolutionDetail() {
       <Link to="/" className="liteBack">
         ← 解决方案
       </Link>
-      <p className="liteTag">solutions/vibe-working</p>
-      <h1>{vibeWorking.name}</h1>
-      <p>{vibeWorking.problem}</p>
+      <p className="liteTag">solutions/{solution.slug}</p>
+      <h1>{solution.name}</h1>
+      <p>{solution.problem}</p>
       <div className="liteBadge">{verdict}</div>
-      <p className="liteConclusion">{vibeWorking.conclusion}</p>
+      <p className="liteConclusion">{solution.conclusion}</p>
       <div className="liteModules">
-        <span>{vibeWorking.slots.storage}</span>
-        <span>{vibeWorking.slots.compute}</span>
-        <span>{vibeWorking.slots.connector}</span>
+        <span>{solution.slots.storage}</span>
+        <span>{solution.slots.compute}</span>
+        <span>{solution.slots.connector}</span>
       </div>
       <section className="liteSection">
         <h2>本企业接入</h2>
         <dl className="liteDeployment">
           <div>
-            <dt>{vibeWorking.slots.storage}</dt>
-            <dd>{vibeWorkingDeployment.storage}</dd>
+            <dt>{solution.slots.storage}</dt>
+            <dd>{solution.deployment.storage}</dd>
           </div>
           <div>
-            <dt>{vibeWorking.slots.compute}</dt>
-            <dd>{vibeWorkingDeployment.compute}</dd>
+            <dt>{solution.slots.compute}</dt>
+            <dd>{solution.deployment.compute}</dd>
           </div>
           <div>
-            <dt>{vibeWorking.slots.connector}</dt>
-            <dd>{vibeWorkingDeployment.connector}</dd>
+            <dt>{solution.slots.connector}</dt>
+            <dd>{solution.deployment.connector}</dd>
           </div>
         </dl>
       </section>
       <section className="liteSection">
         <h2>目标</h2>
-        <p className="liteGoal">{vibeWorking.goal}</p>
+        <p className="liteGoal">{solution.goal}</p>
       </section>
       <section className="liteSection">
         <h2>步骤</h2>
         <ol className="liteSteps">
-          {vibeWorking.steps.map((step) => (
+          {solution.steps.map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
@@ -75,9 +75,11 @@ export default function SolutionDetail() {
           ))}
         </ul>
       </section>
-      <a className="liteSource" href={vibeWorking.source} target="_blank" rel="noopener">
-        咨询档案 →
-      </a>
+      {solution.source && (
+        <a className="liteSource" href={solution.source} target="_blank" rel="noopener">
+          咨询档案 →
+        </a>
+      )}
     </section>
   )
 }
