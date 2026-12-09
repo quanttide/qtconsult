@@ -8,9 +8,9 @@ export default function SolutionDetail() {
   const meta = slug ? findSolution(slug) : undefined
   if (!meta || meta.slug !== 'vibe-working') return <Navigate to="/" replace />
 
-  const checks = vibeWorking.acceptance.checks
-  const done = checks.filter((check) => passed[check.id]).length
-  const verdict = done === checks.length ? '可交付' : `待验 ${done}/${checks.length}`
+  const standards = vibeWorking.acceptance
+  const done = standards.filter((item) => passed[item.id]).length
+  const verdict = done === standards.length ? '可交付' : `待验 ${done}/${standards.length}`
 
   return (
     <section className="liteCard">
@@ -30,23 +30,33 @@ export default function SolutionDetail() {
           {vibeWorking.storage.name} · {vibeWorking.storage.role}
         </span>
       </div>
-      <section className="liteAcceptance">
-        <h2>验收意图</h2>
-        <p className="liteAcceptanceIntent">{vibeWorking.acceptance.intent}</p>
+      <section className="liteSection">
+        <h2>目标</h2>
+        <p className="liteGoal">{vibeWorking.goal}</p>
+      </section>
+      <section className="liteSection">
+        <h2>步骤</h2>
+        <ol className="liteSteps">
+          {vibeWorking.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </section>
+      <section className="liteSection">
+        <h2>验收标准</h2>
         <ul className="liteCheckList">
-          {checks.map((check) => (
-            <li key={check.id} className="liteCheck">
+          {standards.map((item) => (
+            <li key={item.id} className="liteCheck">
               <label>
                 <input
                   type="checkbox"
-                  checked={Boolean(passed[check.id])}
+                  checked={Boolean(passed[item.id])}
                   onChange={(event) =>
-                    setPassed((prev) => ({ ...prev, [check.id]: event.target.checked }))
+                    setPassed((prev) => ({ ...prev, [item.id]: event.target.checked }))
                   }
                 />
-                {check.action}
+                {item.standard}
               </label>
-              <p className="liteExpect">预期：{check.expect}</p>
             </li>
           ))}
         </ul>

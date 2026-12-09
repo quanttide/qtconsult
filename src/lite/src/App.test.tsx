@@ -31,14 +31,21 @@ describe('解决方案 lite', () => {
     expect(screen.getByRole('link', { name: /← 解决方案/ })).toHaveAttribute('href', '/')
   })
 
-  it('solutions/vibe-working 详情给出验收意图，检查项跑通即标可交付', () => {
+  it('solutions/vibe-working 详情给出目标、部署步骤与验收标准', () => {
     renderAt('/solutions/vibe-working')
 
-    expect(screen.getByRole('heading', { level: 2, name: '验收意图' })).toBeInTheDocument()
-    expect(screen.getByText(vibeWorking.acceptance.intent)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '目标' })).toBeInTheDocument()
+    expect(screen.getByText(vibeWorking.goal)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '步骤' })).toBeInTheDocument()
+    vibeWorking.steps.forEach((step) => expect(screen.getByText(step)).toBeInTheDocument())
+    expect(screen.getByRole('heading', { level: 2, name: '验收标准' })).toBeInTheDocument()
+  })
+
+  it('验收标准全部勾选后标可交付', () => {
+    renderAt('/solutions/vibe-working')
 
     const boxes = screen.getAllByRole('checkbox')
-    expect(boxes).toHaveLength(vibeWorking.acceptance.checks.length)
+    expect(boxes).toHaveLength(vibeWorking.acceptance.length)
     expect(screen.getByText(`待验 0/${boxes.length}`)).toBeInTheDocument()
 
     boxes.forEach((box) => fireEvent.click(box))

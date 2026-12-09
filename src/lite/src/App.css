@@ -187,23 +187,22 @@
   line-height: 1.8;
 }
 
-.liteAcceptance {
+.liteSection {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid #e6e9f0;
 }
 
-.liteAcceptance h2 {
+.liteSection h2 {
   font-size: 15px;
   font-weight: 700;
   margin-bottom: 6px;
 }
 
-.liteAcceptanceIntent {
+.liteGoal {
   color: #1f2430;
   font-size: 14px;
   line-height: 1.7;
-  margin-bottom: 12px;
 }
 
 .liteCheckList {
@@ -211,7 +210,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .liteCheck label {
@@ -221,13 +220,6 @@
   color: #3d4452;
   font-size: 14px;
   line-height: 1.7;
-}
-
-.liteExpect {
-  margin: 4px 0 0 24px;
-  color: #5b6472;
-  font-size: 13px;
-  line-height: 1.6;
 }
 
 .liteList h1 {
