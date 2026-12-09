@@ -6,6 +6,6 @@ environment_config:
     providerUrl:
       env_var: QTCONSULT_PROVIDER_URL
       default: ''
-    apiToken:
-      env_var: QTCONSULT_API_TOKEN
+    authBaseUrl:
+      env_var: QTCONSULT_AUTH_BASE_URL
       default: ''

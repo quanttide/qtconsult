@@ -29,7 +29,9 @@ jobs:
       - name: Generate environment config
         working-directory: src/studio
         env:
-          QTCONSULT_PROVIDER_URL: ${{ vars.QTCONSULT_PROVIDER_URL }}
+          QTCONSULT_PROVIDER_URL: ${{ vars.QTCONSULT_PROVIDER_URL || 'https://api.quanttide.com/qtconsult' }}
+          QTCONSULT_AUTH_BASE_URL: ${{ vars.QTCONSULT_AUTH_BASE_URL || 'https://api.quanttide.com/qtcloud-auth' }}
+          # 正式构建缺地址会显示「未配置」，与 Lite 同一口径：给默认值，变量可覆盖
         run: dart run environment_config:generate
 
       - name: Build Web

@@ -42,7 +42,7 @@ const _solutions = {
 
 ProviderService _service({required Map<String, dynamic> body, int status = 200}) {
   final client = MockClient((request) async {
-    if (request.url.path.endsWith('/claims/all')) {
+    if (request.url.path.endsWith('/claims')) {
       return http.Response(jsonEncode(status == 200 ? body : {'error': 'boom'}), status,
           headers: {'content-type': 'application/json'});
     }
@@ -52,11 +52,11 @@ ProviderService _service({required Map<String, dynamic> body, int status = 200})
 }
 
 void main() {
-  testWidgets('台账列出认领、企业与验收进度', (tester) async {
+  testWidgets('列出本人认领、企业与验收进度', (tester) async {
     await tester.pumpWidget(MaterialApp(home: ClaimsScreen(service: _service(body: _claims))));
     await tester.pumpAndSettle();
 
-    expect(find.text('认领台账'), findsOneWidget);
+    expect(find.text('我的认领'), findsOneWidget);
     expect(find.text('AI 办公平台选择'), findsOneWidget);
     expect(find.textContaining('量潮科技'), findsOneWidget);
     expect(find.textContaining('飞书云文档 / WorkBuddy / 飞书连接器'), findsOneWidget);

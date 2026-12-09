@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../models/claim.dart';
 import '../services/provider_service.dart';
-import 'claim_review_screen.dart';
 
-/// 认领台账：谁认领了哪个方案、接入什么产品、验收到哪一步。
-/// 数据是 Lite 产生的现场事实，这里只读与复核，不代企业认领。
+/// 我的认领：登录用户自己认领的方案、接入的产品、验收到哪一步。
+/// 只读——判定归认领人自己，Studio 不代判、不复核。
 class ClaimsScreen extends StatefulWidget {
-  /// 台账页：把 provider 的认领记录与方案契约拼成一张清单。
-  const ClaimsScreen({super.key, required this.service});
+  /// 认领页：把 provider 下发的本人认领与方案契约拼成一张清单。
+  const ClaimsScreen({super.key, required this.service, this.onLogout});
 
-  /// provider 读写入口。
+  /// provider 读入口。
   final ProviderService service;
+
+  /// 退出登录。
+  final VoidCallback? onLogout;
 
   @override
   State<ClaimsScreen> createState() => _ClaimsScreenState();
@@ -39,9 +41,11 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('认领台账'),
+        title: const Text('我的认领'),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: '刷新'),
+          if (widget.onLogout != null)
+            IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout), tooltip: '退出登录'),
         ],
       ),
       body: FutureBuilder<_Ledger>(
@@ -64,7 +68,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
           }
           final ledger = snapshot.data!;
           if (ledger.claims.isEmpty) {
-            return const Center(child: Text('还没有企业认领方案'));
+            return const Center(child: Text('你还没有认领方案'));
           }
           return ListView.separated(
             itemCount: ledger.claims.length,
@@ -87,19 +91,6 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                     color: claim.passedFor(total) ? Colors.green[700] : Colors.orange[800],
                   ),
                 ),
-                onTap: () async {
-                  if (solution == null) return;
-                  final changed = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => ClaimReviewScreen(
-                        service: widget.service,
-                        claim: claim,
-                        solution: solution,
-                      ),
-                    ),
-                  );
-                  if (changed == true) _reload();
-                },
               );
             },
           );

@@ -5,22 +5,22 @@ import 'package:http/http.dart' as http;
 import '../environment_config.dart';
 import '../models/claim.dart';
 
-/// provider 的读写入口：Studio 以写令牌接入，只走管理面接口。
+/// provider 的读入口：Studio 以登录用户的身份接入。
 ///
-/// 台账读 `GET /claims/all`，契约读 `GET /solutions`，复核改判走
-/// `PUT /admin/claims/{owner}/{solution}/acceptance`（判定留痕追加，不覆盖）。
+/// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤），
+/// 契约读 `GET /solutions`。判定归认领人自己，Studio 不提供复核。
 class ProviderService {
   /// 构造服务；默认取构建时注入的地址与令牌。
   ProviderService({
     this.baseUrl = EnvironmentConfig.providerUrl,
-    this.token = EnvironmentConfig.apiToken,
+    this.token = '',
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   /// provider 基址。
   final String baseUrl;
 
-  /// 写令牌（管理面接口用）。
+  /// 登录用户的 access_token（身份云签发）。
   final String token;
 
   final http.Client _client;
@@ -33,9 +33,9 @@ class ProviderService {
         if (token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
-  /// 拉全部认领（台账）。
+  /// 拉自己认领的方案。
   Future<List<Claim>> fetchClaims() async {
-    final body = await _get('/claims/all');
+    final body = await _get('/claims');
     final rows = body['claims'];
     if (rows is! List) {
       throw ProviderException('认领数据格式不对');
@@ -59,27 +59,6 @@ class ProviderService {
     ];
   }
 
-  /// 复核改判：by 是复核人（写令牌形态下由 Studio 带上）。
-  Future<Claim> review({
-    required String owner,
-    required String solution,
-    required String criterion,
-    required bool passed,
-    required String by,
-  }) async {
-    final resp = await _client.put(
-      _uri('/admin/claims/$owner/$solution/acceptance'),
-      headers: _headers,
-      body: jsonEncode({'criterion': criterion, 'passed': passed, 'by': by}),
-    );
-    final body = _decode(resp);
-    final claim = body['claim'];
-    if (claim is! Map) {
-      throw ProviderException('判定数据格式不对');
-    }
-    return Claim.fromJson(Map<String, dynamic>.from(claim));
-  }
-
   Future<Map<String, dynamic>> _get(String path) async {
     final resp = await _client.get(_uri(path), headers: _headers);
     return _decode(resp);
@@ -101,7 +80,7 @@ class ProviderService {
   String _messageOf(int status) {
     switch (status) {
       case 401:
-        return '令牌无效，检查 QTCONSULT_API_TOKEN';
+        return '登录已失效，请重新登录';
       case 404:
         return '记录不存在了，刷新看看';
       case 503:

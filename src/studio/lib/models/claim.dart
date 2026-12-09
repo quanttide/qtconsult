@@ -1,5 +1,5 @@
-/// 方案认领与验收判定：provider `/claims/all` 下发的形状。
-/// 一条认领记录。
+/// 方案认领与验收判定：provider `/claims` 下发的形状。
+/// 一条认领记录（登录用户自己的）。
 class Claim {
   /// 构造一条认领记录。
   const Claim({
