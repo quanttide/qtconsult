@@ -7,8 +7,6 @@
 - studio 加载慢：上传脚本按文件类别设 `Cache-Control`（入口文件 no-cache，其余长缓存），部署后刷新 CDN 边缘缓存
 - studio 未配置后端：仓库变量补齐 `QTCONSULT_PROVIDER_URL` 与 `QTCONSULT_API_BASE_URL`，构建时注入 `https://api.quanttide.com/qtconsult`
 
-## [Unreleased]
-
 ## [0.3.0] - 2026-12-09
 
 本次三个 scope 一起发正式版：Lite(v0.1.0)、Studio(v0.4.0)、Provider(v0.3.0)。
