@@ -74,7 +74,13 @@ func (s *Server) Router() http.Handler {
 	// 认领与验收判定：身份走身份云，不套写令牌守卫（两者凭据语义不同）
 	mux.HandleFunc("POST /claims", s.claims.Claim)
 	mux.HandleFunc("GET /claims", s.claims.List)
+	mux.Handle("GET /claims/all", guard(http.HandlerFunc(s.claims.ListAll)))
 	mux.HandleFunc("PUT /claims/{solution}/acceptance", s.claims.Mark)
+
+	// 方案契约：读公开（Lite 直接读），写走写令牌守卫
+	mux.HandleFunc("GET /solutions", s.listSolutions)
+	mux.HandleFunc("GET /solutions/{slug}", s.getSolution)
+	mux.Handle("PUT /solutions/{slug}", guard(http.HandlerFunc(s.putSolution)))
 
 	return mux
 }
@@ -125,6 +131,11 @@ func (s *Server) Seed() error {
 	s.workspaces = loaded
 	s.mu.Unlock()
 
+	// 方案契约同样以样例打底：桶里还没有的补写一份，之后改契约走 PUT 或直接传 OSS。
+	if err := s.seedSolutions(); err != nil {
+		return err
+	}
+
 	// 样例里还没有落存储的项目补写一份，重启后不必再从样例导入。
 	for wid, projects := range loaded {
 		for pid, project := range projects {
@@ -160,6 +171,10 @@ func (s *Server) loadFixtures() (map[string]map[string]*model.Project, error) {
 
 	for _, entry := range entries {
 		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		// solutions/ 放的是方案契约快照，不是工作区
+		if entry.Name() == "solutions" {
 			continue
 		}
 		wid := entry.Name()
@@ -521,4 +536,47 @@ func cloneProject(project *model.Project) (*model.Project, error) {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// seedSolutions 把样例目录里的方案契约补写进存储（已存在的跳过，不覆盖线上改动）。
+func (s *Server) seedSolutions() error {
+	if s.opts.FixturesDir == "" {
+		return nil
+	}
+	dir := filepath.Join(s.opts.FixturesDir, "solutions")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		slug := strings.TrimSuffix(entry.Name(), ".json")
+		if _, err := s.store.LoadSolution(slug); err == nil {
+			continue
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+
+		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+		if err != nil {
+			return err
+		}
+		var solution model.Solution
+		if err := json.Unmarshal(data, &solution); err != nil {
+			return err
+		}
+		if solution.Slug == "" {
+			solution.Slug = slug
+		}
+		if err := s.store.SaveSolution(&solution); err != nil {
+			slog.Warn("seed: persist solution fixture failed", "solution", slug, "error", err)
+		}
+	}
+	return nil
 }

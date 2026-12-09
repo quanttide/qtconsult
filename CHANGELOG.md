@@ -4,6 +4,13 @@
 
 ### 新增
 
+- 方案契约进 provider：`GET /solutions`、`GET /solutions/{slug}`、`PUT /solutions/{slug}`（写走令牌守卫），契约落 `<prefix>/solution/<slug>.json`，样例在 `assets/fixtures/solutions/` 打底——改验收标准不再需要发 Lite
+- 判定追加留痕：`Claim.History` 记每次判定原文，`marks` 只记当前结论，改判不覆盖历史
+- `GET /claims/all`（令牌守卫）：全部认领的管理面视图，供 Studio 台账
+- Lite 方案页改为读 provider 契约（`services/solutions.ts` + `SolutionsProvider`），删除仓内写死的方案数据；认领表单改为填本企业三个产品
+
+### 新增
+
 - Provider 认领接口三支：`GET /claims`（我的认领与验收判定）、`POST /claims`（认领方案，幂等，产品组合不被覆盖）、`PUT /claims/{solution}/acceptance`（落一条验收结论）；身份走身份云回查，认领人与判定人由服务端回填，记录落 `<prefix>/claims/<owner>/<solution>.json`，file 与 oss 两种驱动同布局
 - 身份上游接入：`QTCONSULT_API_BASE_URL` 派生 `qtcloud-auth`，依赖 `quanttide-auth-toolkit/packages/go` 的 `pkg/identity`；身份云故障按上游故障报 502，不自行放行
 - Lite 认领与判定：`services/claims.ts` + `ClaimProvider` 单一落点，首页「已认领」徽标、详情页认领与逐条判定、新增「我的」页；登录走 `react-quanttide-auth`

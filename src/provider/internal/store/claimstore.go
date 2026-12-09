@@ -118,6 +118,11 @@ func (fs *fileStore) ListClaims(owner string) ([]*model.Claim, error) {
 	fs.mu.RLock()
 	defer fs.mu.RUnlock()
 
+	return fs.listClaimsUnlocked(owner)
+}
+
+// listClaimsUnlocked 是不带锁的读取，供 ListClaims 与 ListAllClaims 复用（调用方已持锁）。
+func (fs *fileStore) listClaimsUnlocked(owner string) ([]*model.Claim, error) {
 	entries, err := os.ReadDir(fs.claimDir(owner))
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -142,6 +147,34 @@ func (fs *fileStore) ListClaims(owner string) ([]*model.Claim, error) {
 		claims = append(claims, &claim)
 	}
 	sort.Slice(claims, func(i, j int) bool { return claims[i].Solution < claims[j].Solution })
+	return claims, nil
+}
+
+// ListAllClaims 列出全部认领记录：file 驱动扫 claims 目录下的 owner 子目录。
+func (fs *fileStore) ListAllClaims() ([]*model.Claim, error) {
+	fs.mu.RLock()
+	defer fs.mu.RUnlock()
+
+	root := filepath.Join(fs.path, solutionGroup, claimsDir)
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("store: list all claims: %w", err)
+	}
+
+	claims := make([]*model.Claim, 0, len(entries))
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		rows, err := fs.listClaimsUnlocked(e.Name())
+		if err != nil {
+			return nil, err
+		}
+		claims = append(claims, rows...)
+	}
 	return claims, nil
 }
 
@@ -213,6 +246,35 @@ func (s *ossStore) SaveClaim(claim *model.Claim) error {
 		return fmt.Errorf("store: 写入 claim %s: %w", claim.Solution, err)
 	}
 	return nil
+}
+
+// ListAllClaims 列出认领分组下的全部对象：先列 owner 一级目录，再逐个列对象。
+func (s *ossStore) ListAllClaims() ([]*model.Claim, error) {
+	root := s.rootPrefix() + solutionGroup + "/" + claimsDir + "/"
+	prefixes, err := s.client.ListCommonPrefixes(root)
+	if err != nil {
+		return nil, fmt.Errorf("store: 列认领目录: %w", err)
+	}
+
+	claims := make([]*model.Claim, 0, len(prefixes))
+	for _, p := range prefixes {
+		owner := strings.TrimSuffix(strings.TrimPrefix(p, root), "/")
+		if owner == "" {
+			continue
+		}
+		rows, err := s.ListClaims(owner)
+		if err != nil {
+			return nil, err
+		}
+		claims = append(claims, rows...)
+	}
+	sort.Slice(claims, func(i, j int) bool {
+		if claims[i].Owner != claims[j].Owner {
+			return claims[i].Owner < claims[j].Owner
+		}
+		return claims[i].Solution < claims[j].Solution
+	})
+	return claims, nil
 }
 
 // ListClaims 列出某人认领目录下的全部对象。

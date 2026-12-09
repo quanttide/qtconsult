@@ -117,6 +117,19 @@ func (h *ClaimsHandler) List(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, claimListResponse{Claims: claims}, http.StatusOK)
 }
 
+// ListAll GET /claims/all：全部认领记录（管理面，过写令牌守卫）。
+func (h *ClaimsHandler) ListAll(w http.ResponseWriter, r *http.Request) {
+	claims, err := h.Store.ListAllClaims()
+	if err != nil {
+		WriteError(w, CodeInternal, "claims not readable", http.StatusInternalServerError)
+		return
+	}
+	if claims == nil {
+		claims = []*model.Claim{}
+	}
+	WriteJSON(w, claimListResponse{Claims: claims}, http.StatusOK)
+}
+
 // Mark PUT /claims/{solution}/acceptance：给一条验收标准落结论。
 func (h *ClaimsHandler) Mark(w http.ResponseWriter, r *http.Request) {
 	user, ok := h.authenticate(w, r)

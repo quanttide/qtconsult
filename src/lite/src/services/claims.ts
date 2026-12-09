@@ -1,8 +1,7 @@
 // 认领服务：方案认领与验收判定。
 // 身份走后端（provider 拿 Bearer 回查身份云核对），本端不解析 token、不猜用户 id——
 // 认领人由服务端回填；判定记录也由服务端盖章（谁、什么时候）。
-export const API_BASE_URL: string =
-  import.meta.env.VITE_QTCONSULT_API_BASE_URL ?? 'http://localhost:8080'
+import { API_BASE_URL } from './api'
 
 export interface Mark {
   passed: boolean

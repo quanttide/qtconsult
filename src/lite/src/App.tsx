@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Navigate, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from 'react-quanttide-auth'
 import { ClaimProvider } from './components/ClaimProvider'
+import { SolutionsProvider } from './components/SolutionsProvider'
 import Home from './pages/Home'
 import SolutionDetail from './pages/SolutionDetail'
 import Mine from './pages/Mine'
@@ -24,21 +25,23 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <ClaimProvider>
-          <div className="liteApp">
-            <header className="liteHeader">
-              <Link to={ROUTE_PATHS.home} className="liteBrand">
-                量潮咨询 Lite
-              </Link>
-              <Link to={ROUTE_PATHS.mine} className="liteFeedbackLink">
-                我的
-              </Link>
-            </header>
-            <main className="liteMain">
-              <AppRoutes />
-            </main>
-          </div>
-        </ClaimProvider>
+        <SolutionsProvider>
+          <ClaimProvider>
+            <div className="liteApp">
+              <header className="liteHeader">
+                <Link to={ROUTE_PATHS.home} className="liteBrand">
+                  量潮咨询 Lite
+                </Link>
+                <Link to={ROUTE_PATHS.mine} className="liteFeedbackLink">
+                  我的
+                </Link>
+              </header>
+              <main className="liteMain">
+                <AppRoutes />
+              </main>
+            </div>
+          </ClaimProvider>
+        </SolutionsProvider>
       </BrowserRouter>
     </AuthProvider>
   )

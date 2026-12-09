@@ -185,3 +185,80 @@ func TestClaimsReportIdentityOutage(t *testing.T) {
 		t.Fatalf("want 502 on identity outage, got %d: %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestSolutionsContractRoundTrip(t *testing.T) {
+	h := newClaimsServer(t, http.StatusOK, okUser)
+
+	body := `{"slug":"vibe-working","name":"AI 办公平台选择","goal":"员工自己让 AI 读写文档。","acceptance":[{"id":"read","standard":"读得到自己的文档。"}]}`
+
+	// 写契约要写令牌
+	rec := do(t, h, http.MethodPut, "/solutions/vibe-working", body, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("无令牌时 apiToken 为空放行，期望 200，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions/vibe-working", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "读得到自己的文档。") {
+		t.Fatalf("契约内容未读回：%s", rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"vibe-working"`) {
+		t.Fatalf("列表里应有该方案：%s", rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions/nope", "", "")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("want 404, got %d", rec.Code)
+	}
+}
+
+func TestMarkKeepsHistory(t *testing.T) {
+	h := newClaimsServer(t, http.StatusOK, okUser)
+
+	do(t, h, http.MethodPost, "/claims", `{"solution":"vibe-working","org":"量潮科技"}`, "Bearer qtpat_1")
+	do(t, h, http.MethodPut, "/claims/vibe-working/acceptance", `{"criterion":"read","passed":true}`, "Bearer qtpat_1")
+	rec := do(t, h, http.MethodPut, "/claims/vibe-working/acceptance", `{"criterion":"read","passed":false}`, "Bearer qtpat_1")
+
+	var got struct {
+		Claim struct {
+			Marks   map[string]struct{ Passed bool } `json:"marks"`
+			History []struct {
+				Criterion string
+				Passed    bool
+			} `json:"history"`
+		} `json:"claim"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got.Claim.Marks["read"].Passed {
+		t.Fatal("改判后当前结论应为不通过")
+	}
+	if len(got.Claim.History) != 2 {
+		t.Fatalf("改判不覆盖历史，应有两条留痕：%s", rec.Body.String())
+	}
+	if !got.Claim.History[0].Passed || got.Claim.History[1].Passed {
+		t.Fatalf("留痕顺序应保持先通过后不通过：%+v", got.Claim.History)
+	}
+}
+
+func TestListAllClaimsIsAdminView(t *testing.T) {
+	h := newClaimsServer(t, http.StatusOK, okUser)
+
+	do(t, h, http.MethodPost, "/claims", `{"solution":"ai-coding","org":"量潮科技"}`, "Bearer qtpat_1")
+
+	rec := do(t, h, http.MethodGet, "/claims/all", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"ai-coding"`) {
+		t.Fatalf("管理面应看到全部认领：%s", rec.Body.String())
+	}
+}

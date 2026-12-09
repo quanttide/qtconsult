@@ -4,11 +4,12 @@ import { useState } from 'react'
 import { useAuth } from 'react-quanttide-auth'
 import LoginDialog from '../components/LoginDialog'
 import { progressOf, useClaims } from '../components/claimsContext'
-import { solutionDetails } from '../data/solutions'
+import { useSolutions } from '../components/solutionsContext'
 
 function Mine() {
   const { token, info, logout } = useAuth()
   const { claims } = useClaims()
+  const { find } = useSolutions()
   const [loginOpen, setLoginOpen] = useState(false)
 
   const loggedIn = token !== null
@@ -41,7 +42,7 @@ function Mine() {
         ) : (
           <ul className="liteCheckList">
             {claims.map((claim) => {
-              const solution = solutionDetails.find((s) => s.slug === claim.solution)
+              const solution = find(claim.solution)
               const total = solution?.acceptance.length ?? 0
               const { done, passed } = progressOf(claim, total)
               return (

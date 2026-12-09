@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { useClaims } from '../components/claimsContext'
-import { solutions } from '../data/solutions'
+import { useSolutions } from '../components/solutionsContext'
 
 export default function Home() {
   const { claimed } = useClaims()
+  const { solutions } = useSolutions()
 
   return (
     <section className="liteList">

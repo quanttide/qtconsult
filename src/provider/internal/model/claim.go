@@ -23,15 +23,29 @@ type Claim struct {
 	Username string `json:"username"`
 	// CreatedAt 认领时间，RFC3339。
 	CreatedAt string `json:"created_at"`
-	// Marks 验收判定：验收标准 id → 判定记录。
+	// Marks 验收判定：验收标准 id → 当前结论。
 	Marks map[string]Mark `json:"marks"`
+	// History 判定留痕：每次判定追加一条，改判不覆盖。
+	History []MarkEntry `json:"history,omitempty"`
 }
 
-// Mark 是一条验收标准的判定：谁在什么时候判的、结论是什么。
+// claimsDirName 是认领记录在方案分组下的目录名；方案 slug 不能与它重名。
+const claimsDirName = "claims"
+
+// Mark 是一条验收标准的当前结论：谁在什么时候判的、结论是什么。
 type Mark struct {
 	Passed bool   `json:"passed"`
 	By     string `json:"by"`
 	At     string `json:"at"`
+}
+
+// MarkEntry 是一条判定留痕。改判不覆盖历史，一律追加——
+// 企业自判与顾问复核是两个事实，都要留得下来。
+type MarkEntry struct {
+	Criterion string `json:"criterion"`
+	Passed    bool   `json:"passed"`
+	By        string `json:"by"`
+	At        string `json:"at"`
 }
 
 // Validate 检查认领必需字段。
@@ -60,7 +74,9 @@ func (c *Claim) MarkCriterion(criterion string, passed bool, by string, at time.
 	if c.Marks == nil {
 		c.Marks = map[string]Mark{}
 	}
-	c.Marks[criterion] = Mark{Passed: passed, By: by, At: at.UTC().Format(time.RFC3339)}
+	stamp := at.UTC().Format(time.RFC3339)
+	c.Marks[criterion] = Mark{Passed: passed, By: by, At: stamp}
+	c.History = append(c.History, MarkEntry{Criterion: criterion, Passed: passed, By: by, At: stamp})
 	return nil
 }
 

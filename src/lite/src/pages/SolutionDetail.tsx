@@ -1,23 +1,28 @@
-// 方案详情：槽位与产品分开——方案固定三个槽位与三条验收标准，产品落在「本企业接入」。
-// 验收判定写服务端（谁在什么时候判的由服务端盖章），页面按名单渲染，不在本地记结论。
+// 方案详情：槽位与产品分开——方案固定三个槽位与验收标准（来自 provider 契约），
+// 产品由企业认领时填。验收判定写服务端，页面按服务端记录渲染，不在本地记结论。
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from 'react-quanttide-auth'
 import LoginDialog from '../components/LoginDialog'
 import { progressOf, useClaims } from '../components/claimsContext'
-import { findSolutionDetail } from '../data/solutions'
+import { useSolutions } from '../components/solutionsContext'
 
 export default function SolutionDetail() {
   const { slug } = useParams()
   const { token } = useAuth()
+  const { find, solutions } = useSolutions()
   const { claims, claim, mark } = useClaims()
-  const [org, setOrg] = useState('')
+  const [form, setForm] = useState({ org: '', storage: '', compute: '', connector: '' })
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
 
-  const solution = slug ? findSolutionDetail(slug) : undefined
-  if (!solution) return <Navigate to="/" replace />
+  const solution = slug ? find(slug) : undefined
+  if (!solution) {
+    // 契约清单里有别的方案时，未知 slug 回首页；清单为空说明读取出了问题，交给 gate 处理
+    if (solutions.length === 0) return <p className="mineHint">方案清单为空。</p>
+    return <Navigate to="/" replace />
+  }
 
   const standards = solution.acceptance
   const mine = claims.find((row) => row.solution === solution.slug)
@@ -35,10 +40,10 @@ export default function SolutionDetail() {
     try {
       await claim({
         solution: solution.slug,
-        org: org.trim(),
-        storage: solution.deployment.storage,
-        compute: solution.deployment.compute,
-        connector: solution.deployment.connector,
+        org: form.org.trim(),
+        storage: form.storage.trim(),
+        compute: form.compute.trim(),
+        connector: form.connector.trim(),
       })
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '认领没成功')
@@ -76,38 +81,64 @@ export default function SolutionDetail() {
       </div>
       <section className="liteSection">
         <h2>本企业接入</h2>
-        <dl className="liteDeployment">
-          <div>
-            <dt>{solution.slots.storage}</dt>
-            <dd>{solution.deployment.storage}</dd>
-          </div>
-          <div>
-            <dt>{solution.slots.compute}</dt>
-            <dd>{solution.deployment.compute}</dd>
-          </div>
-          <div>
-            <dt>{solution.slots.connector}</dt>
-            <dd>{solution.deployment.connector}</dd>
-          </div>
-        </dl>
         {mine ? (
-          <p className="mineHint">
-            已认领：{mine.org || '未填企业'} · 认领人 {mine.username}
-          </p>
+          <dl className="liteDeployment">
+            <div>
+              <dt>{solution.slots.storage}</dt>
+              <dd>{mine.storage}</dd>
+            </div>
+            <div>
+              <dt>{solution.slots.compute}</dt>
+              <dd>{mine.compute}</dd>
+            </div>
+            <div>
+              <dt>{solution.slots.connector}</dt>
+              <dd>{mine.connector}</dd>
+            </div>
+          </dl>
         ) : (
           <div className="liteClaimBox">
             <label>
               企业名
               <input
-                value={org}
-                onChange={(event) => setOrg(event.target.value)}
+                value={form.org}
+                onChange={(event) => setForm({ ...form, org: event.target.value })}
                 placeholder="认领这个方案的企业"
+              />
+            </label>
+            <label>
+              {solution.slots.storage}
+              <input
+                value={form.storage}
+                onChange={(event) => setForm({ ...form, storage: event.target.value })}
+                placeholder="客户已用的文档平台"
+              />
+            </label>
+            <label>
+              {solution.slots.compute}
+              <input
+                value={form.compute}
+                onChange={(event) => setForm({ ...form, compute: event.target.value })}
+                placeholder="客户的 AI 客户端"
+              />
+            </label>
+            <label>
+              {solution.slots.connector}
+              <input
+                value={form.connector}
+                onChange={(event) => setForm({ ...form, connector: event.target.value })}
+                placeholder="客户端里的接入器"
               />
             </label>
             <button type="button" onClick={() => void onClaim()} disabled={busy}>
               {loggedIn ? '认领这个方案' : '登录后认领'}
             </button>
           </div>
+        )}
+        {mine && (
+          <p className="mineHint">
+            已认领：{mine.org || '未填企业'} · 认领人 {mine.username}
+          </p>
         )}
         {notice && <p className="liteError">{notice}</p>}
       </section>
