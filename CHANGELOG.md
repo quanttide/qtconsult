@@ -6,6 +6,8 @@
 - studio 上 HTTPS：`studio.consult.quanttide.com` 改由 CDN 承载（原直挂 OSS 无 TLS），acme.sh 签单域名证书并绑定 CDN，`https_force` + TLS1.3，绑定续期脚本
 - studio 加载慢：上传脚本按文件类别设 `Cache-Control`（入口文件 no-cache，其余长缓存），部署后刷新 CDN 边缘缓存
 - studio 未配置后端：仓库变量补齐 `QTCONSULT_PROVIDER_URL` 与 `QTCONSULT_API_BASE_URL`，构建时注入 `https://api.quanttide.com/qtconsult`
+- provider 首次上线：FC 函数 `qtconsult-prod`（静态二进制代码包 + `fixtures/`，数据落 OSS 桶 `qtconsult-provider`），API 网关按 `/qtconsult/*` 建七支路由并透传 `Authorization`；线上 `GET /qtconsult/solutions` 返回两份方案契约
+- 新增 [docs/deployment.md](docs/deployment.md)：拓扑、FC 配置、网关七支路由与 `ServiceParametersMap` 透传要点、两端 CDN 与缓存分流
 
 ## [0.3.0] - 2026-12-09
 
