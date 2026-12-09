@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [provider/v0.3.1] - 2026-12-09
+
+收口共享写令牌。
+
 ### 移除
 
 - 删除共享写令牌：`QTCONSULT_API_TOKEN` / `internal/auth.Guard` / 作用域令牌全部删除。写操作（卡片增删改、方案契约写入）改为要求身份云登录凭据，判定只有认领人自己能写（`PUT /claims/{solution}/acceptance` 早就是身份云鉴权）
