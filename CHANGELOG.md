@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- Lite 方案详情新增验收意图与检查项：咨询交付从「方案说明书」转向「可验收的结果」——验收意图一句话给交付标准，检查项（读正文 / 写回正文 / 换人重跑）按线上网页注入执行，MCP 未开工前的临时口径；全部跑通即标「可交付」
+
 ### 变更
 
 - Provider 由 Python FastAPI 全量重写为 Go：`cmd/server` + `internal/{api,auth,config,middleware,model,store,version}`，接口路径与响应形状保持不变（工作区、项目、任务卡）
