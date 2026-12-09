@@ -1,19 +1,63 @@
-# 测试
+# tests
 
-## 测试分层
+qtconsult 仓的测试。按「验什么」分三层，越往下越慢、越接近真实：
 
-| 层 | 位置 | 覆盖范围 |
-|:---|:-----|:---------|
-| Provider 单元/接口测试 | `src/provider/internal/**` 下 `*_test.go` | model、store（file / oss）、auth、config、api 六组 |
-| Studio 测试 | `src/studio/test/` | 看板模型、状态、路由与 provider 客户端 |
-| 端到端 | 尚未落地 | Provider → Studio 全链路联调（见 `docs/dev-guide/roadmap.md`） |
+| 位置 | 层 | 跑法 |
+|------|----|------|
+| `src/provider/**/*_test.go` | 单元 | `cd src/provider && go test ./...` |
+| `src/lite/**/*.test.tsx` | 单元 / 组件 | `cd src/lite && npm test` |
+| `src/studio/test/**/*_test.dart` | 单元 / 组件 | `cd src/studio && flutter test` |
+| `tests/0*.sh` | 端到端（场景） | `./tests/run-e2e.sh` |
 
-## Provider 测试
+## 端到端场景
+
+每个场景一个脚本，只验一件事的完整链路：真身份云 → 真 provider → 真落盘 → 真浏览器。场景之间有前后依赖，靠工作目录里的产物衔接，不靠内存。
 
 ```bash
-cd src/provider && go test ./...
+./tests/run-e2e.sh                 # 全部场景
+./tests/run-e2e.sh --list          # 看场景与依赖
+./tests/run-e2e.sh --only 01,03    # 只跑指定场景（前置产物自己保证）
+./tests/run-e2e.sh --keep          # 失败排查用：保留工作目录与在跑的栈
 ```
 
-接口测试用 `httptest` 直打路由，样例数据在临时目录里现造；存储测试覆盖本地目录与（假桶上的）对象存储键布局。
+| 场景 | 验什么 | 依赖 | 产出（`$E2E_WORK` 下） |
+|------|--------|------|------------------------|
+| `01-register.sh` | 注册拿真 RS256 token → 用它取 `/userinfo` 得 `sub`；无凭据 401 | 无 | `token`、`subject`、`username` |
+| `02-solutions.sh` | 方案契约匿名可读；槽位/目标/步骤/验收标准齐全、标准 id 唯一、契约不带产品；单取一致、未知 404 | 无 | `solutions.json`、`criteria.json` |
+| `03-claim.sh` | 无凭据 401 且不落记录 / 假 token 401 / 真 token 201 且 owner 由身份云回填 / 重复认领 200 幂等不覆盖产品 / 名单 / 管理面鉴权 / 判定 401 与未认领 404 / 判定带留痕 | `01`、`02` | store 里的记录 |
+| `04-review.sh` | 管理面无令牌改判 401 / 有令牌改判 200 且当前结论翻转 / 留痕两条顺序不乱 / 重启 provider 后仍在（验落盘） | `01`、`03` | — |
+| `05-lite-click.sh` | 浏览器里点「认领这个方案」→ 页面变「已认领」且 provider 真落了记录；未登录访客只给登录入口 | `01`、`02` | — |
 
-QA 总则与三组验收用例见 [开发指南](../docs/dev-guide.md) 的「质量保证」「工作区用例」「项目用例」「权限用例」各节。
+依赖是**数据依赖**：`03` 要 `01` 的真 token 和 `02` 的契约与标准 id；`05` 挑一个「还没认领」的方案，全被认领就跳过。单跑一个场景前先把它的前置跑过（或用 `--only 01,02,03`），缺前置会明确报「缺前置产物」而不是跑出奇怪结果。
+
+依赖工具：`go`、`node`/`npm`、`openssl`、`curl`、`python3`；**身份云源码**（默认按单仓路径推断 `domains/quanttide-auth/apps/qtcloud-auth/src/provider`，可用 `QTCLOUD_AUTH_SRC` 指定）；浏览器场景需要 `google-chrome`/`chromium`，缺了跳过不算失败。
+
+## 栈拓扑
+
+```
+lite（静态站 :18296）
+   │  GET /solutions、POST /claims、PUT /claims/{slug}/acceptance（Bearer）
+   ▼
+provider（:18281）── 身份核对 ──► 本地网关（:18280）── /qtcloud-auth/* ──► 身份云（:18290, SQLite 内存）
+   │
+   └─ 看板与认领落 $E2E_WORK/store/{board,solution}/（与桶内布局同构）
+```
+
+端口默认 `18290`（身份云）、`18280`（本地网关）、`18281`（provider）、`18296`（lite 静态站），可用 `E2E_*_PORT` 覆盖。**端口被占用直接报错停下**，不会"就着"已有进程跑——否则断言会打到上次残留的进程上，结果看着是绿的，测的却不是刚构建的东西。
+
+- `tools/gateway`：补线上云 API 网关那段 `/qtcloud-auth` 前缀映射。provider 的上游基址是 `<API_BASE>/qtcloud-auth`，少了这层，本地地址口径就跟线上不一致；它顺带处理 CORS 预检。
+- `tools/static`：给 lite 产物用的静态站（SPA 回退 `index.html`），不依赖 `node_modules` 里的 vite preview。
+- `lib/stack.sh`：栈控（起停四层、端口检查、等待）；状态全落文件，所以 `04` 能在自己进程里重启 provider。
+- `lib/assert.sh`：`pass`/`fail` 计数与状态码、响应体断言。
+
+## 设计取舍
+
+- **不桩替身份云**：认领记录的 `owner` 与判定的 `by` 由 provider 回查身份云得到，桩替不掉这两件事。
+- **断言取实际返回值**：方案条数、slug、标准 id 都从 `/solutions` 现读，契约改了测试不用跟着改。
+- **状态落文件**：每个场景是独立进程，token、pid、日志都在 `$E2E_WORK`，因此 `--only` 单跑也能读到上次的产物。
+- **反例也断言**：401 不只查状态码，还查「没落记录」；未登录不只查文案，还查「没有认领按钮」。
+- **幂等要查产品组合**：重复认领返回既有记录时，另外断言请求里带的新产品没覆盖原来的三个。
+
+## 运行前提
+
+端到端跑的是 `QTCONSULT_STORAGE=local` + `QTCONSULT_FIXTURES_DIR=assets/fixtures` 的本形态；生产是 OSS 桶 `qtconsult-provider`，两者键布局同构（见 `src/provider/README.md` 的数据出处一节），所以这里验的键路径对桶里同样成立。
