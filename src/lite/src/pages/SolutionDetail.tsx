@@ -36,18 +36,9 @@ export default function SolutionDetail() {
       </section>
       <section className="liteSection">
         <h2>步骤</h2>
-        <ol className="liteDecisions">
-          {vibeWorking.steps.map((node) => (
-            <li key={node.id} className="liteDecision">
-              <p className="liteQuestion">{node.question}</p>
-              <ul className="liteBranches">
-                {node.branches.map((branch) => (
-                  <li key={branch.when}>
-                    <span className="liteWhen">{branch.when}</span> → {branch.then}
-                  </li>
-                ))}
-              </ul>
-            </li>
+        <ol className="liteSteps">
+          {vibeWorking.steps.map((step) => (
+            <li key={step}>{step}</li>
           ))}
         </ol>
       </section>

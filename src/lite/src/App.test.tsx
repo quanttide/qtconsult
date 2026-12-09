@@ -31,15 +31,13 @@ describe('解决方案 lite', () => {
     expect(screen.getByRole('link', { name: /← 解决方案/ })).toHaveAttribute('href', '/')
   })
 
-  it('solutions/vibe-working 详情给出目标、判断图步骤与验收标准', () => {
+  it('solutions/vibe-working 详情给出目标、部署步骤与验收标准', () => {
     renderAt('/solutions/vibe-working')
 
     expect(screen.getByRole('heading', { level: 2, name: '目标' })).toBeInTheDocument()
     expect(screen.getByText(vibeWorking.goal)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: '步骤' })).toBeInTheDocument()
-    vibeWorking.steps.forEach((node) => {
-      expect(screen.getByText(node.question)).toBeInTheDocument()
-    })
+    vibeWorking.steps.forEach((step) => expect(screen.getByText(step)).toBeInTheDocument())
     expect(screen.getByRole('heading', { level: 2, name: '验收标准' })).toBeInTheDocument()
   })
 

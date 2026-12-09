@@ -15,13 +15,6 @@ export interface AcceptanceCriterion {
   standard: string
 }
 
-/** 判断图节点：问一句，按实地情况走一条分支 */
-export interface DecisionNode {
-  id: string
-  question: string
-  branches: { when: string; then: string }[]
-}
-
 export const solutions: SolutionMeta[] = [
   {
     slug: 'vibe-working',
@@ -44,43 +37,11 @@ export const vibeWorking = {
   decidedAt: '2026-11-24',
   goal: '员工在自己的电脑上、用自己已登录的腾讯文档，就能让 AI 读到并改写文档，全程不需要顾问在场。',
   steps: [
-    {
-      id: 'read',
-      question: 'AI 能不能读到员工这份文档的正文？',
-      branches: [
-        {
-          when: '读不到',
-          then: '先看登录态是不是别人的账号；换回员工账号仍读不到，停——这个环境不支持网页注入，等 MCP。',
-        },
-        { when: '读到了', then: '进判断 2。' },
-      ],
-    },
-    {
-      id: 'scope',
-      question: '读到的是不是这份文档的全文？',
-      branches: [
-        { when: '缺段或串了别的文档', then: '记下缺的那段，停——先把权限交回顾问核对。' },
-        { when: '就是全文', then: '进判断 3。' },
-      ],
-    },
-    {
-      id: 'write',
-      question: '改写句写回去，刷新后还在吗？',
-      branches: [
-        { when: '刷新就没了', then: '只改了页面没落库，改从页面编辑入口粘贴，再验一次。' },
-        { when: '写到了别人的文档里', then: '停——越权写入，先修权限再谈交付。' },
-        { when: '还在，且只在本文档', then: '进判断 4。' },
-      ],
-    },
-    {
-      id: 'handover',
-      question: '换个没参与部署的员工，不看说明能跑通吗？',
-      branches: [
-        { when: '卡住了', then: '把卡住的那一步补成一句说明写进这份文档，退回判断 1 重跑。' },
-        { when: '跑通了', then: '可交付。' },
-      ],
-    },
-  ] as DecisionNode[],
+    '开通腾讯文档账号，给每个员工建好自己的文档目录——存储单元就位。',
+    '在员工电脑上安装 WorkBuddy，登录员工自己的账号——计算单元就位。',
+    '把读正文、改写、写回三段的注入脚本存成浏览器书签，用一份示例文档跑通。',
+    '先挑一两个人试跑，跑通后再铺到全员。',
+  ],
   acceptance: [
     { id: 'read', standard: '员工能让 AI 读到自己文档的正文，且读不到自己没权限的文档。' },
     { id: 'write', standard: '改写写回文档后刷新还在，内容不会串到别人的文档里。' },
