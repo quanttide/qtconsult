@@ -1,31 +1,37 @@
 # QtConsult Studio
 
-量潮咨询服务看板客户端。
+量潮咨询的内部管理面。只管 Lite 产生的事实——**认领台账**与**验收复核**；方案契约、客户入口都不在这里。
 
-## Provider 联调
+## 两块界面
 
-数据加载优先级：
+- **认领台账**（`screens/claims_screen.dart`）：谁认领了哪个方案、企业名、接入的三个产品、认领人、验收进度
+- **复核**（`screens/claim_review_screen.dart`）：逐条看企业自判，可以改判；改判**追加留痕**，企业原来的判定不会被覆盖
 
-1. `QTCONSULT_PROVIDER_URL` 指向的 provider API。
-2. 本地缓存。
-3. 内置 `assets/fixtures/workspace*/` 示例数据。
+## 接口
 
-配置由 `environment_config` 在构建前生成到 `lib/environment_config.dart`：
+| 方法 | 路径 | 用途 |
+|------|------|------|
+| GET | `/claims/all` | 全部认领（台账，写令牌守卫） |
+| GET | `/solutions` | 方案契约（方案名与验收条数） |
+| PUT | `/admin/claims/{owner}/{solution}/acceptance` | 复核改判（写令牌守卫，`by` 为复核人） |
+
+复核人由 Studio 在请求体里带上（`by`）：Studio 以写令牌接入，还没有顾问角色模型；角色模型落地后改由身份云 Bearer 取人。
+
+## 运行
 
 ```bash
-QTCONSULT_PROVIDER_URL=http://localhost:8000 \
-QTCONSULT_API_TOKEN=dev-token \
+QTCONSULT_PROVIDER_URL=https://<provider> \
+QTCONSULT_API_TOKEN=<令牌> \
 dart run environment_config:generate
 
 flutter run -d chrome
 ```
 
-未执行生成时使用仓库内默认值（空 → 走 fixture）。CI 在构建前执行同一命令注入 `vars.QTCONSULT_PROVIDER_URL`。
+未生成配置时页面会提示怎么生成，不静默白屏。
 
 ## 代码检查
 
 ```bash
-flutter analyze   # Dart 静态检查（含 flutter_lints + 文档/测试规则）
-bloc lint .       # Bloc 规则检查（需 dart pub global activate bloc_tools）
+flutter analyze
 flutter test
 ```

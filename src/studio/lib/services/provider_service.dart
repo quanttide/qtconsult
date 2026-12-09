@@ -2,118 +2,129 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// 工作区信息：id、名称及所含项目 id 列表。
-class WorkspaceInfo {
-  /// 工作区 id。
-  final String id;
+import '../environment_config.dart';
+import '../models/claim.dart';
 
-  /// 工作区显示名称。
-  final String name;
-
-  /// 工作区内包含的项目 id 列表。
-  final List<String> projectIds;
-
-  /// 创建工作区信息。
-  const WorkspaceInfo({
-    required this.id,
-    required this.name,
-    required this.projectIds,
-  });
-
-  /// 从 `workspaces` 接口的 JSON 对象解析工作区信息。
-  factory WorkspaceInfo.fromJson(Map<String, dynamic> json) {
-    return WorkspaceInfo(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      projectIds: (json['project_ids'] as List<dynamic>).cast<String>(),
-    );
-  }
-}
-
-/// provider HTTP 客户端：封装工作区列表、项目读取与卡片回写接口。
+/// provider 的读写入口：Studio 以写令牌接入，只走管理面接口。
+///
+/// 台账读 `GET /claims/all`，契约读 `GET /solutions`，复核改判走
+/// `PUT /admin/claims/{owner}/{solution}/acceptance`（判定留痕追加，不覆盖）。
 class ProviderService {
-  /// 服务根地址（已去除尾部斜杠）。
-  final Uri baseUri;
+  /// 构造服务；默认取构建时注入的地址与令牌。
+  ProviderService({
+    this.baseUrl = EnvironmentConfig.providerUrl,
+    this.token = EnvironmentConfig.apiToken,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
 
-  /// Bearer 令牌；为空时不携带鉴权头。
-  final String apiToken;
+  /// provider 基址。
+  final String baseUrl;
+
+  /// 写令牌（管理面接口用）。
+  final String token;
 
   final http.Client _client;
 
-  /// 创建 provider 客户端，`client` 可注入以便测试。
-  ProviderService({
-    required String baseUrl,
-    this.apiToken = '',
-    http.Client? client,
-  }) : baseUri = Uri.parse(baseUrl.replaceFirst(RegExp(r'/$'), '')),
-       _client = client ?? http.Client();
+  /// 是否已配置 provider 地址。
+  bool get configured => baseUrl.isNotEmpty;
 
-  /// 拉取全部工作区；非 200 响应抛出 [ProviderException]。
-  Future<List<WorkspaceInfo>> listWorkspaces() async {
-    final response = await _client.get(baseUri.resolve('/workspaces'));
-    if (response.statusCode != 200) {
-      throw ProviderException('Failed to list workspaces', response.statusCode);
+  Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+  /// 拉全部认领（台账）。
+  Future<List<Claim>> fetchClaims() async {
+    final body = await _get('/claims/all');
+    final rows = body['claims'];
+    if (rows is! List) {
+      throw ProviderException('认领数据格式不对');
     }
-    final list = jsonDecode(response.body) as List<dynamic>;
-    return list
-        .map((e) => WorkspaceInfo.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return [
+      for (final row in rows)
+        if (row is Map) Claim.fromJson(Map<String, dynamic>.from(row)),
+    ];
   }
 
-  /// 加载指定工作区下的项目 JSON；非 200 响应抛出 [ProviderException]。
-  Future<Map<String, dynamic>> loadProject(
-    String workspaceId,
-    String projectId,
-  ) async {
-    final response = await _client.get(
-      baseUri.resolve('/workspaces/$workspaceId/projects/$projectId'),
-    );
-    if (response.statusCode != 200) {
-      throw ProviderException('Failed to load project', response.statusCode);
+  /// 拉方案契约（台账要显示方案名与验收条数）。
+  Future<List<Solution>> fetchSolutions() async {
+    final body = await _get('/solutions');
+    final rows = body['solutions'];
+    if (rows is! List) {
+      throw ProviderException('方案数据格式不对');
     }
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    return [
+      for (final row in rows)
+        if (row is Map) Solution.fromJson(Map<String, dynamic>.from(row)),
+    ];
   }
 
-  /// 回写单张卡片；非 200 响应抛出 [ProviderException]。
-  Future<void> updateCard(
-    String workspaceId,
-    String projectId,
-    Map<String, dynamic> card,
-  ) async {
-    final response = await _client.put(
-      baseUri.resolve(
-        '/workspaces/$workspaceId/projects/$projectId/cards/${Uri.encodeComponent(card['id'] as String)}',
-      ),
+  /// 复核改判：by 是复核人（写令牌形态下由 Studio 带上）。
+  Future<Claim> review({
+    required String owner,
+    required String solution,
+    required String criterion,
+    required bool passed,
+    required String by,
+  }) async {
+    final resp = await _client.put(
+      _uri('/admin/claims/$owner/$solution/acceptance'),
       headers: _headers,
-      body: jsonEncode(card),
+      body: jsonEncode({'criterion': criterion, 'passed': passed, 'by': by}),
     );
-    if (response.statusCode != 200) {
-      throw ProviderException(
-        'Failed to update card ${card['id']}',
-        response.statusCode,
-      );
+    final body = _decode(resp);
+    final claim = body['claim'];
+    if (claim is! Map) {
+      throw ProviderException('判定数据格式不对');
     }
+    return Claim.fromJson(Map<String, dynamic>.from(claim));
   }
 
-  Map<String, String> get _headers {
-    return {
-      'Content-Type': 'application/json',
-      if (apiToken.isNotEmpty) 'Authorization': 'Bearer $apiToken',
-    };
+  Future<Map<String, dynamic>> _get(String path) async {
+    final resp = await _client.get(_uri(path), headers: _headers);
+    return _decode(resp);
+  }
+
+  Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  Map<String, dynamic> _decode(http.Response resp) {
+    if (resp.statusCode >= 400) {
+      throw ProviderException(_messageOf(resp.statusCode), resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! Map) {
+      throw ProviderException('响应不是对象');
+    }
+    return Map<String, dynamic>.from(body);
+  }
+
+  String _messageOf(int status) {
+    switch (status) {
+      case 401:
+        return '令牌无效，检查 QTCONSULT_API_TOKEN';
+      case 404:
+        return '记录不存在了，刷新看看';
+      case 503:
+      case 502:
+      case 504:
+        return 'provider 正在唤醒，稍后再试';
+      default:
+        return '请求没成功（$status）';
+    }
   }
 }
 
-/// provider 接口调用异常，携带失败原因与 HTTP 状态码。
+/// provider 请求异常；message 可直接展示。
 class ProviderException implements Exception {
-  /// 失败原因描述。
+  /// 构造异常。
+  ProviderException(this.message, [this.status]);
+
+  /// 展示文案。
   final String message;
 
-  /// HTTP 状态码。
-  final int statusCode;
-
-  /// 创建 provider 异常。
-  ProviderException(this.message, this.statusCode);
+  /// 对上响应状态码。
+  final int? status;
 
   @override
-  String toString() => '$message ($statusCode)';
+  String toString() => message;
 }

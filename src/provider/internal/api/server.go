@@ -75,6 +75,7 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("POST /claims", s.claims.Claim)
 	mux.HandleFunc("GET /claims", s.claims.List)
 	mux.Handle("GET /claims/all", guard(http.HandlerFunc(s.claims.ListAll)))
+	mux.Handle("PUT /admin/claims/{owner}/{solution}/acceptance", guard(http.HandlerFunc(s.claims.Review)))
 	mux.HandleFunc("PUT /claims/{solution}/acceptance", s.claims.Mark)
 
 	// 方案契约：读公开（Lite 直接读），写走写令牌守卫

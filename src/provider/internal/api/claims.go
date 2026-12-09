@@ -58,6 +58,13 @@ type markRequest struct {
 	Passed    bool   `json:"passed"`
 }
 
+// reviewRequest 是复核改判的请求体：复核人由 Studio 带上（by）。
+type reviewRequest struct {
+	Criterion string `json:"criterion"`
+	Passed    bool   `json:"passed"`
+	By        string `json:"by"`
+}
+
 // Claim POST /claims：登录后认领一个方案。
 func (h *ClaimsHandler) Claim(w http.ResponseWriter, r *http.Request) {
 	user, ok := h.authenticate(w, r)
@@ -154,6 +161,44 @@ func (h *ClaimsHandler) Mark(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := claim.MarkCriterion(req.Criterion, req.Passed, user.Username, h.Now()); err != nil {
+		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := h.Store.SaveClaim(claim); err != nil {
+		WriteError(w, CodeInternal, "claim not saved", http.StatusInternalServerError)
+		return
+	}
+	WriteJSON(w, claimResponse{Claim: *claim}, http.StatusOK)
+}
+
+// Review PUT /admin/claims/{owner}/{solution}/acceptance：顾问复核改判（管理面，令牌守卫）。
+//
+// 复核人由请求体带上（by）：Studio 以写令牌接入，还没有顾问角色模型；
+// 待角色模型落地后改为身份云 Bearer 取人，这里的字段随之收掉。
+func (h *ClaimsHandler) Review(w http.ResponseWriter, r *http.Request) {
+	owner := r.PathValue("owner")
+	solution := r.PathValue("solution")
+
+	claim, err := h.Store.LoadClaim(owner, solution)
+	if err != nil {
+		if store.IsNotFound(err) {
+			WriteError(w, CodeNotFound, "claim not found", http.StatusNotFound)
+			return
+		}
+		WriteError(w, CodeInternal, "claim not readable", http.StatusInternalServerError)
+		return
+	}
+
+	var req reviewRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		WriteError(w, CodeBadRequest, "invalid body", http.StatusBadRequest)
+		return
+	}
+	by := req.By
+	if by == "" {
+		by = "顾问复核"
+	}
+	if err := claim.MarkCriterion(req.Criterion, req.Passed, by, h.Now()); err != nil {
 		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
 		return
 	}

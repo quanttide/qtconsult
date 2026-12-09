@@ -22,6 +22,7 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 | GET | `/claims/all` | 全部认领（管理面，Studio 台账） | 是 |
 | POST | `/claims` | 认领一个方案，带本企业接入的三个产品（幂等） | 身份云 |
 | PUT | `/claims/{solution}/acceptance` | 给一条验收标准落结论（谁、什么时候由服务端盖章） | 身份云 |
+| PUT | `/admin/claims/{owner}/{solution}/acceptance` | 顾问复核改判，判定追加留痕 | 是 |
 
 验收标准住在 `<prefix>/solution/<slug>.json`：改标准 = 传 OSS 或 `PUT /solutions/{slug}`，Lite 不发版。判定是追加式的——`marks` 记当前结论，`history` 留每次判定的原文，「谁在什么时候判的」改判也不冲掉。
 

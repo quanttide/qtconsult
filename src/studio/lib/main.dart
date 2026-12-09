@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'services/provider_service.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const QtConsultStudio());
+  runApp(StudioApp(service: ProviderService()));
 }

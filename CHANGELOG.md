@@ -4,6 +4,12 @@
 
 ### 新增
 
+- 复核改判接口 `PUT /admin/claims/{owner}/{solution}/acceptance`（写令牌守卫）：顾问复核不覆盖企业自判，判定追加留痕
+- Studio 整体重写为「认领台账 + 验收复核」两块：删除旧看板实现（工作区 / 四阶段任务卡 / bloc 状态机 / 本地缓存 / 内置 fixture），数据一律来自 provider
+
+
+### 新增
+
 - 方案契约进 provider：`GET /solutions`、`GET /solutions/{slug}`、`PUT /solutions/{slug}`（写走令牌守卫），契约落 `<prefix>/solution/<slug>.json`，样例在 `assets/fixtures/solutions/` 打底——改验收标准不再需要发 Lite
 - 判定追加留痕：`Claim.History` 记每次判定原文，`marks` 只记当前结论，改判不覆盖历史
 - `GET /claims/all`（令牌守卫）：全部认领的管理面视图，供 Studio 台账
