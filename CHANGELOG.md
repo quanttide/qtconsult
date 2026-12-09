@@ -2,44 +2,24 @@
 
 ## [Unreleased]
 
-### 新增
+## [0.3.0] - 2026-12-09
 
-- `tests/`：端到端测试目录，与 qtclass 同构（`run-e2e.sh` + `lib/{stack,assert}.sh` + `tools/{gateway,static}` + 五个场景）。场景验真身份云 → 真 provider → 真落盘的完整链路：注册取 sub、契约匿名可读且不带产品、认领 401/假 token/201/幂等不覆盖产品/管理面鉴权、判定 401 与未认领 404、复核改判翻转结论并留两条痕迹、重启后仍在、浏览器里点认领与未登录入口。本地栈端口 18290/18280/18281/18296
-
-### 新增
-
-- 复核改判接口 `PUT /admin/claims/{owner}/{solution}/acceptance`（写令牌守卫）：顾问复核不覆盖企业自判，判定追加留痕
-- Studio 整体重写为「认领台账 + 验收复核」两块：删除旧看板实现（工作区 / 四阶段任务卡 / bloc 状态机 / 本地缓存 / 内置 fixture），数据一律来自 provider
-
+本次三个 scope 一起发正式版：Lite(v0.1.0)、Studio(v0.4.0)、Provider(v0.3.0)。
 
 ### 新增
 
-- 方案契约进 provider：`GET /solutions`、`GET /solutions/{slug}`、`PUT /solutions/{slug}`（写走令牌守卫），契约落 `<prefix>/solution/<slug>.json`，样例在 `assets/fixtures/solutions/` 打底——改验收标准不再需要发 Lite
-- 判定追加留痕：`Claim.History` 记每次判定原文，`marks` 只记当前结论，改判不覆盖历史
-- `GET /claims/all`（令牌守卫）：全部认领的管理面视图，供 Studio 台账
-- Lite 方案页改为读 provider 契约（`services/solutions.ts` + `SolutionsProvider`），删除仓内写死的方案数据；认领表单改为填本企业三个产品
-
-### 新增
-
-- Provider 认领接口三支：`GET /claims`（我的认领与验收判定）、`POST /claims`（认领方案，幂等，产品组合不被覆盖）、`PUT /claims/{solution}/acceptance`（落一条验收结论）；身份走身份云回查，认领人与判定人由服务端回填，记录落 `<prefix>/claims/<owner>/<solution>.json`，file 与 oss 两种驱动同布局
-- 身份上游接入：`QTCONSULT_API_BASE_URL` 派生 `qtcloud-auth`，依赖 `quanttide-auth-toolkit/packages/go` 的 `pkg/identity`；身份云故障按上游故障报 502，不自行放行
-- Lite 认领与判定：`services/claims.ts` + `ClaimProvider` 单一落点，首页「已认领」徽标、详情页认领与逐条判定、新增「我的」页；登录走 `react-quanttide-auth`
-
-### 新增
-
-- Lite 方案详情按「目标 / 步骤 / 验收标准」三段重组：咨询交付从「方案说明书」转向「可验收的结果」——目标说交付效果、步骤是部署方案的步骤、验收标准可逐条勾选且全勾标「可交付」；注入脚本先走线上网页，MCP 未开工前的临时口径
+- Provider 由 FastAPI 重写为 Go 之后的三个业务面：方案认领（`GET/POST /claims`、`PUT /claims/{solution}/acceptance`）、方案契约（`GET /solutions`、`GET /solutions/{slug}`、`PUT /solutions/{slug}`）、管理面（`GET /claims/all`、`PUT /admin/claims/{owner}/{solution}/acceptance`）
+- 方案契约落 OSS：目标、步骤、验收标准住 `<prefix>/solution/<slug>.json`，样例在 `assets/fixtures/solutions/` 打底——改标准 = 传 OSS，不发 Lite
+- 判定追加留痕：`Claim.History` 记每次判定原文，`marks` 只记当前结论，企业自判与顾问复核互不覆盖
+- Lite：方案页读 provider 契约；认领表单填本企业三个产品（存储/计算/连接器）；首页「已认领」徽标、逐条验收判定、新增「我的」页；登录走 `react-quanttide-auth`
+- Studio：整体重写为「认领台账 + 验收复核」两块，数据一律来自 provider
+- `tests/`：端到端测试目录，五个场景覆盖身份 → 契约 → 认领 → 复核 → 浏览器点击
 
 ### 变更
 
-- Provider 由 Python FastAPI 全量重写为 Go：`cmd/server` + `internal/{api,auth,config,middleware,model,store,version}`，接口路径与响应形状保持不变（工作区、项目、任务卡）
-- 卡片模型改为扁平任务：`Project{id,name,title,tasks}`，阶段由 `type`（clarify / research / decide / execute）区分；`lists` 四列表与样例数据、Studio 早已脱节，随之取消
-- 写接口按卡 id 操作：`PUT /workspaces/{wid}/projects/{pid}/cards/{cid}` 局部更新，只覆盖提交的字段
-- 存储驱动保留 `local` / `s3` 两个取值，对象键仍为 `<前缀>/<工作区>/<项目>.json`，已有桶数据直接可读
-
-### 新增
-
-- `GET /healthz`、优雅关闭、`slog` 日志（`QTCONSULT_LOG_LEVEL` / `QTCONSULT_LOG_FORMAT`）、CORS 中间件
-- Provider Go 测试 28 个：model / store（file、oss）/ auth / config / api
+- 存储按业务域分组：桶 `qtconsult-provider`，键 `<prefix>/board/<workspace>/<project>.json` 与 `<prefix>/solution/...`；`QTCONSULT_S3_BUCKET` 默认改为 `qtconsult-provider`；老键仍可读
+- Provider 内部结构：`cmd/server` + `internal/{api,auth,config,middleware,model,store,version}`；卡片改为扁平任务（阶段由 `type` 区分）
+- Studio 删除旧看板实现（工作区切换、四阶段任务卡、bloc 状态机、本地缓存、内置 fixture）
 
 ### 移除
 
