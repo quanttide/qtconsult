@@ -1,6 +1,9 @@
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Routes, Route } from 'react-router-dom'
+import { AuthProvider } from 'react-quanttide-auth'
+import { ClaimProvider } from './components/ClaimProvider'
 import Home from './pages/Home'
 import SolutionDetail from './pages/SolutionDetail'
+import Mine from './pages/Mine'
 import { ROUTE_PATHS } from './routes'
 import './App.css'
 
@@ -10,24 +13,34 @@ export function AppRoutes() {
     <Routes>
       <Route path={ROUTE_PATHS.home} element={<Home />} />
       <Route path={ROUTE_PATHS.solutionItem} element={<SolutionDetail />} />
+      <Route path={ROUTE_PATHS.mine} element={<Mine />} />
       <Route path="*" element={<Navigate to={ROUTE_PATHS.home} replace />} />
     </Routes>
   )
 }
 
-// 外壳：品牌顶栏 + 页面
+// 外壳：品牌顶栏 + 页面；登录态与认领名单各包一次，页面只读
 function App() {
   return (
-    <BrowserRouter>
-      <div className="liteApp">
-        <header className="liteHeader">
-          <span className="liteBrand">量潮咨询 Lite</span>
-        </header>
-        <main className="liteMain">
-          <AppRoutes />
-        </main>
-      </div>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <ClaimProvider>
+          <div className="liteApp">
+            <header className="liteHeader">
+              <Link to={ROUTE_PATHS.home} className="liteBrand">
+                量潮咨询 Lite
+              </Link>
+              <Link to={ROUTE_PATHS.mine} className="liteFeedbackLink">
+                我的
+              </Link>
+            </header>
+            <main className="liteMain">
+              <AppRoutes />
+            </main>
+          </div>
+        </ClaimProvider>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 

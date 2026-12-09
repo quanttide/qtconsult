@@ -350,3 +350,164 @@
   font-size: 12px;
   margin-top: 10px;
 }
+
+/* 认领与判定 */
+.liteClaimBox {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.liteClaimBox label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #5b6472;
+  font-size: 13px;
+}
+
+.liteClaimBox input {
+  border: 1px solid #e6e9f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  min-width: 200px;
+}
+
+.liteClaimBox button,
+.mineCard button {
+  border: 1px solid #10356b;
+  background: #10356b;
+  color: #fff;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.liteClaimBox button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.liteGhost {
+  background: #fff !important;
+  color: #10356b !important;
+}
+
+.liteMarkBy {
+  margin: 4px 0 0 24px;
+  color: #5b6472;
+  font-size: 12px;
+}
+
+.mineCard {
+  display: grid;
+  gap: 6px;
+}
+
+.mineName {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.mineHint {
+  color: #5b6472;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mineClaim {
+  border: 1px solid #e6e9f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.mineClaimTitle {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.mineVerdict {
+  color: #b25e09;
+  font-size: 13px;
+}
+
+.mineVerdict.passed {
+  color: #1a7f37;
+}
+
+/* 登录窗 */
+.liteDialogMask {
+  position: fixed;
+  inset: 0;
+  background: #0b12201f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.liteDialog {
+  background: #fff;
+  border-radius: 14px;
+  padding: 1.2rem 1.3rem;
+  width: min(360px, 100%);
+  display: grid;
+  gap: 10px;
+}
+
+.liteDialog h2 {
+  font-size: 16px;
+}
+
+.liteDialog label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: #5b6472;
+}
+
+.liteDialog input {
+  border: 1px solid #e6e9f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.liteDialogActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.liteDialogActions button {
+  border: 1px solid #10356b;
+  background: #10356b;
+  color: #fff;
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.liteSwitch {
+  background: none;
+  border: none;
+  color: #10356b;
+  font-size: 13px;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.liteError {
+  color: #cf222e;
+  font-size: 13px;
+}
+
+.liteHint {
+  color: #b25e09;
+  font-size: 13px;
+}

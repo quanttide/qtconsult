@@ -2,4 +2,5 @@
 export const ROUTE_PATHS = {
   home: '/',
   solutionItem: '/solutions/:slug',
+  mine: '/mine',
 } as const
