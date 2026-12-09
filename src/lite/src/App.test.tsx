@@ -6,43 +6,18 @@ import { AuthProvider } from 'react-quanttide-auth'
 import { AppRoutes } from './App'
 import { ClaimProvider } from './components/ClaimProvider'
 import { SolutionsProvider } from './components/SolutionsProvider'
+import vibeWorking from '../../../assets/fixtures/solutions/vibe-working.json'
+import aiCoding from '../../../assets/fixtures/solutions/ai-coding.json'
 import type { Claim } from './services/claims'
 import type { Solution } from './services/solutions'
 
 const USERINFO = { sub: 'sub-1', username: 'zhangsan', email: '', phone: '', nickname: '张三' }
 
-/** 契约样例：结构对齐 provider 下发的 solutions */
+// 契约样例直接取 provider 的样例数据（assets/fixtures/solutions），不在测试里另抄一份业务内容，
+// 否则 provider 改契约而测试仍绿——测的就不是真实链路了。
 const SOLUTIONS: Solution[] = [
-  {
-    slug: 'vibe-working',
-    name: 'AI 办公平台选择',
-    summary: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
-    problem: '企业 AI 办公升级改造的平台选型。',
-    conclusion: '存储单元 + 计算单元 + 连接器，用于一个企业的 AI 办公升级改造。',
-    slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-    goal: '员工在自己的电脑上、用自己已登录的文档平台，就能让 AI 读到并改写文档。',
-    steps: ['员工登录本企业的存储平台，建一份测试文档。', '装上本企业的计算单元客户端。'],
-    acceptance: [
-      { id: 'read', standard: '员工能让 AI 读到自己文档的正文。' },
-      { id: 'write', standard: '改写写回后刷新还在，不串到别人的文档。' },
-      { id: 'handover', standard: '换一个员工不看说明就能跑通。' },
-    ],
-  },
-  {
-    slug: 'ai-coding',
-    name: 'AI 编程',
-    summary: '代码仓库 + AI 编程客户端 + 连接器，让新员工自己接手代码。',
-    problem: '新员工要读得懂仓库、改得动代码。',
-    conclusion: '代码仓库 + AI 编程客户端 + 连接器，新员工接入后自己读写代码。',
-    slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-    goal: '新员工在自己的电脑上、用自己已登录的代码仓库平台，让 AI 读到仓库代码。',
-    steps: ['用本人账号加入企业仓库。', '装上本企业的 AI 编程客户端。'],
-    acceptance: [
-      { id: 'read', standard: '新员工能让 AI 读到自己有权限的仓库内容。' },
-      { id: 'write', standard: '改动提交后在自己分支上看得到。' },
-      { id: 'handover', standard: '换一个新员工不看说明就能跑通。' },
-    ],
-  },
+  vibeWorking as unknown as Solution,
+  aiCoding as unknown as Solution,
 ]
 
 /** 按路径分派的 fetch 桩：契约、身份、认领名单、认领、判定五类请求 */
