@@ -35,6 +35,9 @@ jobs:
 
       - name: Build
         working-directory: src/lite
+        # 后端基址构建时注入：缺了会退回 localhost:8080，线上就报 Failed to fetch
+        env:
+          VITE_QTCONSULT_API_BASE_URL: ${{ vars.QTCONSULT_API_BASE_URL }}
         run: npm run build
 
       - name: Setup ossutil

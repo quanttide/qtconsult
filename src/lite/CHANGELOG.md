@@ -2,6 +2,8 @@
 
 所有显著变更都将记录在此文件中。
 
+- 修线上 Failed to fetch：部署工作流构建时未注入 `VITE_QTCONSULT_API_BASE_URL`，产物只带 localhost:8080 兜底，浏览器去连本机 8080。工作流改为从仓库变量 `QTCONSULT_API_BASE_URL` 注入，前端把空串与未设按同一情况处理（不再拼成相对路径）
+
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
 ---
