@@ -1,5 +1,13 @@
 # 量潮咨询
 
+## 文档
+
+产品文档站：<https://docs.consult.quanttide.com>（源文件在 `docs/`，推 `docs/*` tag 自动发布）。本地预览：
+
+```bash
+cd docs && npx mystmd build --html   # 产物在 docs/_build/html
+```
+
 ## 业务数据
 
 `data/` 目录用于存放本地业务数据（如客户项目数据），该目录已加入 `.gitignore`，不会提交到仓库，避免敏感信息泄漏。使用方式：
