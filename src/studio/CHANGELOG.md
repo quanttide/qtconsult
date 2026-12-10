@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 方案契约改用工具包的 `ConsultSolution`（git 依赖 `packages/dart`，pin 到 commit），删本仓自留的 `Solution` / `Criterion`
+
 ## [0.4.2] - 2026-12-10
 
 ### 变更

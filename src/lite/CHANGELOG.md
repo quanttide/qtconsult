@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 方案契约类型与验收标准提取改用 npm 包 `quanttide-tech@^0.1.0`（工具包的 `ConsultSolution` / `criteriaOf`），本仓不再自留一份
+
 ## [0.2.1] - 2026-12-10
 
 ### 变更

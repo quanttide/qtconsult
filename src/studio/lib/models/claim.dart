@@ -1,3 +1,5 @@
+import 'package:quanttide_tech/quanttide_tech.dart';
+
 /// 方案认领与验收判定：provider `/claims` 下发的形状。
 /// 一条认领记录（登录用户自己的）。
 class Claim {
@@ -137,41 +139,6 @@ class MarkEntry extends Mark {
       );
 }
 
-/// 方案契约：provider `/solutions` 下发的形状（Studio 只用标题与验收标准条数）
-class Solution {
-  /// 构造一份方案契约。
-  const Solution({
-    required this.name,
-    required this.title,
-    required this.description,
-    required this.content,
-  });
-
-  /// 方案名（契约的 name，认领记录按它关联）。
-  final String name;
-
-  /// 方案标题。
-  final String title;
-
-  /// 一句话描述。
-  final String description;
-
-  /// markdown 正文：需求、意图、方案、验收四段。
-  final String content;
-
-  /// 验收标准：正文里的任务列表条目原文（`- [ ] 标准`），顺序与正文一致。
-  List<String> get criteria => [
-        for (final match in taskItem.allMatches(content)) match.group(1)!,
-      ];
-
-  /// 从 provider 下发的 JSON 解析。
-  factory Solution.fromJson(Map<String, dynamic> json) => Solution(
-        name: '${json['name'] ?? ''}',
-        title: '${json['title'] ?? ''}',
-        description: '${json['description'] ?? ''}',
-        content: '${json['content'] ?? ''}',
-      );
-}
-
-/// 正文里的任务列表条目：判定记录按原文落 key
-final RegExp taskItem = RegExp(r'^\s*[-*+]\s+\[[ xX]\]\s+(.+?)[ \t]*$', multiLine: true);
+/// 方案契约直接用工具包的模型：形状固化在 quanttide-tech-toolkit 的 ConsultSolution，
+/// 本仓不再各存一份（验收标准从正文任务列表条目取，由工具包的 criteria 提供）。
+typedef Solution = ConsultSolution;

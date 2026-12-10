@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "quanttide-auth": "^0.1.0-alpha.6",
+    "quanttide-tech": "^0.1.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-markdown": "^10.1.0",

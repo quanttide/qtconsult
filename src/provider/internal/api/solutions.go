@@ -69,7 +69,7 @@ func (s *Server) putSolution(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, CodeValidation, "name 与路径不一致", http.StatusBadRequest)
 		return
 	}
-	if err := solution.Validate(); err != nil {
+	if err := model.ValidateSolution(&solution); err != nil {
 		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
 		return
 	}

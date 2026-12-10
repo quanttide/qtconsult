@@ -52,7 +52,7 @@ func (fs *fileStore) LoadSolution(name string) (*model.Solution, error) {
 
 // SaveSolution 写入一个方案契约，整体覆盖。
 func (fs *fileStore) SaveSolution(solution *model.Solution) error {
-	if err := solution.Validate(); err != nil {
+	if err := model.ValidateSolution(solution); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
 
@@ -156,7 +156,7 @@ func (s *ossStore) LoadSolution(name string) (*model.Solution, error) {
 
 // SaveSolution 写入一个方案对象。
 func (s *ossStore) SaveSolution(solution *model.Solution) error {
-	if err := solution.Validate(); err != nil {
+	if err := model.ValidateSolution(solution); err != nil {
 		return fmt.Errorf("store: %w", err)
 	}
 

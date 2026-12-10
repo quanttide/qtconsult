@@ -17,6 +17,11 @@ dependencies:
   go_router: ^18.0.1
   http: ^1.2.0
   quanttide_project: ^0.2.0
+  quanttide_tech:
+    git:
+      url: https://github.com/quanttide/quanttide-tech-toolkit.git
+      path: packages/dart
+      ref: 21d6756e8507518a6c2738eba33c8b5d9d243eb2
   web: ^1.1.0
 
 dev_dependencies:

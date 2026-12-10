@@ -1,32 +1,25 @@
 package model
 
-import "fmt"
+import (
+	"fmt"
 
-// Solution 是一个标准化交付单元的契约：标题、一句话描述与 markdown 正文。
+	quanttide "github.com/quanttide/quanttide-tech-toolkit/packages/go/pkg"
+)
+
+// Solution 是咨询解决方案契约，形状固化在 quanttide-tech-toolkit 的 ConsultSolution：
+// name / title / description / content（markdown 四段：需求、意图、方案、验收）。
 //
-// 契约住在 provider 的桶里（<prefix>/solution/<name>.json），Lite 与 Site 每次读——
-// 改正文 = 传 OSS，不发版。正文固定四段：需求、意图、方案、验收；
-// 验收标准是正文中的任务列表条目（- [ ] 标准原文），判定记录按原文落 key。
-type Solution struct {
-	Name        string `json:"name"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Content     string `json:"content"`
-}
+// provider 只多一条自己的规矩：方案名不能与认领目录重名（认领记录住 solution/claims/）。
+type Solution = quanttide.ConsultSolution
 
-// Validate 检查方案契约必需字段。
-func (s Solution) Validate() error {
-	if s.Name == "" {
-		return fmt.Errorf("name is required")
+// ValidateSolution 是 provider 侧的契约校验：工具包的三条必填 +
+// 「方案名不能与认领目录重名」。
+func ValidateSolution(solution *Solution) error {
+	if err := solution.Validate(); err != nil {
+		return err
 	}
-	if s.Name == claimsDirName {
+	if solution.Name == claimsDirName {
 		return fmt.Errorf("name %q 与认领目录冲突，换一个", claimsDirName)
-	}
-	if s.Title == "" {
-		return fmt.Errorf("title is required")
-	}
-	if s.Content == "" {
-		return fmt.Errorf("content is required")
 	}
 	return nil
 }

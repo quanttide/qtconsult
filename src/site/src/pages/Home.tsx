@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { EXTERNAL_LINKS } from '../routes'
-import { fetchSolutions, splitContent, type Solution } from '../services/solutions'
+import { criteriaOf } from 'quanttide-tech'
+import { fetchSolutions, type Solution } from '../services/solutions'
 
 type Load =
   | { status: 'loading' }
@@ -92,7 +93,7 @@ function Home() {
               <div className="result-group" key={solution.name}>
                 <p className="group-tag">{solution.title}</p>
                 <ol className="standards">
-                  {splitContent(solution.content).criteria.map((standard) => (
+                  {criteriaOf(solution.content).map((standard) => (
                     <li key={standard}>{standard}</li>
                   ))}
                 </ol>

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 方案契约类型改用 `quanttide-tech-toolkit` 的 `ConsultSolution`（Go 模块 `packages/go@v0.1.0`）：`model.Solution` 成类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」
+
 ## [0.4.0] - 2026-12-10
 
 ### 变更
