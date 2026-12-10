@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <section className="liteList">
       <h1>解决方案</h1>
-      <p className="liteNote">在研发中的咨询方案，按打包单元上架；点进去看结论、步骤与验收标准。</p>
+      <p className="liteNote">在研发中的咨询方案，按打包单元上架；点进去看正文四段与验收标准。</p>
       <ul>
         {solutions.map((s) => (
           <li key={s.name} className="liteItem">
