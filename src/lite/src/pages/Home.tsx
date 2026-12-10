@@ -14,8 +14,8 @@ export default function Home() {
         {solutions.map((s) => (
           <li key={s.slug} className="liteItem">
             <Link to={`/solutions/${s.slug}`}>
-              <h2>{s.name}</h2>
-              <p>{s.summary}</p>
+              <h2>{s.title}</h2>
+              <p>{s.description}</p>
               {claimed.includes(s.slug) && <p className="liteItemTag">已认领</p>}
             </Link>
           </li>

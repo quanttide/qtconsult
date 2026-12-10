@@ -5,30 +5,13 @@ const injected: string | undefined = import.meta.env.QTCONSULT_API_BASE_URL
 export const API_BASE_URL: string =
   injected && injected.trim() !== '' ? injected : 'http://localhost:8080'
 
-// 验收标准一条：id 唯一标识，standard 是原文
-export interface SolutionCriterion {
-  id: string
-  standard: string
-}
-
-// 方案三个槽位名。方案固定槽位，具体产品由企业认领时填
-export interface SolutionSlots {
-  storage: string
-  compute: string
-  connector: string
-}
-
 // 方案契约：与 provider 的 model.Solution 同构
 export interface Solution {
   slug: string
-  name: string
-  summary: string
-  problem: string
-  conclusion: string
-  slots: SolutionSlots
-  goal: string
-  steps: string[]
-  acceptance: SolutionCriterion[]
+  title: string
+  description: string
+  /** markdown：需求、意图、方案、验收四段 */
+  content: string
 }
 
 // 方案清单：GET /solutions，与 Lite 读同一个接口
@@ -39,4 +22,28 @@ export async function fetchSolutions(): Promise<Solution[]> {
   }
   const body = (await res.json()) as { solutions: Solution[] }
   return body.solutions ?? []
+}
+
+// 验收标准的唯一出处是正文「验收」段里的任务列表条目（- [ ] 标准原文）
+const ACCEPTANCE_HEADING = /^##\s*验收\s*$/
+const TASK_ITEM = /^\s*[-*+]\s+\[[ xX]\]\s+(.+?)[ \t]*$/
+
+export interface SolutionContent {
+  /** 验收段之前的正文 */
+  body: string
+  /** 验收标准原文，顺序与正文一致 */
+  criteria: string[]
+}
+
+/** 正文拆两半：验收段之前的照常渲染，验收标准取任务列表条目原文 */
+export function splitContent(content: string): SolutionContent {
+  const lines = content.split('\n')
+  const criteria: string[] = []
+  for (const line of lines) {
+    const match = TASK_ITEM.exec(line)
+    if (match) criteria.push(match[1])
+  }
+  const at = lines.findIndex((line) => ACCEPTANCE_HEADING.test(line.trim()))
+  const body = at < 0 ? content : lines.slice(0, at).join('\n').trimEnd()
+  return { body, criteria }
 }

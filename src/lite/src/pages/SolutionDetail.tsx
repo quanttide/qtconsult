@@ -1,11 +1,22 @@
-// 方案详情：槽位与产品分开——方案固定三个槽位与验收标准（来自 provider 契约），
-// 产品由企业认领时填。验收判定写服务端，页面按服务端记录渲染，不在本地记结论。
+// 方案详情：标题、一句话描述与 markdown 正文；正文固定需求、意图、方案、验收四段，
+// 验收段由判定列表渲染（任务列表条目即标准，判定按原文落服务端 key）。
+// 三个槽位名固定，具体产品由企业认领时填——方案侧不写产品名。
 import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from 'react-quanttide-auth'
 import LoginDialog from '../components/LoginDialog'
 import { progressOf, useClaims } from '../components/claimsContext'
 import { useSolutions } from '../components/solutionsContext'
+import { splitContent } from '../services/solutions'
+
+/** 本企业接入的三个槽位名：方案共用，产品由认领时填 */
+const SLOTS = [
+  { field: 'storage', label: '存储单元', placeholder: '企业已用的代码仓库或文档平台' },
+  { field: 'compute', label: '计算单元', placeholder: '企业的 AI 客户端' },
+  { field: 'connector', label: '连接器', placeholder: '客户端里的接入器' },
+] as const
 
 export default function SolutionDetail() {
   const { slug } = useParams()
@@ -24,10 +35,10 @@ export default function SolutionDetail() {
     return <Navigate to="/" replace />
   }
 
-  const standards = solution.acceptance
+  const { body, criteria } = splitContent(solution.content)
   const mine = claims.find((row) => row.solution === solution.slug)
-  const { done, passed } = progressOf(mine, standards.length)
-  const verdict = passed ? '可交付' : `待验 ${done}/${standards.length}`
+  const { done, passed } = progressOf(mine, criteria)
+  const verdict = passed ? '可交付' : `待验 ${done}/${criteria.length}`
   const loggedIn = token !== null
 
   const onClaim = async () => {
@@ -70,105 +81,27 @@ export default function SolutionDetail() {
         ← 解决方案
       </Link>
       <p className="liteTag">solutions/{solution.slug}</p>
-      <h1>{solution.name}</h1>
-      <p>{solution.problem}</p>
+      <h1>{solution.title}</h1>
+      <p>{solution.description}</p>
       <div className="liteBadge">{mine ? verdict : '未认领'}</div>
-      <p className="liteConclusion">{solution.conclusion}</p>
-      <div className="liteModules">
-        <span>{solution.slots.storage}</span>
-        <span>{solution.slots.compute}</span>
-        <span>{solution.slots.connector}</span>
+      <div className="liteContent">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{body}</ReactMarkdown>
       </div>
       <section className="liteSection">
-        <h2>本企业接入</h2>
-        {mine ? (
-          <dl className="liteDeployment">
-            <div>
-              <dt>{solution.slots.storage}</dt>
-              <dd>{mine.storage}</dd>
-            </div>
-            <div>
-              <dt>{solution.slots.compute}</dt>
-              <dd>{mine.compute}</dd>
-            </div>
-            <div>
-              <dt>{solution.slots.connector}</dt>
-              <dd>{mine.connector}</dd>
-            </div>
-          </dl>
-        ) : (
-          <div className="liteClaimBox">
-            <label>
-              企业名
-              <input
-                value={form.org}
-                onChange={(event) => setForm({ ...form, org: event.target.value })}
-                placeholder="认领这个方案的企业"
-              />
-            </label>
-            <label>
-              {solution.slots.storage}
-              <input
-                value={form.storage}
-                onChange={(event) => setForm({ ...form, storage: event.target.value })}
-                placeholder="客户已用的文档平台"
-              />
-            </label>
-            <label>
-              {solution.slots.compute}
-              <input
-                value={form.compute}
-                onChange={(event) => setForm({ ...form, compute: event.target.value })}
-                placeholder="客户的 AI 客户端"
-              />
-            </label>
-            <label>
-              {solution.slots.connector}
-              <input
-                value={form.connector}
-                onChange={(event) => setForm({ ...form, connector: event.target.value })}
-                placeholder="客户端里的接入器"
-              />
-            </label>
-            <button type="button" onClick={() => void onClaim()} disabled={busy}>
-              {loggedIn ? '认领这个方案' : '登录后认领'}
-            </button>
-          </div>
-        )}
-        {mine && (
-          <p className="mineHint">
-            已认领：{mine.org || '未填企业'} · 认领人 {mine.username}
-          </p>
-        )}
-        {notice && <p className="liteError">{notice}</p>}
-      </section>
-      <section className="liteSection">
-        <h2>目标</h2>
-        <p className="liteGoal">{solution.goal}</p>
-      </section>
-      <section className="liteSection">
-        <h2>步骤</h2>
-        <ol className="liteSteps">
-          {solution.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </section>
-      <section className="liteSection">
-        <h2>验收标准</h2>
+        <h2>验收</h2>
         <ul className="liteCheckList">
-          {standards.map((item) => {
-            const markRow = mine?.marks?.[item.id]
+          {criteria.map((standard) => {
+            const markRow = mine?.marks?.[standard]
             return (
-              <li key={item.id} className="liteCheck">
+              <li key={standard} className="liteCheck">
                 <label>
                   <input
                     type="checkbox"
                     checked={Boolean(markRow?.passed)}
                     disabled={!mine || busy}
-                    onChange={(event) => void onMark(item.id, event.target.checked)}
+                    onChange={(event) => void onMark(standard, event.target.checked)}
                   />
-                  {item.standard}
+                  {standard}
                 </label>
                 {markRow && (
                   <p className="liteMarkBy">
@@ -181,11 +114,49 @@ export default function SolutionDetail() {
         </ul>
         {!mine && <p className="mineHint">认领之后才能逐条判定。</p>}
       </section>
-      {solution.source && (
-        <a className="liteSource" href={solution.source} target="_blank" rel="noopener">
-          咨询档案 →
-        </a>
-      )}
+      <section className="liteSection">
+        <h2>本企业接入</h2>
+        {mine ? (
+          <dl className="liteDeployment">
+            {SLOTS.map((slot) => (
+              <div key={slot.field}>
+                <dt>{slot.label}</dt>
+                <dd>{mine[slot.field]}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <div className="liteClaimBox">
+            <label>
+              企业名
+              <input
+                value={form.org}
+                onChange={(event) => setForm({ ...form, org: event.target.value })}
+                placeholder="认领这个方案的企业"
+              />
+            </label>
+            {SLOTS.map((slot) => (
+              <label key={slot.field}>
+                {slot.label}
+                <input
+                  value={form[slot.field]}
+                  onChange={(event) => setForm({ ...form, [slot.field]: event.target.value })}
+                  placeholder={slot.placeholder}
+                />
+              </label>
+            ))}
+            <button type="button" onClick={() => void onClaim()} disabled={busy}>
+              {loggedIn ? '认领这个方案' : '登录后认领'}
+            </button>
+          </div>
+        )}
+        {mine && (
+          <p className="mineHint">
+            已认领：{mine.org || '未填企业'} · 认领人 {mine.username}
+          </p>
+        )}
+        {notice && <p className="liteError">{notice}</p>}
+      </section>
       {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} />}
     </section>
   )

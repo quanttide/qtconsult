@@ -19,7 +19,11 @@ const _claims = {
       'username': '顾问甲',
       'created_at': '2026-12-09T00:00:00Z',
       'marks': {
-        'read': {'passed': true, 'by': '顾问甲', 'at': '2026-12-09T01:00:00Z'},
+        '读得到自己的文档。': {
+          'passed': true,
+          'by': '顾问甲',
+          'at': '2026-12-09T01:00:00Z',
+        },
       },
     },
   ],
@@ -29,13 +33,12 @@ const _solutions = {
   'solutions': [
     {
       'slug': 'vibe-working',
-      'name': 'AI 办公平台选择',
-      'slots': {'storage': '存储单元', 'compute': '计算单元', 'connector': '连接器'},
-      'acceptance': [
-        {'id': 'read', 'standard': '读得到自己的文档。'},
-        {'id': 'write', 'standard': '写回刷新还在。'},
-        {'id': 'handover', 'standard': '换人能跑通。'},
-      ],
+      'title': 'AI 办公平台选择',
+      'description': '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
+      'content': '## 验收\n\n'
+          '- [ ] 读得到自己的文档。\n'
+          '- [ ] 写回刷新还在。\n'
+          '- [ ] 换人能跑通。\n',
     },
   ],
 };

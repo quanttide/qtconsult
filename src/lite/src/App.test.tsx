@@ -7,41 +7,61 @@ import { AppRoutes } from './App'
 import { ClaimProvider } from './components/ClaimProvider'
 import { SolutionsProvider } from './components/SolutionsProvider'
 import type { Claim } from './services/claims'
-import type { Solution } from './services/solutions'
+import { splitContent, type Solution } from './services/solutions'
 
 const USERINFO = { sub: 'sub-1', username: 'zhangsan', email: '', phone: '', nickname: '张三' }
 
-/** 契约样例：结构对齐 provider 下发的 solutions */
+/** 契约样例：结构对齐 provider 下发的 solutions（正文含验收标准任务列表） */
 const SOLUTIONS: Solution[] = [
   {
     slug: 'vibe-working',
-    name: 'AI 办公平台选择',
-    summary: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
-    problem: '企业 AI 办公升级改造的平台选型。',
-    conclusion: '存储单元 + 计算单元 + 连接器，用于一个企业的 AI 办公升级改造。',
-    slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-    goal: '员工在自己的电脑上、用自己已登录的文档平台，就能让 AI 读到并改写文档。',
-    steps: ['员工登录本企业的存储平台，建一份测试文档。', '装上本企业的计算单元客户端。'],
-    acceptance: [
-      { id: 'read', standard: '员工能让 AI 读到自己文档的正文。' },
-      { id: 'write', standard: '改写写回后刷新还在，不串到别人的文档。' },
-      { id: 'handover', standard: '换一个员工不看说明就能跑通。' },
-    ],
+    title: 'AI 办公平台选择',
+    description: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
+    content: [
+      '## 需求',
+      '',
+      '企业 AI 办公升级改造的平台选型。',
+      '',
+      '## 意图',
+      '',
+      '员工在自己的电脑上、用自己已登录的文档平台，就能让 AI 读到并改写文档。',
+      '',
+      '## 方案',
+      '',
+      '1. 员工登录本企业的存储平台，建一份测试文档。',
+      '2. 装上本企业的计算单元客户端。',
+      '',
+      '## 验收',
+      '',
+      '- [ ] 员工能让 AI 读到自己文档的正文。',
+      '- [ ] 改写写回后刷新还在，不串到别人的文档。',
+      '- [ ] 换一个员工不看说明就能跑通。',
+    ].join('\n'),
   },
   {
     slug: 'ai-coding',
-    name: 'AI 编程',
-    summary: '代码仓库 + AI 编程客户端 + 连接器，让新员工自己接手代码。',
-    problem: '新员工要读得懂仓库、改得动代码。',
-    conclusion: '代码仓库 + AI 编程客户端 + 连接器，新员工接入后自己读写代码。',
-    slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-    goal: '新员工在自己的电脑上、用自己已登录的代码仓库平台，让 AI 读到仓库代码。',
-    steps: ['用本人账号加入企业仓库。', '装上本企业的 AI 编程客户端。'],
-    acceptance: [
-      { id: 'read', standard: '新员工能让 AI 读到自己有权限的仓库内容。' },
-      { id: 'write', standard: '改动提交后在自己分支上看得到。' },
-      { id: 'handover', standard: '换一个新员工不看说明就能跑通。' },
-    ],
+    title: 'AI 编程',
+    description: '本地工作副本经客户端推到云端仓库，流水线自动构建上线。',
+    content: [
+      '## 需求',
+      '',
+      '新员工要读得懂仓库、改得动代码。',
+      '',
+      '## 意图',
+      '',
+      '新员工在本人电脑的工作副本上改一处，流水线自动构建并发布到线上。',
+      '',
+      '## 方案',
+      '',
+      '1. 用本人账号加入企业仓库。',
+      '2. 装上本企业的 AI 编程客户端。',
+      '',
+      '## 验收',
+      '',
+      '- [ ] 新员工能让 AI 读到自己有权限的仓库内容。',
+      '- [ ] 改动提交后在自己分支上看得到。',
+      '- [ ] 换一个新员工不看说明就能跑通。',
+    ].join('\n'),
   },
 ]
 
@@ -149,17 +169,22 @@ describe('解决方案 lite', () => {
   })
 
   describe.each(SOLUTIONS.map((s) => [s.slug, s] as const))('%s', (_slug, solution) => {
-    it('详情给出本企业接入、目标、步骤与验收标准（来自契约）', async () => {
+    it('详情按契约渲染标题、描述与正文（需求、意图、方案、验收）', async () => {
       stubApi()
       renderAt(`/solutions/${solution.slug}`)
 
-      expect(await screen.findByRole('heading', { level: 2, name: '本企业接入' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '目标' })).toBeInTheDocument()
-      expect(screen.getByText(solution.goal)).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '步骤' })).toBeInTheDocument()
-      solution.steps.forEach((step) => expect(screen.getByText(step)).toBeInTheDocument())
-      expect(screen.getByRole('heading', { level: 2, name: '验收标准' })).toBeInTheDocument()
-      solution.acceptance.forEach((item) => expect(screen.getByText(item.standard)).toBeInTheDocument())
+      expect(
+        await screen.findByRole('heading', { level: 1, name: solution.title }),
+      ).toBeInTheDocument()
+      expect(screen.getByText(solution.description)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: '需求' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: '意图' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: '方案' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: '验收' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: '本企业接入' })).toBeInTheDocument()
+      splitContent(solution.content).criteria.forEach((standard) =>
+        expect(screen.getByText(standard)).toBeInTheDocument(),
+      )
     })
 
     it('未认领时按钮是登录后认领，勾选框不可用', async () => {

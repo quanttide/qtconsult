@@ -16,23 +16,34 @@ const { fetchSolutionsMock } = vi.hoisted(() => ({
   fetchSolutionsMock: vi.fn(),
 }))
 
-vi.mock('./services/solutions', () => ({
-  fetchSolutions: fetchSolutionsMock,
-}))
+// criteriaOf 用真实现：验收标准从正文的「验收」段取，不给桩
+vi.mock('./services/solutions', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./services/solutions')>()
+  return { ...actual, fetchSolutions: fetchSolutionsMock }
+})
 
 const makeSolution = (over: Partial<Solution> = {}): Solution => ({
   slug: 'ai-coding',
-  name: 'AI 编程',
-  summary: '代码仓库 + AI 编程客户端 + 仓库连接器',
-  problem: '新员工进项目，先要读得懂仓库',
-  conclusion: '新员工接入后自己读写代码',
-  slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-  goal: '全程不需要老员工在旁指点',
-  steps: ['新员工用本人账号加入企业仓库'],
-  acceptance: [
-    { id: 'read', standard: '新员工能让 AI 读到自己有权限的仓库内容' },
-    { id: 'write', standard: '改动提交后在自己分支上看得到' },
-  ],
+  title: 'AI 编程',
+  description: '全程不需要老员工在旁指点',
+  content: [
+    '## 需求',
+    '',
+    '新员工进项目，先要读得懂仓库。',
+    '',
+    '## 意图',
+    '',
+    '新员工接入后自己读写代码。',
+    '',
+    '## 方案',
+    '',
+    '1. 新员工用本人账号加入企业仓库。',
+    '',
+    '## 验收',
+    '',
+    '- [ ] 新员工能让 AI 读到自己有权限的仓库内容',
+    '- [ ] 改动提交后在自己分支上看得到',
+  ].join('\n'),
   ...over,
 })
 

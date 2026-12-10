@@ -21,9 +21,14 @@ export function useClaims(): ClaimsContextValue {
   return ctx
 }
 
-/** 验收进度：已判定条数与总数 */
-export function progressOf(claim: Claim | undefined, total: number): { done: number; passed: boolean } {
+/** 验收进度：正文里当前的标准中已判定几条、是否全部通过 */
+export function progressOf(
+  claim: Claim | undefined,
+  criteria: string[],
+): { done: number; passed: boolean } {
   if (!claim) return { done: 0, passed: false }
-  const marks = Object.values(claim.marks ?? {})
-  return { done: marks.length, passed: marks.length > 0 && marks.length >= total && marks.every((m) => m.passed) }
+  const marks = claim.marks ?? {}
+  const done = criteria.filter((criterion) => marks[criterion] !== undefined).length
+  const passed = criteria.length > 0 && criteria.every((criterion) => marks[criterion]?.passed)
+  return { done, passed }
 }

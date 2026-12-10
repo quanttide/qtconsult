@@ -81,14 +81,16 @@ class Claim {
     );
   }
 
-  /// 已判定的条数（当前结论有记录的）
-  int get judged => marks.length;
+  /// 已判定的条数：只算当前正文里还在的标准，正文删掉的标准不再计数
+  int judgedIn(List<String> criteria) => criteria.where((c) => marks.containsKey(c)).length;
 
-  /// 验收是否达成：判满且全部通过才算——判了一条通过不等于可交付。
-  bool passedFor(int total) => total > 0 && marks.length >= total && marks.values.every((m) => m.passed);
+  /// 验收是否达成：当前标准全部判定且全部通过才算——判了一条通过不等于可交付。
+  bool passedFor(List<String> criteria) =>
+      criteria.isNotEmpty && criteria.every((c) => marks[c]?.passed == true);
 
   /// 验收结论文案：判满且全通过即可交付，否则给进度。
-  String verdict(int total) => passedFor(total) ? '可交付' : '待验 $judged/$total';
+  String verdict(List<String> criteria) =>
+      passedFor(criteria) ? '可交付' : '待验 ${judgedIn(criteria)}/${criteria.length}';
 }
 
 /// 一条验收标准的当前结论。
@@ -135,67 +137,41 @@ class MarkEntry extends Mark {
       );
 }
 
-/// 方案契约：provider `/solutions` 下发的形状（Studio 只用到槽位与验收标准）
+/// 方案契约：provider `/solutions` 下发的形状（Studio 只用标题与验收标准条数）
 class Solution {
   /// 构造一份方案契约。
   const Solution({
     required this.slug,
-    required this.name,
-    required this.slots,
-    required this.acceptance,
+    required this.title,
+    required this.description,
+    required this.content,
   });
 
   /// 方案 slug。
   final String slug;
 
-  /// 方案名。
-  final String name;
+  /// 方案标题。
+  final String title;
 
-  /// 三个槽位名（storage / compute / connector）。
-  final Map<String, String> slots;
+  /// 一句话描述。
+  final String description;
 
-  /// 验收标准。
-  final List<Criterion> acceptance;
+  /// markdown 正文：需求、意图、方案、验收四段。
+  final String content;
 
-  /// 从 provider 下发的 JSON 解析。
-  factory Solution.fromJson(Map<String, dynamic> json) {
-    final slots = <String, String>{};
-    final rawSlots = json['slots'];
-    if (rawSlots is Map) {
-      rawSlots.forEach((key, value) => slots['$key'] = '$value');
-    }
-    final acceptance = <Criterion>[];
-    final rawAcceptance = json['acceptance'];
-    if (rawAcceptance is List) {
-      for (final row in rawAcceptance) {
-        if (row is Map) {
-          acceptance.add(Criterion.fromJson(Map<String, dynamic>.from(row)));
-        }
-      }
-    }
-    return Solution(
-      slug: '${json['slug'] ?? ''}',
-      name: '${json['name'] ?? ''}',
-      slots: slots,
-      acceptance: acceptance,
-    );
-  }
-}
-
-/// 一条验收标准。
-class Criterion {
-  /// 构造一条验收标准。
-  const Criterion({required this.id, required this.standard});
-
-  /// 标准 id，判定记录按它落 key。
-  final String id;
-
-  /// 标准正文。
-  final String standard;
+  /// 验收标准：正文里的任务列表条目原文（`- [ ] 标准`），顺序与正文一致。
+  List<String> get criteria => [
+        for (final match in taskItem.allMatches(content)) match.group(1)!,
+      ];
 
   /// 从 provider 下发的 JSON 解析。
-  factory Criterion.fromJson(Map<String, dynamic> json) => Criterion(
-        id: '${json['id'] ?? ''}',
-        standard: '${json['standard'] ?? ''}',
+  factory Solution.fromJson(Map<String, dynamic> json) => Solution(
+        slug: '${json['slug'] ?? ''}',
+        title: '${json['title'] ?? ''}',
+        description: '${json['description'] ?? ''}',
+        content: '${json['content'] ?? ''}',
       );
 }
+
+/// 正文里的任务列表条目：判定记录按原文落 key
+final RegExp taskItem = RegExp(r'^\s*[-*+]\s+\[[ xX]\]\s+(.+?)[ \t]*$', multiLine: true);

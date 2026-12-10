@@ -1,7 +1,7 @@
 package api
 
-// 方案契约：目标、步骤、验收标准的读写。契约住 provider 的桶里，Lite 每次读——
-// 改验收标准 = 传 OSS，不发版。
+// 方案契约：标题、一句话描述与 markdown 正文的读写。契约住 provider 的桶里，
+// Lite 与 Site 每次读——改正文 = 传 OSS，不发版。
 //
 // 三个端点：
 //   - GET  /solutions            契约列表（Lite 首页）

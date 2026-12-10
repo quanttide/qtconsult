@@ -189,7 +189,7 @@ func TestClaimsReportIdentityOutage(t *testing.T) {
 func TestSolutionsContractRoundTrip(t *testing.T) {
 	h := newClaimsServer(t, http.StatusOK, okUser)
 
-	body := `{"slug":"vibe-working","name":"AI 办公平台选择","goal":"员工自己让 AI 读写文档。","acceptance":[{"id":"read","standard":"读得到自己的文档。"}]}`
+	body := `{"slug":"vibe-working","title":"AI 办公平台选择","description":"员工自己让 AI 读写文档。","content":"## 验收标准\n\n- [ ] 读得到自己的文档。\n"}`
 
 	// 写契约要登录用户：没有共享写令牌了
 	rec := do(t, h, http.MethodPut, "/solutions/vibe-working", body, "")

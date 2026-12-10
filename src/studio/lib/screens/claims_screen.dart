@@ -76,9 +76,9 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
             itemBuilder: (context, index) {
               final claim = ledger.claims[index];
               final solution = ledger.solutions[claim.solution];
-              final total = solution?.acceptance.length ?? 0;
+              final criteria = solution?.criteria ?? const <String>[];
               return ListTile(
-                title: Text(solution?.name ?? claim.solution),
+                title: Text(solution?.title ?? claim.solution),
                 subtitle: Text(
                   '${claim.org.isEmpty ? '未填企业' : claim.org} · '
                   '${claim.storage} / ${claim.compute} / ${claim.connector}\n'
@@ -86,9 +86,9 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                 ),
                 isThreeLine: true,
                 trailing: Text(
-                  claim.verdict(total),
+                  claim.verdict(criteria),
                   style: TextStyle(
-                    color: claim.passedFor(total) ? Colors.green[700] : Colors.orange[800],
+                    color: claim.passedFor(criteria) ? Colors.green[700] : Colors.orange[800],
                   ),
                 ),
               );

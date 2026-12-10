@@ -15,7 +15,7 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 | POST | `/workspaces/{wid}/projects/{pid}/cards` | 新建任务卡，阶段由 `type` 决定 | 是 |
 | PUT | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 局部更新任务卡，只覆盖提交的字段 | 是 |
 | DELETE | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 删除任务卡 | 是 |
-| GET | `/solutions` | 方案契约列表（目标 / 步骤 / 验收标准） | 否 |
+| GET | `/solutions` | 方案契约列表（标题 / 描述 / markdown 正文） | 否 |
 | GET | `/solutions/{slug}` | 单个方案契约 | 否 |
 | PUT | `/solutions/{slug}` | 写入方案契约（整体覆盖） | 是 |
 | GET | `/claims` | 当前登录人认领的方案（含验收判定） | 身份云 |
@@ -24,7 +24,7 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 | PUT | `/claims/{solution}/acceptance` | 给一条验收标准落结论（谁、什么时候由服务端盖章） | 身份云 |
 | PUT | `/admin/claims/{owner}/{solution}/acceptance` | 顾问复核改判，判定追加留痕 | 是 |
 
-验收标准住在 `<prefix>/solution/<slug>.json`：改标准 = 传 OSS 或 `PUT /solutions/{slug}`，Lite 不发版。判定是追加式的——`marks` 记当前结论，`history` 留每次判定的原文，「谁在什么时候判的」改判也不冲掉。
+方案契约住在 `<prefix>/solution/<slug>.json`：正文固定需求、意图、方案、验收四段，验收标准写成任务列表条目（`- [ ] 原文`）。改正文 = 传 OSS 或 `PUT /solutions/{slug}`，Lite 不发版。判定是追加式的——`marks` 记当前结论，`history` 留每次判定的原文，「谁在什么时候判的」改判也不冲掉。
 
 认领接口的凭据不是写令牌，而是身份云的 Bearer：provider 拿它回查 `qtcloud-auth/userinfo`，认领人与判定人由服务端回填，客户端不传用户 id。认领记录落在 `<prefix>/claims/<owner>/<solution>.json`，同一人同一方案只留一条——重复认领返回既有记录，产品组合不被后来的请求覆盖。
 
@@ -37,7 +37,7 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 ```
 oss://qtconsult-provider/
 ├── board/      <workspace>/<project>.json                       交付看板（工作区 / 项目 / 任务卡）
-└── solution/   <slug>.json                                      方案契约（目标/步骤/验收标准）
+└── solution/   <slug>.json                                      方案契约（标题/描述/正文四段）
                 claims/<owner>/<solution>.json                   方案认领与验收判定
 ```
 

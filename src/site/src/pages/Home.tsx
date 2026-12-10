@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { EXTERNAL_LINKS } from '../routes'
-import { fetchSolutions, type Solution } from '../services/solutions'
+import { fetchSolutions, splitContent, type Solution } from '../services/solutions'
 
 type Load =
   | { status: 'loading' }
@@ -45,7 +45,7 @@ function Home() {
           <p className="eyebrow">量潮咨询</p>
           <h1>提高团队使用 AI 的协作效率</h1>
           <p className="lead">
-            方案的目标与验收标准由服务端保存，做没做成，记录说了算。
+            方案的四段（需求、意图、方案、验收）由服务端保存，做没做成，记录说了算。
           </p>
           <div className="hero-actions">
             <a
@@ -61,13 +61,13 @@ function Home() {
             </a>
           </div>
         </div>
-        <aside className="hero-quote" aria-label="方案目标">
+        <aside className="hero-quote" aria-label="方案简介">
           {load.status === 'loading' && <p className="muted">正在读方案…</p>}
           {load.status === 'error' && <p className="muted">方案没拉到</p>}
           {lead && (
             <>
-              <p className="quote-tag">{lead.name} · 方案目标</p>
-              <p className="quote-text">{lead.goal}</p>
+              <p className="quote-tag">{lead.title} · 一句话</p>
+              <p className="quote-text">{lead.description}</p>
             </>
           )}
         </aside>
@@ -90,10 +90,10 @@ function Home() {
           <>
             {load.solutions.map((solution) => (
               <div className="result-group" key={solution.slug}>
-                <p className="group-tag">{solution.name}</p>
+                <p className="group-tag">{solution.title}</p>
                 <ol className="standards">
-                  {solution.acceptance.map((item) => (
-                    <li key={item.id}>{item.standard}</li>
+                  {splitContent(solution.content).criteria.map((standard) => (
+                    <li key={standard}>{standard}</li>
                   ))}
                 </ol>
               </div>

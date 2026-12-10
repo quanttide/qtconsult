@@ -3,7 +3,8 @@
 #
 # 验四件事：
 #   1. GET /solutions 匿名 200，方案数 ≥ 2
-#   2. 每个契约都有 slots / goal / steps / acceptance，验收标准 id 唯一
+#   2. 每个契约都有 title / description / content，正文含需求、意图、方案、验收四段，
+#      验收段的任务列表条目（- [ ] 原文）非空且不重复
 #   3. GET /solutions/{slug} 与列表里的一致
 #   4. 未知 slug 404
 #
@@ -30,19 +31,21 @@ if len(rows) < 2:
     print("FAIL 方案少于两个")
     raise SystemExit
 for s in rows:
-    slots = s.get("slots") or {}
-    if not all(slots.get(k) for k in ("storage", "compute", "connector")):
-        print(f"FAIL {s.get('slug')} 缺槽位")
-        raise SystemExit
-    if not s.get("goal") or not s.get("steps"):
-        print(f"FAIL {s.get('slug')} 缺目标或步骤")
-        raise SystemExit
-    ids = [c.get("id") for c in (s.get("acceptance") or [])]
-    if not ids or len(ids) != len(set(ids)):
-        print(f"FAIL {s.get('slug')} 验收标准为空或 id 重复")
+    for key in ("title", "description", "content"):
+        if not s.get(key):
+            print(f"FAIL {s.get('slug')} 缺 {key}")
+            raise SystemExit
+    content = s["content"]
+    for heading in ("需求", "意图", "方案", "验收"):
+        if f"## {heading}" not in content:
+            print(f"FAIL {s.get('slug')} 正文缺「{heading}」段")
+            raise SystemExit
+    standards = [line.strip() for line in content.splitlines() if line.strip().startswith("- [ ]")]
+    if not standards or len(standards) != len(set(standards)):
+        print(f"FAIL {s.get('slug')} 验收标准为空或重复")
         raise SystemExit
     # 契约不携带产品：产品属于「本企业接入」，只出现在认领记录上
-    if "deployment" in s:
+    if "slots" in s or "deployment" in s:
         print(f"FAIL {s.get('slug')} 契约里带了本企业接入产品")
         raise SystemExit
 print("PASS 结构完整：" + "、".join(x["slug"] for x in rows))
@@ -63,7 +66,14 @@ expect_status 404 "未知方案 404" "$PROV/solutions/no-such-solution"
 python3 - "$BODY" "$E2E_WORK/criteria.json" << 'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-out = {s["slug"]: [c["id"] for c in s["acceptance"]] for s in d["solutions"]}
+out = {
+    s["slug"]: [
+        line.strip()[len("- [ ]"):].strip()
+        for line in s["content"].splitlines()
+        if line.strip().startswith("- [ ]")
+    ]
+    for s in d["solutions"]
+}
 json.dump(out, open(sys.argv[2], "w"), ensure_ascii=False)
 PY
 

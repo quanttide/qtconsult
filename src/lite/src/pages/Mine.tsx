@@ -5,6 +5,7 @@ import { useAuth } from 'react-quanttide-auth'
 import LoginDialog from '../components/LoginDialog'
 import { progressOf, useClaims } from '../components/claimsContext'
 import { useSolutions } from '../components/solutionsContext'
+import { splitContent } from '../services/solutions'
 
 function Mine() {
   const { token, info, logout } = useAuth()
@@ -43,16 +44,16 @@ function Mine() {
           <ul className="liteCheckList">
             {claims.map((claim) => {
               const solution = find(claim.solution)
-              const total = solution?.acceptance.length ?? 0
-              const { done, passed } = progressOf(claim, total)
+              const criteria = solution ? splitContent(solution.content).criteria : []
+              const { done, passed } = progressOf(claim, criteria)
               return (
                 <li key={claim.solution} className="mineClaim">
-                  <p className="mineClaimTitle">{solution?.name ?? claim.solution}</p>
+                  <p className="mineClaimTitle">{solution?.title ?? claim.solution}</p>
                   <p className="mineHint">
                     {claim.org || '未填企业'} · {claim.storage} / {claim.compute} / {claim.connector}
                   </p>
                   <p className={passed ? 'mineVerdict passed' : 'mineVerdict'}>
-                    {passed ? '可交付' : `待验 ${done}/${total}`}
+                    {passed ? '可交付' : `待验 ${done}/${criteria.length}`}
                   </p>
                 </li>
               )
