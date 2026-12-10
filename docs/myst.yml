@@ -1,0 +1,18 @@
+version: 1
+project:
+  title: 量潮咨询
+  description: 咨询服务的交付作业台——顾问把一线信息整理成共识，把每个决策留成证据
+  toc:
+    - file: index.md
+    - title: 介绍
+      children:
+        - file: intro/index.md
+    - title: 开发指南
+      children:
+        - file: dev-guide/index.md
+        - file: dev-guide/deployment.md
+        - file: dev-guide/roadmap.md
+site:
+  template: book-theme
+  options:
+    folders: true

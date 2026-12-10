@@ -3,6 +3,7 @@
 
 ### 变更
 
+- docs/ 按量潮云产品的文档站惯例重整：MyST 站点（`docs/myst.yml` + `book-theme`），首屏 `index.md` 只做目录；`docs/index.md` → `intro/index.md`（产品定位与用户旅程），`dev-guide.md` → `dev-guide/README.md`，`deployment.md` → `dev-guide/deployment.md`，与 `dev-guide/roadmap.md` 同层
 - Lite 取消认领表单与登录（连带「我的」页、认领/判定交互全删），改成只读方案文档站：首页目录 + 方案页；验收标准由勾选框改列清单。排版重整：正文 16px / 行高 1.95 / 列宽 600px，节标题与正文同号加粗、上方细线分段，去掉路由编号与状态徽标
 - 四端改用 `quanttide-tech-toolkit` 的 `ConsultSolution`，本仓不再各存一份契约形状：provider 走 Go 模块 `packages/go@v0.1.0`（`model.Solution` 变类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」）；Lite / Site 走 npm `quanttide-tech@^0.1.0`（类型与验收标准提取都取包里的）；Studio 走 git 依赖（`packages/dart`，pin 到 commit）
 
@@ -38,7 +39,7 @@
 - studio 未配置后端：仓库变量补齐 `QTCONSULT_PROVIDER_URL` 与 `QTCONSULT_API_BASE_URL`，构建时注入 `https://api.quanttide.com/qtconsult`
 - Studio 接身份云登录：账号密码换 `access_token`（`POST /qtcloud-auth/oauth/token` 口令模式），不再有共享写令牌；认领页改为「我的认领」（`GET /claims`，服务端按身份云回填的 owner 过滤），复核屏删除——判定归认领人自己
 - provider 首次上线：FC 函数 `qtconsult-prod`（静态二进制代码包 + `fixtures/`，数据落 OSS 桶 `qtconsult-provider`），API 网关按 `/qtconsult/*` 建七支路由并透传 `Authorization`；线上 `GET /qtconsult/solutions` 返回两份方案契约
-- 新增 [docs/deployment.md](docs/deployment.md)：拓扑、FC 配置、网关七支路由与 `ServiceParametersMap` 透传要点、两端 CDN 与缓存分流
+- 新增 [docs/dev-guide/deployment.md](docs/dev-guide/deployment.md)：拓扑、FC 配置、网关七支路由与 `ServiceParametersMap` 透传要点、两端 CDN 与缓存分流
 - lite 修线上 Failed to fetch：部署工作流构建时未注入 `VITE_QTCONSULT_API_BASE_URL`，工作流按 API 网关惯例注入 `https://api.quanttide.com/qtconsult`，缺配置不再指向本机 8080
 - lite 正式构建硬拦：`vite.config.ts` 加 `require-api-base-url` 插件，缺后端基址直接构建失败
 - provider/v0.3.1 收口共享写令牌：写操作改身份云鉴权，删 `GET /claims/all` 与 `PUT /admin/claims/{owner}/{solution}/acceptance`，判定归认领人自己
