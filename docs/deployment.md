@@ -6,6 +6,7 @@
 
 ```
 浏览器
+ ├─ consult.quanttide.com         CDN → oss://qtconsult-site（静态站，2026-12-10 前直挂 OSS 无 TLS）
  ├─ lite.consult.quanttide.com     CDN → oss://qtconsult-lite（静态站，构建期注入后端基址）
  ├─ studio.consult.quanttide.com   CDN → oss://qtconsult-studio（Flutter Web）
  └─ api.quanttide.com/qtconsult/*  API 网关 → FC：qtconsult-prod → oss://qtconsult-provider
@@ -62,6 +63,13 @@
 - 桶 `qtconsult-lite`，CDN 域名 `lite.consult.quanttide.com`，SPA 回退到 `index.html`。
 - 后端基址**构建期注入**：`VITE_QTCONSULT_API_BASE_URL=https://api.quanttide.com/qtconsult`。
 - 正式构建强制校验（`vite.config.ts` 的 `require-api-base-url`）：缺变量直接构建失败。此前的故障正是产物带 `http://localhost:8080` 兜底上线，浏览器去连用户本机，页面报 `Failed to fetch`。
+
+## Site（静态站）
+
+- 桶 `qtconsult-site`，CDN 域名 `consult.quanttide.com`（2026-12-10 前直挂 OSS，HTTPS 握手拿到的是 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配）。
+- 证书：`acme.sh` 单域名签发（ZeroSSL ECC），CDN `cert_type=upload`；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 已挂 `--reloadcmd`。
+- CDN 配置：`https_force=on`（HTTP 301 到 HTTPS）、`https_tls_version tls13=on`、`gzip=on`、`set_req_host_header` 指向 OSS 桶域；回源规则未加，行为与直挂 OSS 一致（`/consultants` 深链目前靠部署上传的 `404.html`（即 `index.html` 副本）兑底，状态码仍是 404）。
+- 缓存靠源站 `Cache-Control`（部署工作流已按入口 no-cache / 静态长缓存分流），CDN 不另配缓存规则。
 
 ## Studio（Flutter Web）
 

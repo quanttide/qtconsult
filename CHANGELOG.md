@@ -1,6 +1,10 @@
 # Changelog
 ## [Unreleased]
 
+### 修复
+
+- site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（原直挂 OSS，握手拿到 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 挂 `--reloadcmd`
+
 ## [0.3.1] - 2026-12-10
 
 本次收口：Provider(v0.3.2)、Lite(v0.1.1)、Studio(v0.4.1)；Site(v0.1.0) 补发 Release。

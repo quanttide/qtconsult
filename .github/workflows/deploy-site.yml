@@ -1,4 +1,4 @@
-# 发布 site：推送 site/* tag 时构建 Vite 静态站，上传 OSS 桶 qtconsult-site（consult.quanttide.com 直连 OSS，无 CDN）。
+# 发布 site：推送 site/* tag 时构建 Vite 静态站，上传 OSS 桶 qtconsult-site（consult.quanttide.com 走 CDN 承载 HTTPS，回源 OSS）。
 
 name: Deploy Site
 
