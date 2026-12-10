@@ -9,6 +9,7 @@
  ├─ consult.quanttide.com         CDN → oss://qtconsult-site（静态站，2026-12-10 前直挂 OSS 无 TLS）
  ├─ lite.consult.quanttide.com     CDN → oss://qtconsult-lite（静态站，构建期注入后端基址）
  ├─ studio.consult.quanttide.com   CDN → oss://qtconsult-studio（Flutter Web）
+ ├─ docs.consult.quanttide.com    CDN → oss://qtconsult-docs（MyST 文档站）
  └─ api.quanttide.com/qtconsult/*  API 网关 → FC：qtconsult-prod → oss://qtconsult-provider
 ```
 
@@ -80,6 +81,13 @@
 - CDN 配置：`https_force=on`、`https_tls_version tls13=on`、`gzip=on`、SPA 回退（`/` 与未知路径均回 `index.html`）、`set_req_host_header` 指向 OSS 桶域。
 - 缓存：上传脚本按文件分流——`index.html`、`flutter_service_worker.js`、`version.json`、`manifest.json` 为 `no-cache`，其余 `max-age=31536000`。改版后必须刷新 CDN（`main.dart.js` 文件名不带 hash）。
 - 后端基址由 `dart run environment_config:generate` 注入，取仓库变量 `QTCONSULT_PROVIDER_URL`（现为 `https://api.quanttide.com/qtconsult`）。变量缺失时构建产物只显示「未配置 provider 地址」页——这是 studio 首屏空白的一个已发生成因。
+
+## Docs（MyST 文档站）
+
+- 桶 `qtconsult-docs`：公共读、桶级 BlockPublicAccess 关闭、静态网站托管（`IndexDocument=index.html` + `SupportSubDir=true`，多页站点的 `/user-guide/` 这类子目录才回得到首页）；`ErrorDocument` 指向 `404.html`。
+- CDN 域名 `docs.consult.quanttide.com`，回源桶域名；`https_force=on`、`tls13=on`、`gzip=on`、`set_req_host_header` 指向桶域。证书 `acme.sh` 单域名签发（ZeroSSL ECC，DNS-01），续期脚本 `~/.acme.sh/deploy-cdn-cert-docs-consult.sh` 已挂 `--reloadcmd`。
+- DNS：`docs.consult` CNAME 到 CDN 加速域名。
+- 发布：推 `docs/*` tag 触发 `.github/workflows/deploy-docs.yml`（`myst build --html` → ossutil 分流上传 → 刷新 CDN）。首版内容为手动上传（`cp index.html 404.html` 后按入口 no-cache / `_assets/` 长缓存分流），工作流与 qtcloud-data 的 `deploy-docs.yml` 只差桶名与域名。
 
 ## 待补
 
