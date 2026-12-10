@@ -2,4 +2,4 @@
 package version
 
 // Version 是当前构建的版本号，在发版时由 release 工具更新。
-var Version = "0.3.2"
+var Version = "0.4.0"
