@@ -3,6 +3,7 @@
 
 ### 变更
 
+- 方案契约 `ai-coding`（AI 编程）补全为完整链路：本地 Git → 计算单元客户端 → 云端仓库 → 流水线自动构建 → 官网等发布渠道，连接器（飞书等）接住内外部反馈接着迭代；验收标准由 3 条增至 5 条（加 `publish`、`feedback`）。契约住 OSS，传 `oss://qtconsult-provider/solution/ai-coding.json` 即生效，不发版
 - site 按产品制重做（v0.1.1）：删项目制定价与四阶段叙述、咨询师占位页，首页改为方案速览 / 目录 / 解剖 / 开始四段，数据与 Lite 同源读 provider `GET /solutions`，拉不到给重试
 - site 重写为「定位与结果」（v0.1.2）：定位改「提高团队使用 AI 的协作效率」，删方案目录、方案解剖与「怎么开始」三卡（不罗列流程、不重复 Lite），首屏展示方案目标引用，结果屏陈列验收标准原文
 - 前端环境变量不带 `VITE_` 前缀：`QTCONSULT_API_BASE_URL`、`QTCONSULT_AUTH_BASE_URL` 统一无前缀，构建时经 vite `define` 映射进 `import.meta.env`（命名向 studio 看齐）
