@@ -1,17 +1,17 @@
 # Changelog
+## [Unreleased]
 
 ## [0.3.2] - 2026-12-10
 
-### Changed
-- 更新 CHANGELOG 记录（维护性变更，提交信息指向 0.4.0）
-
-> 说明：本次仅有一条 chore 提交，无功能新增、修复或移除，故 Added / Fixed / Removed 无条目。此外提交信息中的版本号 0.4.0 与目标版本 v0.3.2 不一致，建议核对版本标签。
-## [Unreleased]
-
 ### 变更
 
-- 方案契约收成一篇文档：`name`/`summary` 改为 `title`/`description`，其余字段（problem / conclusion / slots / goal / steps / acceptance / source）全部并入 markdown 的 `content`，正文固定需求、意图、方案、验收四段；验收标准写成任务列表条目（`- [ ] 原文`），判定记录按原文落 key。provider 模型与校验、Lite 与 Site 读契约、Studio 台账同步改；Lite 正文用 react-markdown + remark-gfm 渲染（与 qtclass site 同一套）。契约字段再改：`slug` 改名 `name`，最终形状 `{name, title, description, content}`；路由改 `/solutions/{name}`
+- 方案契约收成一篇文档：字段定稿为 `name` + `title` + `description` + `content`，`content` 是 markdown，正文固定需求、意图、方案、验收四段；验收标准写成任务列表条目（`- [ ] 原文`），判定记录按原文落 key。原 problem / conclusion / slots / goal / steps / acceptance / source 全部并入正文
 - 方案契约 `ai-coding`（AI 编程）补全为完整链路：本地 Git → 计算单元客户端 → 云端仓库 → 流水线自动构建 → 官网等发布渠道，连接器（飞书等）接住内外部反馈接着迭代；验收标准 5 条
+- provider 0.4.0：模型与校验改四字段，路由改 `GET /solutions/{name}`、`PUT /solutions/{name}`，桶内对象键仍 `<prefix>/solution/<name>.json`
+- lite 0.2.1：正文用 react-markdown + remark-gfm 渲染（与 qtclass site 同套），验收段渲染成可勾选的判定列表；三个槽位名改为前端常量
+- site 0.1.3：首页引用改 `title` / `description`，验收标准取正文「验收」段
+- studio 0.4.2：方案模型改四字段，`criteria` 从正文解析，台账按当前标准计 `待验 n/N`
+- e2e `02-solutions.sh` 改验四段齐全、验收条目非空不重复、契约不带产品
 - site 按产品制重做（v0.1.1）：删项目制定价与四阶段叙述、咨询师占位页，首页改为方案速览 / 目录 / 解剖 / 开始四段，数据与 Lite 同源读 provider `GET /solutions`，拉不到给重试
 - site 重写为「定位与结果」（v0.1.2）：定位改「提高团队使用 AI 的协作效率」，删方案目录、方案解剖与「怎么开始」三卡（不罗列流程、不重复 Lite），首屏展示方案目标引用，结果屏陈列验收标准原文
 - 前端环境变量不带 `VITE_` 前缀：`QTCONSULT_API_BASE_URL`、`QTCONSULT_AUTH_BASE_URL` 统一无前缀，构建时经 vite `define` 映射进 `import.meta.env`（命名向 studio 看齐）
@@ -19,8 +19,8 @@
 ### 修复
 
 - lite 线上登录必失败：deploy 构建未注入身份云基址，产物带 `localhost:8080` 兜底（studio 能登、lite 不能登的根因）；deploy-lite 注入 `QTCONSULT_AUTH_BASE_URL`（与 studio 同名同值）
-- site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（原直挂 OSS，握手拿到 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 挂 `--reloadcmd`
-- site 深链 404：CDN 加 `back_to_origin_url_rewrite`，不带扩展名的路径改写为 `/index.html`——`/consultants` 直达从 404 状态码改为 200（原靠 `404.html`（index.html 副本）兕底渲染，状态码不对），与 studio 同口径；带扩展名的路径仍回源站
+- site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（2026-12-10 前直挂 OSS，握手拿到 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 挂 `--reloadcmd`
+- site 深链 404：CDN 加 `back_to_origin_url_rewrite`，不带扩展名的路径改写为 `/index.html`——`/consultants` 直达从 404 状态码改为 200（原靠 `404.html`（index.html 副本）兜底渲染，状态码不对），与 studio 同口径；带扩展名的路径仍回源站
 
 ## [0.3.1] - 2026-12-10
 

@@ -1,14 +1,13 @@
 # Changelog
 
+## [Unreleased]
 
 ## [0.4.0] - 2026-12-10
 
-阶段晋级至 provider/v0.4.0
-## [Unreleased]
-
 ### 变更
 
-- 方案契约字段 `slug` 改名 `name`（与标题 `title`、描述 `description`、正文 `content` 并列）；路由改 `GET /solutions/{name}`、`PUT /solutions/{name}`
+- 方案契约改为四字段：`name`（原名 slug）、`title`（原名 name）、`description`（原名 summary）、`content`（markdown 正文，含需求、意图、方案、验收四段）；校验改为 name / title / content 必填
+- 路由改 `GET /solutions/{name}`、`PUT /solutions/{name}`；桶内对象键仍 `<prefix>/solution/<name>.json`，seed 按文件名回填 `name`
 
 ## [0.3.2] - 2026-12-10
 
