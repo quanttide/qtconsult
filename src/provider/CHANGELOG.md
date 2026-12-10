@@ -1,5 +1,9 @@
 # Changelog
 
+
+## [0.4.0] - 2026-12-10
+
+阶段晋级至 provider/v0.4.0
 ## [Unreleased]
 
 ### 变更
