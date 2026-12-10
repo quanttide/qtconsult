@@ -36,6 +36,8 @@
 
 打包口径：`CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w"`，zip 根目录放 `bootstrap`（`exec ./qtconsult-server`）、`qtconsult-server`、`fixtures/`（取自 `assets/fixtures`）。
 
+启动时 `seedSolutions()` 用代码包里的 `fixtures/` 补齐桶内缺失的对象，只补缺不覆盖。因此**改方案名或删方案，必须同时重打代码包**——否则下一次冷启动会把删掉的对象按旧 `fixtures/` 补回来（现网发生过一次：`ai-coding` 改名 `vibe-coding` 后又被补出重复方案）。只改正文不受影响：桶里有对象就不会被覆盖。
+
 ## API 网关路由
 
 组：`qtcloud`（`34c138c4bec1405d942a57d9bb5ede37`），AuthType `ANONYMOUS`，后端 `http://qtconsult-prod-<id>.cn-hangzhou.fcapp.run`。

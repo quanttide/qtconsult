@@ -3,6 +3,7 @@
 
 ### 变更
 
+- docs/ 新增两块：`user-guide/`（三个入口、读一个方案、认领与验收，按代码现状写：工作台只读我的认领，认领与判定只开接口）与 `api-references/`（端点清单、契约与认领记录结构、错误码、看板端点未上网关）；站点目录分「介绍 / 用户指南 / API参考 / 开发者指南」
 - docs/ 按量潮云产品的文档站惯例重整：MyST 站点（`docs/myst.yml` + `book-theme`），首屏 `index.md` 只做目录；`docs/index.md` → `intro/index.md`（产品定位与用户旅程），`dev-guide.md` → `dev-guide/README.md`，`deployment.md` → `dev-guide/deployment.md`，与 `dev-guide/roadmap.md` 同层
 - Lite 取消认领表单与登录（连带「我的」页、认领/判定交互全删），改成只读方案文档站：首页目录 + 方案页；验收标准由勾选框改列清单。排版重整：正文 16px / 行高 1.95 / 列宽 600px，节标题与正文同号加粗、上方细线分段，去掉路由编号与状态徽标
 - 四端改用 `quanttide-tech-toolkit` 的 `ConsultSolution`，本仓不再各存一份契约形状：provider 走 Go 模块 `packages/go@v0.1.0`（`model.Solution` 变类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」）；Lite / Site 走 npm `quanttide-tech@^0.1.0`（类型与验收标准提取都取包里的）；Studio 走 git 依赖（`packages/dart`，pin 到 commit）
