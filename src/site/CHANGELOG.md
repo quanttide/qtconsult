@@ -1,5 +1,24 @@
 # CHANGELOG
 
+
+## [0.1.3] - 2026-12-10
+
+### Added
+- 方案契约补全为完整链路：本地 Git → 客户端 → 云端仓库 → 流水线 → 发布渠道，并支持连接器回流反馈
+- 站点新增「结果」屏，集中陈列验收标准，首屏定位调整为协作效率
+
+### Changed
+- 方案契约收敛为单篇 markdown 文档，采用 title/description 加内容结构（需求、意图、方案、验收四段）
+- 契约标识字段由 slug 更名为 name
+- 站点数据与 Lite 保持同源，统一从 provider 读取
+
+### Fixed
+- 优化首屏标题排版（h1 38px + text-wrap: balance），避免孤字成行
+- 站点深链统一改写至 index.html，/consultants 由 404 恢复为 200
+- consult.quanttide.com 改由 CDN 承载 HTTPS
+
+### Removed
+- 移除方案目录、方案解剖与三卡等旧版板块
 ## [Unreleased]
 
 ### 变更
