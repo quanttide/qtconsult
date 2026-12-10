@@ -1,4 +1,4 @@
-/* 首页：方案速览 → 目录 → 解剖 → 开始路径 */
+/* 首页：定位 + 方案目标引用 + 验收标准陈列 */
 
 .hero {
   background: linear-gradient(135deg, var(--deep) 0%, var(--mid) 100%);
@@ -66,270 +66,106 @@
   border-color: #fff;
 }
 
-.hero-card {
+.hero-quote {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 14px;
   padding: 28px;
   min-height: 180px;
-}
-
-.hero-card .card-name {
-  font-size: 22px;
-  font-weight: 800;
-  color: #fff;
-}
-
-.hero-card .card-summary {
-  margin-top: 12px;
-  font-size: 15px;
-  line-height: 1.8;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.hero-card .card-meta {
-  margin-top: 18px;
   display: flex;
-  gap: 16px;
-  color: rgba(255, 255, 255, 0.65);
+  flex-direction: column;
+  justify-content: center;
 }
 
-.section {
+.quote-tag {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.65);
+  margin-bottom: 14px;
+}
+
+.quote-text {
+  font-size: 17px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.92);
+  border-left: 3px solid rgba(255, 255, 255, 0.35);
+  padding-left: 16px;
+}
+
+.results {
   margin-top: 56px;
 }
 
-.section h2 {
+.results h2 {
   font-size: 26px;
   font-weight: 800;
   color: var(--leaf);
 }
 
-.section-note {
-  margin-top: 8px;
-  font-size: 14px;
-  color: rgba(21, 35, 27, 0.6);
-}
-
-.solution-grid {
-  margin-top: 24px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 20px;
-}
-
-.solution-card {
-  text-align: left;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 24px;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-
-.solution-card:hover {
-  box-shadow: 0 6px 20px rgba(21, 35, 27, 0.08);
-}
-
-.solution-card.active {
-  border-color: var(--leaf);
-  box-shadow: 0 0 0 1px var(--leaf);
-}
-
-.solution-card .card-name {
-  font-size: 19px;
-  font-weight: 800;
-}
-
-.solution-card .card-summary {
-  font-size: 15px;
-  line-height: 1.7;
-  color: rgba(21, 35, 27, 0.75);
-}
-
-.card-meta {
-  display: flex;
-  gap: 14px;
-  font-size: 14px;
-  color: rgba(21, 35, 27, 0.55);
-}
-
-.contract {
+.result-group {
   margin-top: 24px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  padding: 28px 32px;
 }
 
-.contract-row {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 16px;
-  align-items: start;
-}
-
-.tag {
+.group-tag {
   font-size: 14px;
   font-weight: 700;
+  letter-spacing: 0.08em;
   color: var(--leaf);
-  background: rgba(36, 86, 62, 0.08);
-  border-radius: 6px;
-  padding: 4px 0;
-  text-align: center;
 }
 
-.contract-row p {
-  font-size: 16px;
-  line-height: 1.8;
-}
-
-.contract-row .goal {
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.7;
-}
-
-.slots {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-left: 88px;
-}
-
-.slot {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--mid);
-  border: 1px solid rgba(45, 74, 62, 0.35);
-  border-radius: 999px;
-  padding: 6px 16px;
-}
-
-.steps {
-  margin: 0;
+.standards {
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
+  counter-reset: standard;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
-.step {
+.standards li {
+  counter-increment: standard;
   display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 16px;
+  grid-template-columns: 28px 1fr;
+  gap: 14px;
   align-items: start;
+  font-size: 16px;
+  line-height: 1.8;
+  padding: 12px 0;
+  border-top: 1px solid rgba(21, 35, 27, 0.08);
 }
 
-.step-no {
-  width: 32px;
-  height: 32px;
+.standards li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.standards li::before {
+  content: counter(standard);
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--deep);
   color: #fff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 20px;
+  margin-top: 4px;
 }
 
-.step-text {
-  font-size: 16px;
-  line-height: 1.8;
-  padding-top: 4px;
-}
-
-.step.handover {
-  background: rgba(36, 86, 62, 0.07);
-  border-left: 4px solid var(--leaf);
-  border-radius: 8px;
-  padding: 12px 16px 12px 0;
-}
-
-.acceptance h3 {
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--leaf);
-}
-
-.acceptance ul {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.acceptance li {
-  display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 14px;
-  align-items: start;
-  font-size: 16px;
-  line-height: 1.8;
-}
-
-.box {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(21, 35, 27, 0.4);
-  border-radius: 5px;
-  margin-top: 5px;
-}
-
-.start-grid {
-  margin-top: 24px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-}
-
-.start-card {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 28px;
-  position: relative;
-}
-
-.start-no {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  font-size: 32px;
-  font-weight: 800;
-  color: rgba(36, 86, 62, 0.18);
-}
-
-.start-card h3 {
-  font-size: 19px;
-  font-weight: 800;
-  color: var(--leaf);
-}
-
-.start-card p {
-  margin-top: 12px;
-  font-size: 15px;
-  line-height: 1.8;
-  color: rgba(21, 35, 27, 0.78);
+.results-note {
+  margin-top: 20px;
+  font-size: 14px;
+  color: rgba(21, 35, 27, 0.6);
 }
 
 .panel-error {
-  margin-top: 32px;
+  margin-top: 24px;
   background: #fff;
   border: 1px dashed rgba(21, 35, 27, 0.3);
   border-radius: 14px;
@@ -366,15 +202,9 @@
   font-size: 15px;
 }
 
-.skeleton {
-  min-height: 150px;
-  border-radius: 14px;
-  background: rgba(21, 35, 27, 0.08);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
 .skeleton-block {
-  min-height: 320px;
+  margin-top: 24px;
+  min-height: 260px;
   border-radius: 14px;
   background: rgba(21, 35, 27, 0.06);
   animation: pulse 1.4s ease-in-out infinite;
@@ -401,21 +231,7 @@
     font-size: 30px;
   }
 
-  .contract {
-    padding: 24px 20px;
-  }
-
-  .contract-row,
-  .step {
-    grid-template-columns: 56px 1fr;
-    gap: 12px;
-  }
-
-  .slots {
-    padding-left: 0;
-  }
-
-  .step-no {
-    margin-left: 8px;
+  .result-group {
+    padding: 22px 20px;
   }
 }

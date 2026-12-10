@@ -5,7 +5,7 @@ const injected: string | undefined = import.meta.env.VITE_QTCONSULT_API_BASE_URL
 export const API_BASE_URL: string =
   injected && injected.trim() !== '' ? injected : 'http://localhost:8080'
 
-// 验收标准一条：id 供客户端勾选，standard 是原文
+// 验收标准一条：id 唯一标识，standard 是原文
 export interface SolutionCriterion {
   id: string
   standard: string

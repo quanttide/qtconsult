@@ -1,116 +1,123 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import App from './App'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AppRoutes } from './App'
+import Layout from './components/Layout'
+import type { Solution } from './services/solutions'
 
-const solutions = [
-  {
-    slug: 'ai-coding',
-    name: 'AI 编程',
-    summary: '代码仓库 + AI 编程客户端 + 仓库连接器，让新员工自己接手代码。',
-    problem: '新员工进项目，先要读得懂仓库、改得动代码。',
-    conclusion: '新员工接入后自己读写代码。',
-    slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-    goal: '新员工让 AI 读到仓库代码、改一处、提交上来。',
-    steps: ['第一步', '第二步', '换一个新员工自己走一遍'],
-    acceptance: [{ id: 'read', standard: '读得到有权限的仓库。' }],
-  },
-  {
-    slug: 'vibe-working',
-    name: 'AI 办公平台选择',
-    summary: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
-    problem: '企业 AI 办公升级改造的平台选型。',
-    conclusion: '三个单元组合，用于 AI 办公升级改造。',
-    slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
-    goal: '员工让 AI 读到并改写文档，全程不需要顾问在场。',
-    steps: ['登录存储平台', '装计算单元客户端', '换一个员工自己走一遍'],
-    acceptance: [{ id: 'read', standard: '读得到自己有权限的文档。' }],
-  },
-]
+const { fetchSolutionsMock } = vi.hoisted(() => ({
+  fetchSolutionsMock: vi.fn(),
+}))
 
-function okResponse(data: unknown) {
-  return { ok: true, json: async () => data } as Response
+vi.mock('./services/solutions', () => ({
+  fetchSolutions: fetchSolutionsMock,
+}))
+
+const makeSolution = (over: Partial<Solution> = {}): Solution => ({
+  slug: 'ai-coding',
+  name: 'AI 编程',
+  summary: '代码仓库 + AI 编程客户端 + 仓库连接器',
+  problem: '新员工进项目，先要读得懂仓库',
+  conclusion: '新员工接入后自己读写代码',
+  slots: { storage: '存储单元', compute: '计算单元', connector: '连接器' },
+  goal: '全程不需要老员工在旁指点',
+  steps: ['新员工用本人账号加入企业仓库'],
+  acceptance: [
+    { id: 'read', standard: '新员工能让 AI 读到自己有权限的仓库内容' },
+    { id: 'write', standard: '改动提交后在自己分支上看得到' },
+  ],
+  ...over,
+})
+
+function renderPage(path = '/') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Layout>
+        <AppRoutes />
+      </Layout>
+    </MemoryRouter>,
+  )
 }
 
-beforeEach(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue(okResponse({ solutions })),
-  )
-})
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
-
-describe('页面渲染冒烟', () => {
-  it('首页渲染主标题与方案卡', async () => {
-    window.history.pushState({}, '', '/')
-    render(<App />)
-    expect(screen.getByText('一件事，做到换个人也能跑通')).toBeInTheDocument()
-    expect((await screen.findAllByText('AI 编程')).length).toBeGreaterThan(0)
+describe('首页', () => {
+  beforeEach(() => {
+    fetchSolutionsMock.mockReset()
   })
 
-  it('解剖区渲染目标、步骤与验收标准', async () => {
-    window.history.pushState({}, '', '/')
-    render(<App />)
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('定位在第一屏，结果陈列验收标准', async () => {
+    fetchSolutionsMock.mockResolvedValue([makeSolution()])
+
+    renderPage()
+
     expect(
-      await screen.findByText('新员工让 AI 读到仓库代码、改一处、提交上来。'),
+      screen.getByRole('heading', { name: '提高团队使用 AI 的协作效率' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('换一个新员工自己走一遍')).toBeInTheDocument()
-    expect(screen.getByText('读得到有权限的仓库。')).toBeInTheDocument()
+    expect(
+      await screen.findByText('全程不需要老员工在旁指点'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('新员工能让 AI 读到自己有权限的仓库内容'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '去 Lite 认领方案' })).toHaveAttribute(
+      'href',
+      'https://lite.consult.quanttide.com',
+    )
   })
 
-  it('点方案卡切换解剖对象', async () => {
-    window.history.pushState({}, '', '/')
-    render(<App />)
-    const card = await screen.findByRole('button', { name: /AI 办公平台选择/ })
-    fireEvent.click(card)
+  it('拉不到给重试，重试后恢复', async () => {
+    fetchSolutionsMock
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce([makeSolution()])
+
+    renderPage()
+
     expect(
-      await screen.findByText('AI 办公平台选择 · 解剖'),
+      await screen.findByText(/方案没拉到，检查网络后重试/),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '重新拉取' }))
+
+    expect(
+      await screen.findByText('全程不需要老员工在旁指点'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(fetchSolutionsMock).toHaveBeenCalledTimes(2))
+  })
+
+  it('未知路径回首页', () => {
+    fetchSolutionsMock.mockResolvedValue([makeSolution()])
+
+    renderPage('/nope')
+
+    expect(
+      screen.getByRole('heading', { name: '提高团队使用 AI 的协作效率' }),
     ).toBeInTheDocument()
   })
 
-  it('拉不到给重试，不静默降级', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('network'))
-      .mockResolvedValueOnce(okResponse({ solutions }))
-    vi.stubGlobal('fetch', fetchMock)
+  it('导航带 Lite 与 Studio 两个站外入口', () => {
+    fetchSolutionsMock.mockResolvedValue([makeSolution()])
 
-    window.history.pushState({}, '', '/')
-    render(<App />)
+    renderPage()
+
     expect(
-      (await screen.findAllByText(/方案没拉到，检查网络后重试/)).length,
-    ).toBe(1)
-
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
-    expect((await screen.findAllByText('AI 编程')).length).toBeGreaterThan(0)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('未知路径重定向到首页', async () => {
-    window.history.pushState({}, '', '/whatever')
-    render(<App />)
-    expect(screen.getByText('一件事，做到换个人也能跑通')).toBeInTheDocument()
-  })
-
-  it('导航与页脚含 Lite、Studio 连接引用', () => {
-    window.history.pushState({}, '', '/')
-    render(<App />)
-    const lite = screen.getAllByRole('link', { name: 'Lite' })
-    for (const link of lite) {
-      expect(link).toHaveAttribute('href', 'https://lite.consult.quanttide.com')
-      expect(link).toHaveAttribute('target', '_blank')
-    }
-    const studio = screen.getAllByRole('link', { name: 'Studio' })
-    for (const link of studio) {
-      expect(link).toHaveAttribute(
-        'href',
-        'https://studio.consult.quanttide.com',
-      )
-      expect(link).toHaveAttribute('target', '_blank')
-    }
+      screen.getAllByRole('link', { name: 'Lite' }).length,
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('link', { name: 'Studio' }).length,
+    ).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: '去 Lite 认领方案' })).toHaveAttribute(
+      'href',
+      'https://lite.consult.quanttide.com',
+    )
   })
 })

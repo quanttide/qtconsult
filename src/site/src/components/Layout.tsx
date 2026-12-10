@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
 import { EXTERNAL_LINKS, ROUTE_PATHS } from '../routes'
 
 // 站点外框：导航 + 内容区 + 页脚，路由出口由调用方以 children 传入
@@ -12,13 +11,7 @@ function Layout({ children }: { children: ReactNode }) {
             量潮咨询
           </a>
           <div className="site-links">
-            <NavLink
-              to={ROUTE_PATHS.home}
-              end
-              className={({ isActive }) => (isActive ? 'active' : '')}
-            >
-              方案
-            </NavLink>
+            <a href="#results">结果</a>
             <a href={EXTERNAL_LINKS.lite} target="_blank" rel="noreferrer">
               Lite
             </a>
@@ -32,7 +25,7 @@ function Layout({ children }: { children: ReactNode }) {
       <div className="content">{children}</div>
 
       <footer className="site-footer">
-        <span>量潮咨询 · 方案认领与验收</span>
+        <span>量潮咨询 · 提高团队使用 AI 的协作效率</span>
         <div className="footer-links">
           <a href={EXTERNAL_LINKS.lite} target="_blank" rel="noreferrer">
             Lite

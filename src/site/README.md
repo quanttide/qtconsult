@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 首页 `/`：方案速览、方案目录（点卡切换）、方案解剖（问题 / 目标 / 步骤 / 验收标准）、开始路径——数据与 Lite 同源，读 provider 的 `GET /solutions`，拉不到给重试
+- 首页 `/`：定位「提高团队使用 AI 的协作效率」+ 方案目标引用 + 验收标准陈列——只做定位与结果，方案的目录、步骤与操作不重复，全在 Lite；数据与 Lite 同源，读 provider 的 `GET /solutions`，拉不到给重试
 - 站外连接：Lite（客户认领入口）、Studio（咨询团队台账）
 
 三端 scope 见仓库根 [ROADMAP.md](../../ROADMAP.md)。
@@ -47,7 +47,7 @@ src/
 ├── components/
 │   └── Layout.tsx       # 站点外框（导航 + 内容区 + 页脚）
 ├── pages/
-│   └── Home.tsx         # 方案首页（速览 / 目录 / 解剖 / 开始）
+│   └── Home.tsx         # 首页（定位 / 方案目标 / 验收标准）
 └── services/
     └── solutions.ts     # 方案契约类型与 GET /solutions（与 Lite 同源）
 ```
