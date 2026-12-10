@@ -1,6 +1,6 @@
 # 量潮咨询站点
 
-量潮咨询服务门面站，基于 React + TypeScript + Vite 构建，参照简单心理的信息结构。
+量潮咨询服务门面站，基于 React + TypeScript + Vite 构建。
 
 ## 功能
 
