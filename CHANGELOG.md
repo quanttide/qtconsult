@@ -1,6 +1,10 @@
 # Changelog
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-10
+
+本次收口：Provider(v0.3.2)、Lite(v0.1.1)、Studio(v0.4.1)；Site(v0.1.0) 补发 Release。
+
 ### 修复
 
 - studio 上 HTTPS：`studio.consult.quanttide.com` 改由 CDN 承载（原直挂 OSS 无 TLS），acme.sh 签单域名证书并绑定 CDN，`https_force` + TLS1.3，绑定续期脚本
@@ -9,6 +13,17 @@
 - Studio 接身份云登录：账号密码换 `access_token`（`POST /qtcloud-auth/oauth/token` 口令模式），不再有共享写令牌；认领页改为「我的认领」（`GET /claims`，服务端按身份云回填的 owner 过滤），复核屏删除——判定归认领人自己
 - provider 首次上线：FC 函数 `qtconsult-prod`（静态二进制代码包 + `fixtures/`，数据落 OSS 桶 `qtconsult-provider`），API 网关按 `/qtconsult/*` 建七支路由并透传 `Authorization`；线上 `GET /qtconsult/solutions` 返回两份方案契约
 - 新增 [docs/deployment.md](docs/deployment.md)：拓扑、FC 配置、网关七支路由与 `ServiceParametersMap` 透传要点、两端 CDN 与缓存分流
+- lite 修线上 Failed to fetch：部署工作流构建时未注入 `VITE_QTCONSULT_API_BASE_URL`，工作流按 API 网关惯例注入 `https://api.quanttide.com/qtconsult`，缺配置不再指向本机 8080
+- lite 正式构建硬拦：`vite.config.ts` 加 `require-api-base-url` 插件，缺后端基址直接构建失败
+- provider/v0.3.1 收口共享写令牌：写操作改身份云鉴权，删 `GET /claims/all` 与 `PUT /admin/claims/{owner}/{solution}/acceptance`，判定归认领人自己
+- provider 内部版本号补齐：`internal/version` 未随 v0.3.1 更新、构建产物自称 0.3.0，0.3.2 起随发布同步
+
+### 发布
+
+- provider/v0.3.1、provider/v0.3.2
+- lite/v0.1.1（补 lite/v0.1.0-beta.1 的 GitHub Release）
+- studio/v0.4.1
+- site/v0.1.0（补 GitHub Release）
 
 ## [0.3.0] - 2026-12-09
 
@@ -35,6 +50,8 @@
 - `lists/{name}` 读取与 `POST /cards?list_name=` 写入：扁平任务模型下没有列表层
 
 ## [0.2.0] - 2026-05-08
+
+> 本版本未发 root Release，只发了 provider/v0.2.0 与 studio/v0.2.0。
 
 ### 新增
 - Provider Workspace 模型与二级路由体系：`GET /workspaces`、`GET /workspaces/{wid}/projects/{pid}` 及 CRUD

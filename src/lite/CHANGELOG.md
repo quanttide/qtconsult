@@ -2,14 +2,18 @@
 
 所有显著变更都将记录在此文件中。
 
-- 修线上 Failed to fetch：部署工作流构建时未注入 `VITE_QTCONSULT_API_BASE_URL`，产物只带 localhost:8080 兜底，浏览器去连本机 8080。工作流按 API 网关惯例注入 `https://api.quanttide.com/qtconsult`（仓库变量 `QTCONSULT_API_BASE_URL` 可覆盖），前端把空串与未设按同一情况处理（不再拼成相对路径）
-- 正式构建硬拦：`vite.config.ts` 加 `require-api-base-url` 插件，缺后端基址直接构建失败，不再把带 localhost 兜底的产物发上线
-
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
 ---
 
 ## [Unreleased]
+
+## [0.1.1] - 2026-12-10
+
+### 修复
+
+- 修线上 Failed to fetch：部署工作流构建时未注入 `VITE_QTCONSULT_API_BASE_URL`，产物只带 localhost:8080 兜底，浏览器去连本机 8080。工作流按 API 网关惯例注入 `https://api.quanttide.com/qtconsult`（仓库变量 `QTCONSULT_API_BASE_URL` 可覆盖），前端把空串与未设按同一情况处理（不再拼成相对路径）
+- 正式构建硬拦：`vite.config.ts` 加 `require-api-base-url` 插件，缺后端基址直接构建失败，不再把带 localhost 兜底的产物发上线
 
 ## [0.1.0] - 2026-12-09
 
@@ -30,3 +34,9 @@
 ## [0.1.0-beta.2] - 2026-12-09
 
 - 方案详情从「步骤待分解」改为「目标 / 步骤 / 验收标准」三段：目标一句话说交付效果，步骤是部署方案的步骤（开通文档目录、装 WorkBuddy、注入脚本存书签、试跑后铺开），验收标准三条可逐条勾选，全勾即标「可交付」，否则显示「待验 n/3」（网页注入为临时口径，MCP 未开工）
+
+## [0.1.0-beta.1] - 2026-11-27
+
+### 修复
+
+- 补外壳与卡片样式；正式上架去掉研发中状态标记

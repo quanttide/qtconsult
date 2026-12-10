@@ -12,9 +12,10 @@
 
 ## 现状
 
-- Studio（Flutter）：四阶段作业看板可用，Workspace 数据隔离已落地，内部使用中
-- Provider（Go）：支撑 Studio 的数据面
-- Site、Lite：未启动
+- Site（React）：v0.1.0 已上线（consult.quanttide.com），服务页与咨询师名录可用
+- Lite（React）：v0.1.1，方案契约读 provider、认领与验收判定接服务端、缺后端基址构建硬拦
+- Studio（Flutter）：v0.4.1，认领台账 + 身份云登录，数据一律来自 provider
+- Provider（Go）：v0.3.2 已上线（FC + API 网关），方案认领、方案契约、身份云鉴权
 
 ## 待办
 
