@@ -57,7 +57,7 @@ export function SolutionsProvider({ children }: { children: ReactNode }) {
   }
 
   if (load.state === 'loading') {
-    return <p className="mineHint">正在加载方案…</p>
+    return <p className="liteMuted">正在加载方案…</p>
   }
 
   return <SolutionsContext.Provider value={value}>{children}</SolutionsContext.Provider>

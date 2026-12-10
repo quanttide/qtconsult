@@ -1,513 +1,298 @@
+/* 量潮咨询 Lite —— 只读方案文档：目录一页、方案一页。
+   排版按中文长文调：正文 16px / 行高 1.95 / 行宽约 34 字；节标题降级成小号字距标签，
+   让「需求 / 意图 / 方案 / 验收」退到结构层，不跟正文抢注意力。 */
+
 .liteApp {
-  max-width: 760px;
+  max-width: 640px;
   margin: 0 auto;
+  padding: 0 1.25rem;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
+/* ---------- 顶栏 ---------- */
+
 .liteHeader {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.1rem;
+  padding: 1.5rem 0 1.1rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .liteBrand {
+  font-size: 15px;
   font-weight: 600;
-  color: var(--ink);
+  letter-spacing: 0.01em;
+  text-decoration: none;
 }
 
-.liteFeedbackLink {
-  color: var(--ink-soft);
-  font-size: 0.92rem;
+.liteBrandMark {
+  color: var(--ink-faint);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
 }
 
 .liteMain {
-  padding: 0 1.1rem 3rem;
   flex: 1;
+  padding: 2.6rem 0 5rem;
 }
 
-.liteNotFound {
-  text-align: center;
-  padding: 3rem 0;
-}
+/* ---------- 目录 ---------- */
 
-.liteNotFound h2 {
-  color: var(--ink-soft);
-  font-weight: 500;
-}
-
-.liteLink {
-  color: var(--ink-soft);
-  font-size: 0.92rem;
-}
-
-/* 今日任务 */
-.todayHint {
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  margin: 0.4rem 0 0.8rem;
-}
-
-.taskCard,
-.feedbackCard {
-  display: block;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 1.1rem 1.2rem;
-}
-
-.feedbackCard {
-  color: inherit;
-}
-
-.taskCard:hover {
-  border-color: var(--accent);
-}
-
-.taskCardTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.8rem;
-}
-
-.taskCardTop h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.taskStatus {
-  flex-shrink: 0;
-  font-size: 0.78rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-}
-
-.taskStatus.todo,
-.taskStatus.doing {
-  color: var(--amber);
-  border-color: #d4a72c66;
-}
-
-.taskStatus.submitted {
-  color: var(--accent);
-  border-color: #0969da55;
-}
-
-.taskStatus.returned {
-  color: var(--red);
-  border-color: #cf222e55;
-}
-
-.taskStatus.passed {
-  color: var(--green);
-  border-color: #1a7f3755;
-}
-
-.taskDesc {
-  margin: 0.55rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.94rem;
-  line-height: 1.6;
-}
-
-.feedbackEmpty {
-  font-style: normal;
-}
-
-.taskDeadline {
-  margin: 0.5rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-}
-
-/* 任务详情 */
-.taskNav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.4rem 0 1rem;
-}
-
-.taskMaterial {
-  margin-top: 1.6rem;
-  padding-top: 1.2rem;
-  border-top: 2px solid var(--line);
-}
-
-.materialTitle {
-  font-size: 0.92rem;
-  color: var(--ink-soft);
-  text-transform: none;
-  margin: 0 0 0.8rem;
-}
-
-.submitHint {
-  margin-top: 2rem;
-  padding: 0.7rem 0.9rem;
-  background: var(--bg);
-  border: 1px dashed var(--line);
-  border-radius: 8px;
-  color: var(--ink-soft);
-  font-size: 0.88rem;
-}
-
-/* 反馈 */
-.feedbackCard .taskCardTop {
-  align-items: flex-start;
-}
-
-.liteTag {
-  color: #5b6472;
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-
-.liteBadge {
-  display: inline-block;
-  background: #fff3e6;
-  color: #b25e09;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
-  margin-top: 10px;
-}
-
-.liteSteps {
-  margin: 16px 0 0;
-  padding-left: 20px;
-  color: #3d4452;
-  font-size: 14px;
-  line-height: 1.8;
-}
-
-.liteSection {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #e6e9f0;
-}
-
-.liteSection h2 {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
-.liteGoal {
-  color: #1f2430;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.liteDeployment {
-  margin: 0;
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-}
-
-.liteDeployment div {
-  display: flex;
-  gap: 10px;
-}
-
-.liteDeployment dt {
-  color: #5b6472;
-  min-width: 68px;
-}
-
-.liteDeployment dd {
-  margin: 0;
-  color: #10356b;
-}
-
-.liteCheckList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.liteCheck label {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  color: #3d4452;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.liteList h1 {
-  font-size: 24px;
-  font-weight: 800;
-  margin-bottom: 6px;
+.liteHero {
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .liteNote {
-  color: #5b6472;
-  font-size: 14px;
-  margin-bottom: 18px;
+  margin-top: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: 1.85;
 }
 
-.liteList ul {
+.liteItems {
   list-style: none;
-  margin: 0;
+  margin: 2.6rem 0 0;
   padding: 0;
-  display: grid;
-  gap: 12px;
+  border-top: 1px solid var(--line);
 }
 
-.liteItem a {
+.liteItems li {
+  border-bottom: 1px solid var(--line);
+}
+
+.liteItemLink {
   display: block;
-  padding: 16px 18px;
-  background: #fff;
-  border: 1px solid #e6e9f0;
-  border-radius: 12px;
+  padding: 1.2rem 0;
   text-decoration: none;
-  color: inherit;
+  transition: opacity 0.15s ease;
 }
 
-.liteItem h2 {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 6px;
+.liteItemLink:hover .liteItemTitle {
+  color: var(--accent);
 }
 
-.liteItem p {
-  color: #5b6472;
-  font-size: 13px;
-  line-height: 1.6;
+.liteItemTitle {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.liteItemTag {
-  color: #b25e09;
-  font-size: 12px;
-  margin-bottom: 4px;
+.liteItemDesc {
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.75;
 }
+
+/* ---------- 方案文档 ---------- */
 
 .liteBack {
   display: inline-block;
-  color: #10356b;
-  font-size: 14px;
+  margin-bottom: 1.8rem;
+  color: var(--ink-faint);
+  font-size: 13px;
   text-decoration: none;
-  margin-bottom: 12px;
 }
 
-.liteTag {
-  color: #5b6472;
-  font-size: 12px;
-  margin-bottom: 6px;
-  font-family: ui-monospace, monospace;
+.liteBack:hover {
+  color: var(--accent);
 }
 
-.liteConclusion {
-  margin-top: 12px;
-  color: #1f2430;
-  line-height: 1.7;
+.liteDocTitle {
+  font-size: 28px;
+  line-height: 1.32;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.liteModules {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
+.liteDocLead {
+  margin-top: 0.7rem;
+  color: var(--ink-soft);
+  font-size: 15.5px;
+  line-height: 1.8;
 }
 
-.liteModules span {
-  background: #eef3fb;
-  color: #10356b;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 13px;
-}
+/* ---------- markdown 正文 ---------- */
 
-.liteSource {
-  display: inline-block;
-  margin-top: 14px;
-  color: #10356b;
-  font-size: 14px;
-}
-
-.liteCard {
-  background: #fff;
-  border: 1px solid #e6e9f0;
-  border-radius: 14px;
-  padding: 1.3rem 1.4rem;
-}
-
-.liteBadge {
-  display: inline-block;
-  background: #eef3fb;
-  color: #10356b;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
-  margin-top: 10px;
-}
-
-/* 认领与判定 */
-.liteClaimBox {
-  margin-top: 10px;
-  display: flex;
-  gap: 10px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.liteClaimBox label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #5b6472;
-  font-size: 13px;
-}
-
-.liteClaimBox input {
-  border: 1px solid #e6e9f0;
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 14px;
-  min-width: 200px;
-}
-
-.liteClaimBox button,
-.mineCard button {
-  border: 1px solid #10356b;
-  background: #10356b;
-  color: #fff;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.liteClaimBox button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.liteGhost {
-  background: #fff !important;
-  color: #10356b !important;
-}
-
-.liteMarkBy {
-  margin: 4px 0 0 24px;
-  color: #5b6472;
-  font-size: 12px;
-}
-
-.mineCard {
-  display: grid;
-  gap: 6px;
-}
-
-.mineName {
+.markdown {
+  margin-top: 2.2rem;
   font-size: 16px;
-  font-weight: 700;
+  line-height: 1.95;
 }
 
-.mineHint {
-  color: #5b6472;
-  font-size: 13px;
-  line-height: 1.6;
+.markdown > * + * {
+  margin-top: 1rem;
 }
 
-.mineClaim {
-  border: 1px solid #e6e9f0;
-  border-radius: 10px;
-  padding: 10px 12px;
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  /* 节标题：与正文同号加粗 + 上方细线分段——靠结构断句，不靠字号拉开 */
+  margin: 2.2rem 0 0.7rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
 }
 
-.mineClaimTitle {
-  font-weight: 700;
-  font-size: 14px;
-  margin-bottom: 2px;
+.markdown > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
-.mineVerdict {
-  color: #b25e09;
-  font-size: 13px;
+.markdown p {
+  margin: 0;
 }
 
-.mineVerdict.passed {
-  color: #1a7f37;
+.markdown ol,
+.markdown ul {
+  margin: 0.7rem 0 0;
+  padding-left: 1.5em;
 }
 
-/* 登录窗 */
-.liteDialogMask {
-  position: fixed;
-  inset: 0;
-  background: #0b12201f;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
+.markdown li {
+  margin-top: 0.55rem;
+  padding-left: 0.15em;
 }
 
-.liteDialog {
-  background: #fff;
-  border-radius: 14px;
-  padding: 1.2rem 1.3rem;
-  width: min(360px, 100%);
+.markdown li::marker {
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.markdown strong {
+  font-weight: 600;
+}
+
+.markdown a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.markdown code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: #eef1f6;
+  border-radius: 4px;
+  padding: 0.12em 0.36em;
+}
+
+.markdown blockquote {
+  margin: 1rem 0 0;
+  padding-left: 1rem;
+  border-left: 2px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.markdown th,
+.markdown td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+}
+
+/* ---------- 验收 ---------- */
+
+.liteSection {
+  margin-top: 0;
+}
+
+/* 与正文里的节标题同一套：同号加粗 + 上方细线 */
+.liteSectionHead {
+  margin: 2.2rem 0 0.7rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.liteStandards {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 0.85rem;
 }
 
-.liteDialog h2 {
-  font-size: 16px;
+.liteStandards li {
+  position: relative;
+  padding-left: 1.6rem;
+  font-size: 15.5px;
+  line-height: 1.85;
 }
 
-.liteDialog label {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-  color: #5b6472;
+/* 方框只表示「这是一条可核对的条目」，不做勾选交互 */
+.liteStandards li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.68em;
+  height: 0.68em;
+  border: 1.5px solid var(--ink-faint);
+  border-radius: 3px;
 }
 
-.liteDialog input {
-  border: 1px solid #e6e9f0;
-  border-radius: 8px;
-  padding: 8px 10px;
+/* ---------- 状态 ---------- */
+
+.liteMuted {
+  color: var(--ink-faint);
   font-size: 14px;
+  line-height: 1.85;
 }
 
-.liteDialogActions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
+.liteNotFound {
+  padding: 4rem 0;
+  text-align: center;
 }
 
-.liteDialogActions button {
-  border: 1px solid #10356b;
-  background: #10356b;
-  color: #fff;
+.liteNotFound h2 {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.liteNotFound button {
+  margin-top: 1.1rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--accent);
   border-radius: 8px;
-  padding: 7px 14px;
+  padding: 7px 16px;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.liteSwitch {
-  background: none;
-  border: none;
-  color: #10356b;
-  font-size: 13px;
-  cursor: pointer;
-  justify-self: start;
-}
+@media (max-width: 520px) {
+  .liteMain {
+    padding-top: 2rem;
+  }
 
-.liteError {
-  color: #cf222e;
-  font-size: 13px;
-}
+  .liteHero,
+  .liteDocTitle {
+    font-size: 23px;
+  }
 
-.liteHint {
-  color: #b25e09;
-  font-size: 13px;
+  .markdown {
+    font-size: 15.5px;
+    line-height: 1.9;
+  }
 }

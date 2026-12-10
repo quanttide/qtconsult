@@ -31,9 +31,6 @@ function injectEnv() {
           'import.meta.env.QTCONSULT_API_BASE_URL': JSON.stringify(
             process.env.QTCONSULT_API_BASE_URL ?? '',
           ),
-          'import.meta.env.QTCONSULT_AUTH_BASE_URL': JSON.stringify(
-            process.env.QTCONSULT_AUTH_BASE_URL ?? '',
-          ),
         },
       }
     },

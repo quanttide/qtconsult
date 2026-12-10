@@ -1,9 +1,10 @@
 # qtconsult-lite
 
-量潮咨询的 **lite Web 端**：首页是解决方案列表，每个方案是一个打包单元，详情走 `/solutions/<name>`（首单元 `solutions/vibe-working`：AI 办公平台选择）。
+量潮咨询的 **lite Web 端**：只读的方案文档站。首页是方案目录，方案走 `/solutions/<name>`，一页读完一篇文档。
 
-- **这里**：方案清单与打包单元详情（正文四段渲染 + 认领与本企业接入 + 验收逐条判定）
-- **正本**：咨询档案 quanttide-profile-of-consulting-management 的 `vibe-working/platform-decision`
+- **这里**：方案清单 + 方案文档（正文四段渲染，验收标准列成清单）
+- **不做**：认领、本企业接入填报、验收判定——那些在 Studio 里做；Lite 没有表单，也没有登录
+- **正本**：契约住 provider 桶 `<prefix>/solution/<name>.json`，形状见 `quanttide-tech-toolkit` 的 `ConsultSolution`
 
 ## 开发
 
@@ -11,8 +12,12 @@
 npm install
 npm test        # vitest
 npm run lint    # eslint
-npm run build   # tsc -b && vite build
+npm run build   # tsc -b && vite build（正式构建必须给 QTCONSULT_API_BASE_URL）
 ```
+
+## 排版口径
+
+正文 16px / 行高 1.95 / 列宽 600px（约 38 字）；节标题与正文同号加粗、上方细线分段；验收标准不用勾选框，方框只表示「一条可核对的条目」。
 
 ## 许可
 

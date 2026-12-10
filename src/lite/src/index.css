@@ -1,12 +1,17 @@
 :root {
-  color: #1f2430;
-  background: #f6f7fb;
-  font-family:
-    'PingFang SC',
-    'Microsoft YaHei',
-    system-ui,
-    -apple-system,
-    sans-serif;
+  --ink: #1f2430;
+  --ink-soft: #5b6472;
+  --ink-faint: #9aa3b2;
+  --line: #e4e8ef;
+  --card: #ffffff;
+  --accent: #10356b;
+  --bg: #f7f8fa;
+  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  color: var(--ink);
+  background: var(--bg);
+  /* 中文优先：正文用系统黑体，字号偏大、行高偏松，长文档才读得下去 */
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -26,4 +31,8 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+a {
+  color: inherit;
 }

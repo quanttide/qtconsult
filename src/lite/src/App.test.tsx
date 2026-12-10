@@ -1,15 +1,10 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthProvider } from 'react-quanttide-auth'
 import { AppRoutes } from './App'
-import { ClaimProvider } from './components/ClaimProvider'
 import { SolutionsProvider } from './components/SolutionsProvider'
-import type { Claim } from './services/claims'
 import { splitContent, type Solution } from './services/solutions'
-
-const USERINFO = { sub: 'sub-1', username: 'zhangsan', email: '', phone: '', nickname: '张三' }
 
 /** 契约样例：结构对齐 provider 下发的 solutions（正文含验收标准任务列表） */
 const SOLUTIONS: Solution[] = [
@@ -49,88 +44,45 @@ const SOLUTIONS: Solution[] = [
       '',
       '## 意图',
       '',
-      '新员工在本人电脑的工作副本上改一处，流水线自动构建并发布到线上。',
+      '主链：本地 Git → 计算单元客户端 → 云端仓库 → 流水线 → 发布渠道。',
       '',
       '## 方案',
       '',
       '1. 用本人账号加入企业仓库。',
-      '2. 装上本企业的 AI 编程客户端。',
       '',
       '## 验收',
       '',
       '- [ ] 新员工能让 AI 读到自己有权限的仓库内容。',
       '- [ ] 改动提交后在自己分支上看得到。',
-      '- [ ] 换一个新员工不看说明就能跑通。',
     ].join('\n'),
   },
 ]
 
-/** 按路径分派的 fetch 桩：契约、身份、认领名单、认领、判定五类请求 */
-function stubApi(rows: Claim[] = []) {
-  const claims = [...rows]
-  const mock = vi.fn(async (url: string, init?: RequestInit) => {
+/** 契约接口的桩：只认 GET /solutions，其余请求一律报错 */
+function stubApi() {
+  const mock = vi.fn(async (url: string) => {
     const path = String(url)
-    const method = init?.method ?? 'GET'
     if (path.endsWith('/solutions')) {
       return { ok: true, status: 200, json: async () => ({ solutions: SOLUTIONS }) }
     }
-    if (path.endsWith('/userinfo')) {
-      return { ok: true, status: 200, json: async () => USERINFO }
-    }
-    if (path.endsWith('/claims') && method === 'GET') {
-      return { ok: true, status: 200, json: async () => ({ claims }) }
-    }
-    if (path.endsWith('/claims') && method === 'POST') {
-      const input = JSON.parse(String(init?.body)) as Omit<
-        Claim,
-        'owner' | 'username' | 'created_at' | 'marks'
-      >
-      const row: Claim = {
-        ...input,
-        owner: USERINFO.sub,
-        username: USERINFO.username,
-        created_at: '2026-12-09T00:00:00Z',
-        marks: {},
-      }
-      claims.push(row)
-      return { ok: true, status: 201, json: async () => ({ claim: row, created: true }) }
-    }
-    if (path.includes('/acceptance') && method === 'PUT') {
-      const solution = path.split('/claims/')[1].split('/acceptance')[0]
-      const { criterion, passed } = JSON.parse(String(init?.body)) as {
-        criterion: string
-        passed: boolean
-      }
-      const row = claims.find((c) => c.solution === solution)!
-      row.marks = { ...row.marks, [criterion]: { passed, by: '张三', at: '2026-12-09T00:00:00Z' } }
-      return { ok: true, status: 200, json: async () => ({ claim: row }) }
-    }
-    throw new Error(`未预期的请求：${method} ${path}`)
+    throw new Error(`未预期的请求：${path}`)
   })
   vi.stubGlobal('fetch', mock)
-  return { mock, claims }
+  return mock
 }
 
 function renderAt(path: string) {
   return render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <SolutionsProvider>
-          <ClaimProvider>
-            <AppRoutes />
-          </ClaimProvider>
-        </SolutionsProvider>
-      </MemoryRouter>
-    </AuthProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <SolutionsProvider>
+        <AppRoutes />
+      </SolutionsProvider>
+    </MemoryRouter>,
   )
 }
 
-function login() {
-  localStorage.setItem('quanttide-auth-jwt', 'fake-token')
-}
-
 beforeEach(() => {
-  localStorage.clear()
+  vi.unstubAllGlobals()
 })
 
 afterEach(() => {
@@ -139,7 +91,7 @@ afterEach(() => {
 })
 
 describe('解决方案 lite', () => {
-  it('首页方案列表来自 provider 契约', async () => {
+  it('首页方案列表来自 provider 契约：标题 + 一句话描述，各自链到详情', async () => {
     stubApi()
     renderAt('/')
 
@@ -151,6 +103,9 @@ describe('解决方案 lite', () => {
     expect(screen.getByRole('link', { name: /AI 编程/ })).toHaveAttribute(
       'href',
       '/solutions/ai-coding',
+    )
+    SOLUTIONS.forEach((solution) =>
+      expect(screen.getByText(solution.description)).toBeInTheDocument(),
     )
   })
 
@@ -168,8 +123,18 @@ describe('解决方案 lite', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '解决方案' })).toBeInTheDocument()
   })
 
+  it('详情页不摆表单：没有认领与企业接入的输入框和按钮', async () => {
+    stubApi()
+    renderAt('/solutions/ai-coding')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'AI 编程' })).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
   describe.each(SOLUTIONS.map((s) => [s.name, s] as const))('%s', (_name, solution) => {
-    it('详情按契约渲染标题、描述与正文（需求、意图、方案、验收）', async () => {
+    it('详情按契约渲染标题、描述、正文四段与验收清单', async () => {
       stubApi()
       renderAt(`/solutions/${solution.name}`)
 
@@ -177,78 +142,12 @@ describe('解决方案 lite', () => {
         await screen.findByRole('heading', { level: 1, name: solution.title }),
       ).toBeInTheDocument()
       expect(screen.getByText(solution.description)).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '需求' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '意图' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '方案' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '验收' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: '本企业接入' })).toBeInTheDocument()
+      ;['需求', '意图', '方案', '验收'].forEach((section) =>
+        expect(screen.getByRole('heading', { level: 2, name: section })).toBeInTheDocument(),
+      )
       splitContent(solution.content).criteria.forEach((standard) =>
         expect(screen.getByText(standard)).toBeInTheDocument(),
       )
     })
-
-    it('未认领时按钮是登录后认领，勾选框不可用', async () => {
-      stubApi()
-      renderAt(`/solutions/${solution.name}`)
-
-      expect(await screen.findByRole('button', { name: '登录后认领' })).toBeInTheDocument()
-      expect(screen.getByText('认领之后才能逐条判定。')).toBeInTheDocument()
-      screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled())
-    })
-  })
-
-  it('已登录认领后勾满验收标准即标可交付，验收人由服务端盖章', async () => {
-    login()
-    stubApi()
-    renderAt('/solutions/vibe-working')
-
-    const claimButton = await screen.findByRole('button', { name: '认领这个方案' })
-    fireEvent.change(screen.getByLabelText('企业名'), { target: { value: '量潮科技' } })
-    fireEvent.change(screen.getByLabelText('存储单元'), { target: { value: '飞书云文档' } })
-    fireEvent.change(screen.getByLabelText('计算单元'), { target: { value: 'WorkBuddy' } })
-    fireEvent.change(screen.getByLabelText('连接器'), { target: { value: '飞书连接器' } })
-    fireEvent.click(claimButton)
-
-    await waitFor(() => expect(screen.queryByText('未认领')).not.toBeInTheDocument())
-    expect(await screen.findByText('飞书云文档')).toBeInTheDocument()
-
-    const boxes = screen.getAllByRole('checkbox')
-    expect(boxes).toHaveLength(3)
-    boxes.forEach((box) => expect(box).not.toBeDisabled())
-
-    for (const box of boxes) {
-      fireEvent.click(box)
-      await waitFor(() => expect(box).toBeChecked())
-    }
-
-    expect(await screen.findByText('可交付')).toBeInTheDocument()
-    expect(screen.getAllByText(/张三 · 2026-12-09/)).toHaveLength(3)
-  })
-
-  it('认领后首页卡片标已认领', async () => {
-    login()
-    stubApi()
-    renderAt('/solutions/vibe-working')
-
-    fireEvent.click(await screen.findByRole('button', { name: '认领这个方案' }))
-    await waitFor(() => expect(screen.queryByText('未认领')).not.toBeInTheDocument())
-
-    cleanup()
-    renderAt('/')
-    expect(await screen.findByText('已认领')).toBeInTheDocument()
-  })
-
-  it('我的页列出认领的方案与验收进度', async () => {
-    login()
-    stubApi()
-    renderAt('/solutions/vibe-working')
-
-    fireEvent.click(await screen.findByRole('button', { name: '认领这个方案' }))
-    await waitFor(() => expect(screen.queryByText('未认领')).not.toBeInTheDocument())
-
-    cleanup()
-    renderAt('/mine')
-    expect(await screen.findByText('我认领的方案')).toBeInTheDocument()
-    expect(await screen.findByText('待验 0/3')).toBeInTheDocument()
   })
 })
