@@ -5,9 +5,11 @@
 
 - site 按产品制重做（v0.1.1）：删项目制定价与四阶段叙述、咨询师占位页，首页改为方案速览 / 目录 / 解剖 / 开始四段，数据与 Lite 同源读 provider `GET /solutions`，拉不到给重试
 - site 重写为「定位与结果」（v0.1.2）：定位改「提高团队使用 AI 的协作效率」，删方案目录、方案解剖与「怎么开始」三卡（不罗列流程、不重复 Lite），首屏展示方案目标引用，结果屏陈列验收标准原文
+- 前端环境变量不带 `VITE_` 前缀：`QTCONSULT_API_BASE_URL`、`QTCONSULT_AUTH_BASE_URL` 统一无前缀，构建时经 vite `define` 映射进 `import.meta.env`（命名向 studio 看齐）
 
 ### 修复
 
+- lite 线上登录必失败：deploy 构建未注入身份云基址，产物带 `localhost:8080` 兜底（studio 能登、lite 不能登的根因）；deploy-lite 注入 `QTCONSULT_AUTH_BASE_URL`（与 studio 同名同值）
 - site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（原直挂 OSS，握手拿到 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 挂 `--reloadcmd`
 - site 深链 404：CDN 加 `back_to_origin_url_rewrite`，不带扩展名的路径改写为 `/index.html`——`/consultants` 直达从 404 状态码改为 200（原靠 `404.html`（index.html 副本）兕底渲染，状态码不对），与 studio 同口径；带扩展名的路径仍回源站
 

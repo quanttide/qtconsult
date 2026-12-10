@@ -8,10 +8,10 @@ function requireApiBaseUrl() {
     name: 'require-api-base-url',
     apply: 'build' as const,
     configResolved(config: { mode: string }) {
-      const base = process.env.VITE_QTCONSULT_API_BASE_URL
+      const base = process.env.QTCONSULT_API_BASE_URL
       if (!base || base.trim() === '') {
         throw new Error(
-          `缺 VITE_QTCONSULT_API_BASE_URL：正式构建必须给后端基址（如 https://api.quanttide.com/qtconsult），` +
+          `缺 QTCONSULT_API_BASE_URL：正式构建必须给后端基址（如 https://api.quanttide.com/qtconsult），` +
             `否则产物会退回 localhost 兜底。当前 mode=${config.mode}`,
         )
       }
@@ -19,7 +19,28 @@ function requireApiBaseUrl() {
   }
 }
 
+// 环境变量不带 VITE_ 前缀（仓库约定）：构建期把进程环境映射进 import.meta.env；
+// 缺省与未设同义，源码侧退回包内/本地默认
+function injectEnv() {
+  return {
+    name: 'inject-env',
+    apply: 'build' as const,
+    config() {
+      return {
+        define: {
+          'import.meta.env.QTCONSULT_API_BASE_URL': JSON.stringify(
+            process.env.QTCONSULT_API_BASE_URL ?? '',
+          ),
+          'import.meta.env.QTCONSULT_AUTH_BASE_URL': JSON.stringify(
+            process.env.QTCONSULT_AUTH_BASE_URL ?? '',
+          ),
+        },
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), requireApiBaseUrl()],
+  plugins: [react(), requireApiBaseUrl(), injectEnv()],
 })

@@ -8,6 +8,14 @@
 
 ## [Unreleased]
 
+### 修复
+
+- 线上登录必失败：部署构建从未注入身份云基址，产物带 `localhost:8080` 兜底，浏览器去连本机（与 studio 能登、lite 不能登的差异对上）；deploy-lite 注入 `QTCONSULT_AUTH_BASE_URL`（默认 `https://api.quanttide.com/qtcloud-auth`，与 studio 的 dart-define 同名同值），构建时经 vite `define` 映射给 quanttide-auth 包
+
+### 变更
+
+- 环境变量不带 `VITE_` 前缀：`QTCONSULT_API_BASE_URL` 统一无前缀，构建时经 vite `define` 映射进 `import.meta.env`（命名向 studio 的 `environment_config.yaml` 看齐）
+
 ## [0.1.1] - 2026-12-10
 
 ### 修复

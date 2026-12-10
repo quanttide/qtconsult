@@ -1,5 +1,7 @@
+import { useMemo } from 'react'
 import { BrowserRouter, Link, Navigate, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from 'react-quanttide-auth'
+import { AuthClient } from 'quanttide-auth'
 import { ClaimProvider } from './components/ClaimProvider'
 import { SolutionsProvider } from './components/SolutionsProvider'
 import Home from './pages/Home'
@@ -22,8 +24,15 @@ export function AppRoutes() {
 
 // 外壳：品牌顶栏 + 页面；登录态与认领名单各包一次，页面只读
 function App() {
+  // 身份云基址构建时注入（无前缀命名），空串与未设同义退回包内默认；
+  // 不走包内 VITE_ 环境变量读法，那条路在构建产物里拿不到无前缀变量
+  const authClient = useMemo(() => {
+    const baseUrl = import.meta.env.QTCONSULT_AUTH_BASE_URL
+    return new AuthClient(baseUrl && baseUrl.trim() !== '' ? { baseUrl } : {})
+  }, [])
+
   return (
-    <AuthProvider>
+    <AuthProvider client={authClient}>
       <BrowserRouter>
         <SolutionsProvider>
           <ClaimProvider>

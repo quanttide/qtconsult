@@ -57,5 +57,6 @@ cd src/studio && bloc lint .
 - 领域模型分层：通用模型 → 业务适配 → 应用 UI
 - 状态管理用 bloc：状态类 `*State`（`*_state.dart`）、逻辑类 `*Cubit`（`*_cubit.dart`）；bloc_lint 约束 cubit 文件不引 Flutter、公有方法返回 `void`/`Future<void>`、无公有字段
 - 环境配置走 `environment_config`：`environment_config.yaml` → `dart run environment_config:generate` → `lib/environment_config.dart`，不用 `--dart-define`
+- **环境变量不带 `VITE_` 前缀**：前端构建变量一律无前缀（如 `QTCONSULT_API_BASE_URL`、`QTCONSULT_AUTH_BASE_URL`，与 studio 的 `environment_config.yaml` 同风格），构建时经 vite `define` 映射进 `import.meta.env`；`VITE_QTCLOUD_AUTH_BASE_URL` 是 quanttide-auth 包内的读法（包在另一仓，名字不动），本仓不依赖它——身份云基址在 `App.tsx` 显式传给 `AuthClient`
 - JSON 键名小写蛇形，`board` 而非 `lists`
 - 所有 fixture 同步维护两份：`src/studio/assets/fixtures/` 和 `assets/fixtures/`

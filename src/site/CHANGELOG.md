@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 环境变量不带 `VITE_` 前缀：`QTCONSULT_API_BASE_URL` 无前缀注入，构建时经 vite `define` 映射进 `import.meta.env`（deploy-site 同步改名）
+
 ## [0.1.2] - 2026-12-10
 
 站只做定位与结果，不重复 Lite。
