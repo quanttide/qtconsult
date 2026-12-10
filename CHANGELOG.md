@@ -1,6 +1,10 @@
 # Changelog
 ## [Unreleased]
 
+### 变更
+
+- site 按产品制重做（v0.2.0）：删项目制定价与四阶段叙述、咨询师占位页，首页改为方案速览 / 目录 / 解剖 / 开始四段，数据与 Lite 同源读 provider `GET /solutions`，拉不到给重试
+
 ### 修复
 
 - site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（原直挂 OSS，握手拿到 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 挂 `--reloadcmd`

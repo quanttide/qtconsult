@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { EXTERNAL_LINKS, ROUTE_PATHS } from '../routes'
 
-// 站点外框：导航 + 页头 + 内容区，路由出口由调用方以 children 传入
+// 站点外框：导航 + 内容区 + 页脚，路由出口由调用方以 children 传入
 function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="app">
@@ -17,14 +17,11 @@ function Layout({ children }: { children: ReactNode }) {
               end
               className={({ isActive }) => (isActive ? 'active' : '')}
             >
-              服务
+              方案
             </NavLink>
-            <NavLink
-              to={ROUTE_PATHS.consultants}
-              className={({ isActive }) => (isActive ? 'active' : '')}
-            >
-              咨询师
-            </NavLink>
+            <a href={EXTERNAL_LINKS.lite} target="_blank" rel="noreferrer">
+              Lite
+            </a>
             <a href={EXTERNAL_LINKS.studio} target="_blank" rel="noreferrer">
               Studio
             </a>
@@ -32,12 +29,19 @@ function Layout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <header className="hero">
-        <h1>量潮咨询</h1>
-        <p>企业经营决策顾问 · 技术方案匹配</p>
-      </header>
-
       <div className="content">{children}</div>
+
+      <footer className="site-footer">
+        <span>量潮咨询 · 方案认领与验收</span>
+        <div className="footer-links">
+          <a href={EXTERNAL_LINKS.lite} target="_blank" rel="noreferrer">
+            Lite
+          </a>
+          <a href={EXTERNAL_LINKS.studio} target="_blank" rel="noreferrer">
+            Studio
+          </a>
+        </div>
+      </footer>
     </div>
   )
 }
