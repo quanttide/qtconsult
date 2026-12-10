@@ -6,6 +6,27 @@
 
 ---
 
+
+## [0.2.0] - 2026-12-10
+
+### Added
+- 新增 AI 编程方案契约完整链路，覆盖本地 Git → 客户端 → 云端仓库 → 流水线 → 发布渠道，并支持连接器回流反馈
+- site 按产品制重做，新增方案速览、目录、解剖、开始等模块，数据与 Lite 同源读取 provider
+
+### Changed
+- 方案契约标识字段由 slug 改名为 name
+- 方案契约收束为单篇 markdown 文档，包含 title/description 及需求、意图、方案、验收四段内容
+- site 重写为「定位与结果」，定位调整为协作效率，结果屏展示验收标准
+- lite 前端环境变量去除 VITE_ 前缀，统一为无前缀命名
+- consult.quanttide.com 改由 CDN 承载 HTTPS，并补充拓扑与上线记录
+
+### Fixed
+- 修复 lite 线上登录必失败问题，部署构建时注入身份云基址
+- 修复 site 首屏标题断行问题，采用 h1 38px 与 text-wrap balance 避免孤字成行
+- 修复 site 深链 /consultants 返回 404 的问题，通过改写 index.html 使其返回 200，与 studio 保持一致
+
+### Removed
+- 删除 site 的方案目录、解剖与三卡模块
 ## [0.1.2] - 2026-12-10
 
 ### 修复
