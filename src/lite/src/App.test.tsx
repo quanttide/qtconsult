@@ -14,7 +14,7 @@ const USERINFO = { sub: 'sub-1', username: 'zhangsan', email: '', phone: '', nic
 /** 契约样例：结构对齐 provider 下发的 solutions（正文含验收标准任务列表） */
 const SOLUTIONS: Solution[] = [
   {
-    slug: 'vibe-working',
+    name: 'vibe-working',
     title: 'AI 办公平台选择',
     description: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
     content: [
@@ -39,7 +39,7 @@ const SOLUTIONS: Solution[] = [
     ].join('\n'),
   },
   {
-    slug: 'ai-coding',
+    name: 'ai-coding',
     title: 'AI 编程',
     description: '本地工作副本经客户端推到云端仓库，流水线自动构建上线。',
     content: [
@@ -168,10 +168,10 @@ describe('解决方案 lite', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '解决方案' })).toBeInTheDocument()
   })
 
-  describe.each(SOLUTIONS.map((s) => [s.slug, s] as const))('%s', (_slug, solution) => {
+  describe.each(SOLUTIONS.map((s) => [s.name, s] as const))('%s', (_name, solution) => {
     it('详情按契约渲染标题、描述与正文（需求、意图、方案、验收）', async () => {
       stubApi()
-      renderAt(`/solutions/${solution.slug}`)
+      renderAt(`/solutions/${solution.name}`)
 
       expect(
         await screen.findByRole('heading', { level: 1, name: solution.title }),
@@ -189,7 +189,7 @@ describe('解决方案 lite', () => {
 
     it('未认领时按钮是登录后认领，勾选框不可用', async () => {
       stubApi()
-      renderAt(`/solutions/${solution.slug}`)
+      renderAt(`/solutions/${solution.name}`)
 
       expect(await screen.findByRole('button', { name: '登录后认领' })).toBeInTheDocument()
       expect(screen.getByText('认领之后才能逐条判定。')).toBeInTheDocument()

@@ -7,7 +7,7 @@ export const API_BASE_URL: string =
 
 // 方案契约：与 provider 的 model.Solution 同构
 export interface Solution {
-  slug: string
+  name: string
   title: string
   description: string
   /** markdown：需求、意图、方案、验收四段 */

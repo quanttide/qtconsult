@@ -74,8 +74,8 @@ func (s *Server) Router() http.Handler {
 
 	// 方案契约：读公开（Lite 直接读），写走写令牌守卫
 	mux.HandleFunc("GET /solutions", s.listSolutions)
-	mux.HandleFunc("GET /solutions/{slug}", s.getSolution)
-	mux.Handle("PUT /solutions/{slug}", s.requireUser(http.HandlerFunc(s.putSolution)))
+	mux.HandleFunc("GET /solutions/{name}", s.getSolution)
+	mux.Handle("PUT /solutions/{name}", s.requireUser(http.HandlerFunc(s.putSolution)))
 
 	return mux
 }
@@ -551,8 +551,8 @@ func (s *Server) seedSolutions() error {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
 			continue
 		}
-		slug := strings.TrimSuffix(entry.Name(), ".json")
-		if _, err := s.store.LoadSolution(slug); err == nil {
+		name := strings.TrimSuffix(entry.Name(), ".json")
+		if _, err := s.store.LoadSolution(name); err == nil {
 			continue
 		} else if !errors.Is(err, store.ErrNotFound) {
 			return err
@@ -566,11 +566,11 @@ func (s *Server) seedSolutions() error {
 		if err := json.Unmarshal(data, &solution); err != nil {
 			return err
 		}
-		if solution.Slug == "" {
-			solution.Slug = slug
+		if solution.Name == "" {
+			solution.Name = name
 		}
 		if err := s.store.SaveSolution(&solution); err != nil {
-			slog.Warn("seed: persist solution fixture failed", "solution", slug, "error", err)
+			slog.Warn("seed: persist solution fixture failed", "solution", name, "error", err)
 		}
 	}
 	return nil

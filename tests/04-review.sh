@@ -14,7 +14,7 @@ source "$HERE/lib/stack.sh"
 
 PROV="http://127.0.0.1:$E2E_PROV_PORT"
 SUBJECT="$(cat "$E2E_WORK/subject" 2>/dev/null || true)"
-SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["slug"])' "$E2E_WORK/solutions.json" 2>/dev/null || true)"
+SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["name"])' "$E2E_WORK/solutions.json" 2>/dev/null || true)"
 CRITERION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][0])' "$E2E_WORK/criteria.json" "$SLUG" 2>/dev/null || true)"
 if [ -z "$SUBJECT" ] || [ -z "$SLUG" ]; then
   echo "缺前置产物（subject / 方案清单）——先跑 01、02、03" >&2

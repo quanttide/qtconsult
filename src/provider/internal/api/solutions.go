@@ -5,8 +5,8 @@ package api
 //
 // 三个端点：
 //   - GET  /solutions            契约列表（Lite 首页）
-//   - GET  /solutions/{slug}     单个契约（Lite 详情）
-//   - PUT  /solutions/{slug}     写入契约（管理面，过写令牌守卫）
+//   - GET  /solutions/{name}     单个契约（Lite 详情）
+//   - PUT  /solutions/{name}     写入契约（过登录守卫）
 
 import (
 	"encoding/json"
@@ -38,10 +38,10 @@ func (s *Server) listSolutions(w http.ResponseWriter, _ *http.Request) {
 	WriteJSON(w, solutionListResponse{Solutions: solutions}, http.StatusOK)
 }
 
-// GetSolution GET /solutions/{slug}。
+// GetSolution GET /solutions/{name}。
 func (s *Server) getSolution(w http.ResponseWriter, r *http.Request) {
-	slug := r.PathValue("slug")
-	solution, err := s.store.LoadSolution(slug)
+	name := r.PathValue("name")
+	solution, err := s.store.LoadSolution(name)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			WriteError(w, CodeNotFound, "solution not found", http.StatusNotFound)
@@ -53,20 +53,20 @@ func (s *Server) getSolution(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, solutionResponse{Solution: solution}, http.StatusOK)
 }
 
-// PutSolution PUT /solutions/{slug}：整体覆盖一个契约。
+// PutSolution PUT /solutions/{name}：整体覆盖一个契约。
 func (s *Server) putSolution(w http.ResponseWriter, r *http.Request) {
-	slug := r.PathValue("slug")
+	name := r.PathValue("name")
 
 	var solution model.Solution
 	if err := json.NewDecoder(r.Body).Decode(&solution); err != nil {
 		WriteError(w, CodeBadRequest, "invalid body", http.StatusBadRequest)
 		return
 	}
-	if solution.Slug == "" {
-		solution.Slug = slug
+	if solution.Name == "" {
+		solution.Name = name
 	}
-	if solution.Slug != slug {
-		WriteError(w, CodeValidation, "slug 与路径不一致", http.StatusBadRequest)
+	if solution.Name != name {
+		WriteError(w, CodeValidation, "name 与路径不一致", http.StatusBadRequest)
 		return
 	}
 	if err := solution.Validate(); err != nil {

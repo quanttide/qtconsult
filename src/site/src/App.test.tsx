@@ -23,7 +23,7 @@ vi.mock('./services/solutions', async (importOriginal) => {
 })
 
 const makeSolution = (over: Partial<Solution> = {}): Solution => ({
-  slug: 'ai-coding',
+  name: 'ai-coding',
   title: 'AI 编程',
   description: '全程不需要老员工在旁指点',
   content: [

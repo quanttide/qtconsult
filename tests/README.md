@@ -36,7 +36,7 @@ qtconsult 仓的测试。按「验什么」分三层，越往下越慢、越接�
 
 ```
 lite（静态站 :18296）
-   │  GET /solutions、POST /claims、PUT /claims/{slug}/acceptance（Bearer）
+   │  GET /solutions、POST /claims、PUT /claims/{name}/acceptance（Bearer）
    ▼
 provider（:18281）── 身份核对 ──► 本地网关（:18280）── /qtcloud-auth/* ──► 身份云（:18290, SQLite 内存）
    │
@@ -53,7 +53,7 @@ provider（:18281）── 身份核对 ──► 本地网关（:18280）──
 ## 设计取舍
 
 - **不桩替身份云**：认领记录的 `owner` 与判定的 `by` 由 provider 回查身份云得到，桩替不掉这两件事。
-- **断言取实际返回值**：方案条数、slug、标准 id 都从 `/solutions` 现读，契约改了测试不用跟着改。
+- **断言取实际返回值**：方案条数、name、验收条目都从 `/solutions` 现读，契约改了测试不用跟着改。
 - **状态落文件**：每个场景是独立进程，token、pid、日志都在 `$E2E_WORK`，因此 `--only` 单跑也能读到上次的产物。
 - **反例也断言**：401 不只查状态码，还查「没落记录」；未登录不只查文案，还查「没有认领按钮」。
 - **幂等要查产品组合**：重复认领返回既有记录时，另外断言请求里带的新产品没覆盖原来的三个。

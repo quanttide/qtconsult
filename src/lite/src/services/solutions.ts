@@ -3,7 +3,7 @@
 import { API_BASE_URL } from './api'
 
 export interface Solution {
-  slug: string
+  name: string
   title: string
   description: string
   /** markdown：需求、意图、方案、验收四段 */

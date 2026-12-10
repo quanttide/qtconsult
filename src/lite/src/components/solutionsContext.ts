@@ -3,7 +3,7 @@ import type { Solution } from '../services/solutions'
 
 export interface SolutionsContextValue {
   solutions: Solution[]
-  find: (slug: string) => Solution | undefined
+  find: (name: string) => Solution | undefined
   reload: () => void
 }
 

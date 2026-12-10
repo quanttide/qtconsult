@@ -5,9 +5,9 @@ import { createContext, useContext } from 'react'
 import type { Claim, ClaimInput } from '../services/claims'
 
 export interface ClaimsContextValue {
-  /** 已认领的方案 slug */
+  /** 已认领的方案 name */
   claimed: string[]
-  /** 名单本体：详情页按 slug 取验收进度 */
+  /** 名单本体：详情页按 name 取验收进度 */
   claims: Claim[]
   claim: (input: ClaimInput) => Promise<Claim>
   mark: (solution: string, criterion: string, passed: boolean) => Promise<Claim>

@@ -12,11 +12,11 @@ export default function Home() {
       <p className="liteNote">在研发中的咨询方案，按打包单元上架；点进去看结论、步骤与验收标准。</p>
       <ul>
         {solutions.map((s) => (
-          <li key={s.slug} className="liteItem">
-            <Link to={`/solutions/${s.slug}`}>
+          <li key={s.name} className="liteItem">
+            <Link to={`/solutions/${s.name}`}>
               <h2>{s.title}</h2>
               <p>{s.description}</p>
-              {claimed.includes(s.slug) && <p className="liteItemTag">已认领</p>}
+              {claimed.includes(s.name) && <p className="liteItemTag">已认领</p>}
             </Link>
           </li>
         ))}

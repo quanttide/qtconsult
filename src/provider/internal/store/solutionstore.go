@@ -1,6 +1,6 @@
 package store
 
-// 方案契约的存储：一个方案一个对象，键 <prefix>/solution/<slug>.json（file 与 oss 同布局）。
+// 方案契约的存储：一个方案一个对象，键 <prefix>/solution/<name>.json（file 与 oss 同布局）。
 //
 // 契约是 Lite 的内容事实源：改验收标准 = 传 OSS，不发版。
 
@@ -22,30 +22,30 @@ func (fs *fileStore) solutionDir() string {
 	return filepath.Join(fs.path, solutionGroup)
 }
 
-func (fs *fileStore) solutionPath(slug string) string {
-	return filepath.Join(fs.solutionDir(), slug+".json")
+func (fs *fileStore) solutionPath(name string) string {
+	return filepath.Join(fs.solutionDir(), name+".json")
 }
 
 // LoadSolution 读取一个方案契约；不存在时返回 ErrNotFound。
-func (fs *fileStore) LoadSolution(slug string) (*model.Solution, error) {
-	if err := validSolution(slug); err != nil {
+func (fs *fileStore) LoadSolution(name string) (*model.Solution, error) {
+	if err := validSolution(name); err != nil {
 		return nil, err
 	}
 
 	fs.mu.RLock()
 	defer fs.mu.RUnlock()
 
-	data, err := os.ReadFile(fs.solutionPath(slug))
+	data, err := os.ReadFile(fs.solutionPath(name))
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, fmt.Errorf("store: solution %s: %w", slug, ErrNotFound)
+			return nil, fmt.Errorf("store: solution %s: %w", name, ErrNotFound)
 		}
-		return nil, fmt.Errorf("store: read solution %s: %w", slug, err)
+		return nil, fmt.Errorf("store: read solution %s: %w", name, err)
 	}
 
 	var solution model.Solution
 	if err := json.Unmarshal(data, &solution); err != nil {
-		return nil, fmt.Errorf("store: parse solution %s: %w", slug, err)
+		return nil, fmt.Errorf("store: parse solution %s: %w", name, err)
 	}
 	return &solution, nil
 }
@@ -61,25 +61,25 @@ func (fs *fileStore) SaveSolution(solution *model.Solution) error {
 
 	data, err := json.MarshalIndent(solution, "", "  ")
 	if err != nil {
-		return fmt.Errorf("store: marshal solution %s: %w", solution.Slug, err)
+		return fmt.Errorf("store: marshal solution %s: %w", solution.Name, err)
 	}
 	data = append(data, '\n')
 
 	if err := os.MkdirAll(fs.solutionDir(), 0o755); err != nil {
 		return fmt.Errorf("store: mkdir solutions: %w", err)
 	}
-	target := fs.solutionPath(solution.Slug)
+	target := fs.solutionPath(solution.Name)
 	tmp := target + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return fmt.Errorf("store: write solution %s: %w", solution.Slug, err)
+		return fmt.Errorf("store: write solution %s: %w", solution.Name, err)
 	}
 	if err := os.Rename(tmp, target); err != nil {
-		return fmt.Errorf("store: rename solution %s: %w", solution.Slug, err)
+		return fmt.Errorf("store: rename solution %s: %w", solution.Name, err)
 	}
 	return nil
 }
 
-// ListSolutions 列出全部方案契约，按 slug 排序。
+// ListSolutions 列出全部方案契约，按 name 排序。
 func (fs *fileStore) ListSolutions() ([]*model.Solution, error) {
 	fs.mu.RLock()
 	defer fs.mu.RUnlock()
@@ -107,7 +107,7 @@ func (fs *fileStore) ListSolutions() ([]*model.Solution, error) {
 		}
 		solutions = append(solutions, &solution)
 	}
-	sort.Slice(solutions, func(i, j int) bool { return solutions[i].Slug < solutions[j].Slug })
+	sort.Slice(solutions, func(i, j int) bool { return solutions[i].Name < solutions[j].Name })
 	return solutions, nil
 }
 
@@ -117,23 +117,23 @@ func (s *ossStore) solutionPrefix() string {
 	return s.rootPrefix() + solutionGroup + "/"
 }
 
-func (s *ossStore) solutionKey(slug string) string {
-	return s.solutionPrefix() + slug + ".json"
+func (s *ossStore) solutionKey(name string) string {
+	return s.solutionPrefix() + name + ".json"
 }
 
 // LoadSolution 读取一个方案对象；不存在时返回 ErrNotFound。
-func (s *ossStore) LoadSolution(slug string) (*model.Solution, error) {
-	if err := validSolution(slug); err != nil {
+func (s *ossStore) LoadSolution(name string) (*model.Solution, error) {
+	if err := validSolution(name); err != nil {
 		return nil, err
 	}
 
-	key := s.solutionKey(slug)
+	key := s.solutionKey(name)
 	exists, err := s.client.IsObjectExist(key)
 	if err != nil {
 		return nil, fmt.Errorf("store: 探测 %s: %w", key, err)
 	}
 	if !exists {
-		return nil, fmt.Errorf("store: solution %s: %w", slug, ErrNotFound)
+		return nil, fmt.Errorf("store: solution %s: %w", name, ErrNotFound)
 	}
 
 	body, err := s.client.GetObject(key)
@@ -162,10 +162,10 @@ func (s *ossStore) SaveSolution(solution *model.Solution) error {
 
 	data, err := json.MarshalIndent(solution, "", "  ")
 	if err != nil {
-		return fmt.Errorf("store: 序列化 solution %s: %w", solution.Slug, err)
+		return fmt.Errorf("store: 序列化 solution %s: %w", solution.Name, err)
 	}
-	if err := s.client.PutObject(s.solutionKey(solution.Slug), append(data, '\n')); err != nil {
-		return fmt.Errorf("store: 写入 solution %s: %w", solution.Slug, err)
+	if err := s.client.PutObject(s.solutionKey(solution.Name), append(data, '\n')); err != nil {
+		return fmt.Errorf("store: 写入 solution %s: %w", solution.Name, err)
 	}
 	return nil
 }
@@ -190,6 +190,6 @@ func (s *ossStore) ListSolutions() ([]*model.Solution, error) {
 		}
 		solutions = append(solutions, solution)
 	}
-	sort.Slice(solutions, func(i, j int) bool { return solutions[i].Slug < solutions[j].Slug })
+	sort.Slice(solutions, func(i, j int) bool { return solutions[i].Name < solutions[j].Name })
 	return solutions, nil
 }

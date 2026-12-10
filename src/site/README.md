@@ -54,4 +54,4 @@ src/
 
 ## 数据源
 
-方案数据是事实源在 provider 桶里的契约（`<prefix>/solution/<slug>.json`，样例 `assets/fixtures/solutions/`），Lite 与本站读同一个接口；改正文 = 传 OSS，不发版。构建时注入 `QTCONSULT_API_BASE_URL`（deploy-site.yml，仓库变量 `QTCONSULT_API_BASE_URL` 可覆盖；环境变量不带 `VITE_` 前缀，构建时经 vite `define` 映射进 `import.meta.env`）。
+方案数据是事实源在 provider 桶里的契约（`<prefix>/solution/<name>.json`，样例 `assets/fixtures/solutions/`），Lite 与本站读同一个接口；改正文 = 传 OSS，不发版。构建时注入 `QTCONSULT_API_BASE_URL`（deploy-site.yml，仓库变量 `QTCONSULT_API_BASE_URL` 可覆盖；环境变量不带 `VITE_` 前缀，构建时经 vite `define` 映射进 `import.meta.env`）。

@@ -5,10 +5,10 @@
 #   1. GET /solutions 匿名 200，方案数 ≥ 2
 #   2. 每个契约都有 title / description / content，正文含需求、意图、方案、验收四段，
 #      验收段的任务列表条目（- [ ] 原文）非空且不重复
-#   3. GET /solutions/{slug} 与列表里的一致
-#   4. 未知 slug 404
+#   3. GET /solutions/{name} 与列表里的一致
+#   4. 未知 name 404
 #
-# 断言取实际返回值（方案条数、slug、标准条数从响应现读），不写死——
+# 断言取实际返回值（方案条数、name、标准条数从响应现读），不写死——
 # 契约改了测试不用跟着改。
 set -euo pipefail
 
@@ -33,22 +33,22 @@ if len(rows) < 2:
 for s in rows:
     for key in ("title", "description", "content"):
         if not s.get(key):
-            print(f"FAIL {s.get('slug')} 缺 {key}")
+            print(f"FAIL {s.get('name')} 缺 {key}")
             raise SystemExit
     content = s["content"]
     for heading in ("需求", "意图", "方案", "验收"):
         if f"## {heading}" not in content:
-            print(f"FAIL {s.get('slug')} 正文缺「{heading}」段")
+            print(f"FAIL {s.get('name')} 正文缺「{heading}」段")
             raise SystemExit
     standards = [line.strip() for line in content.splitlines() if line.strip().startswith("- [ ]")]
     if not standards or len(standards) != len(set(standards)):
-        print(f"FAIL {s.get('slug')} 验收标准为空或重复")
+        print(f"FAIL {s.get('name')} 验收标准为空或重复")
         raise SystemExit
     # 契约不携带产品：产品属于「本企业接入」，只出现在认领记录上
     if "slots" in s or "deployment" in s:
-        print(f"FAIL {s.get('slug')} 契约里带了本企业接入产品")
+        print(f"FAIL {s.get('name')} 契约里带了本企业接入产品")
         raise SystemExit
-print("PASS 结构完整：" + "、".join(x["slug"] for x in rows))
+print("PASS 结构完整：" + "、".join(x["name"] for x in rows))
 PY
 )"
 case "$SUMMARY" in
@@ -56,7 +56,7 @@ case "$SUMMARY" in
   *) fail "${SUMMARY#FAIL }" ;;
 esac
 
-SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["slug"])' "$BODY")"
+SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["name"])' "$BODY")"
 expect_status 200 "单个契约可取（$SLUG）" "$PROV/solutions/$SLUG"
 expect_body "\"$SLUG\"" "取回的是同一个方案"
 
@@ -67,7 +67,7 @@ python3 - "$BODY" "$E2E_WORK/criteria.json" << 'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
 out = {
-    s["slug"]: [
+    s["name"]: [
         line.strip()[len("- [ ]"):].strip()
         for line in s["content"].splitlines()
         if line.strip().startswith("- [ ]")

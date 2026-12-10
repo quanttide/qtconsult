@@ -3,7 +3,7 @@
 
 ### 变更
 
-- 方案契约收成一篇文档：`name`/`summary` 改为 `title`/`description`，其余字段（problem / conclusion / slots / goal / steps / acceptance / source）全部并入 markdown 的 `content`，正文固定需求、意图、方案、验收四段；验收标准写成任务列表条目（`- [ ] 原文`），判定记录按原文落 key。provider 模型与校验、Lite 与 Site 读契约、Studio 台账同步改；Lite 正文用 react-markdown + remark-gfm 渲染（与 qtclass site 同一套）。线上两份契约已覆盖为 `{slug, title, description, content}`，不发版
+- 方案契约收成一篇文档：`name`/`summary` 改为 `title`/`description`，其余字段（problem / conclusion / slots / goal / steps / acceptance / source）全部并入 markdown 的 `content`，正文固定需求、意图、方案、验收四段；验收标准写成任务列表条目（`- [ ] 原文`），判定记录按原文落 key。provider 模型与校验、Lite 与 Site 读契约、Studio 台账同步改；Lite 正文用 react-markdown + remark-gfm 渲染（与 qtclass site 同一套）。契约字段再改：`slug` 改名 `name`，最终形状 `{name, title, description, content}`；路由改 `/solutions/{name}`
 - 方案契约 `ai-coding`（AI 编程）补全为完整链路：本地 Git → 计算单元客户端 → 云端仓库 → 流水线自动构建 → 官网等发布渠道，连接器（飞书等）接住内外部反馈接着迭代；验收标准 5 条
 - site 按产品制重做（v0.1.1）：删项目制定价与四阶段叙述、咨询师占位页，首页改为方案速览 / 目录 / 解剖 / 开始四段，数据与 Lite 同源读 provider `GET /solutions`，拉不到给重试
 - site 重写为「定位与结果」（v0.1.2）：定位改「提高团队使用 AI 的协作效率」，删方案目录、方案解剖与「怎么开始」三卡（不罗列流程、不重复 Lite），首屏展示方案目标引用，结果屏陈列验收标准原文

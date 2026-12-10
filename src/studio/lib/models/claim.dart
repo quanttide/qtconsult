@@ -15,7 +15,7 @@ class Claim {
     required this.history,
   });
 
-  /// 方案 slug。
+  /// 方案 name（契约里的 name）。
   final String solution;
 
   /// 认领企业名。
@@ -141,14 +141,14 @@ class MarkEntry extends Mark {
 class Solution {
   /// 构造一份方案契约。
   const Solution({
-    required this.slug,
+    required this.name,
     required this.title,
     required this.description,
     required this.content,
   });
 
-  /// 方案 slug。
-  final String slug;
+  /// 方案名（契约的 name，认领记录按它关联）。
+  final String name;
 
   /// 方案标题。
   final String title;
@@ -166,7 +166,7 @@ class Solution {
 
   /// 从 provider 下发的 JSON 解析。
   factory Solution.fromJson(Map<String, dynamic> json) => Solution(
-        slug: '${json['slug'] ?? ''}',
+        name: '${json['name'] ?? ''}',
         title: '${json['title'] ?? ''}',
         description: '${json['description'] ?? ''}',
         content: '${json['content'] ?? ''}',

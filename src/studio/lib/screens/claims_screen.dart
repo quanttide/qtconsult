@@ -31,7 +31,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
   Future<_Ledger> _load() async {
     final claims = await widget.service.fetchClaims();
     final solutions = await widget.service.fetchSolutions();
-    final byProduct = {for (final s in solutions) s.slug: s};
+    final byProduct = {for (final s in solutions) s.name: s};
     return _Ledger(claims: claims, solutions: byProduct);
   }
 

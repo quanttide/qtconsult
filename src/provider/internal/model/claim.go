@@ -10,7 +10,7 @@ import (
 // 认领人由身份云回填（Owner/Username），企业侧只填 Org 与三个接入产品——
 // 同一份方案被不同企业认领时，各自的产品组合互不覆盖。
 type Claim struct {
-	// Solution 方案 slug，如 vibe-working / ai-coding。
+	// Solution 方案 name（契约里的 name），如 vibe-working / ai-coding。
 	Solution string `json:"solution"`
 	// Org 认领企业名。
 	Org string `json:"org"`
@@ -29,7 +29,7 @@ type Claim struct {
 	History []MarkEntry `json:"history,omitempty"`
 }
 
-// claimsDirName 是认领记录在方案分组下的目录名；方案 slug 不能与它重名。
+// claimsDirName 是认领记录在方案分组下的目录名；方案 name 不能与它重名。
 const claimsDirName = "claims"
 
 // Mark 是一条验收标准的当前结论：谁在什么时候判的、结论是什么。

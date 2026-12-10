@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 方案契约字段 `slug` 改名 `name`（与标题 `title`、描述 `description`、正文 `content` 并列）；路由改 `GET /solutions/{name}`、`PUT /solutions/{name}`
+
 ## [0.3.2] - 2026-12-10
 
 ### 修复

@@ -25,7 +25,7 @@ fi
 # 没有按钮可点；全都认领过就跳过，不把「已经认领」当成失败。
 SLUG="$(python3 - "$E2E_WORK/solutions.json" "$TOKEN" "$E2E_PROV_PORT" << 'PY'
 import json, sys, urllib.request
-solutions = [s["slug"] for s in json.load(open(sys.argv[1]))["solutions"]]
+solutions = [s["name"] for s in json.load(open(sys.argv[1]))["solutions"]]
 req = urllib.request.Request(f"http://127.0.0.1:{sys.argv[3]}/claims",
                              headers={"Authorization": f"Bearer {sys.argv[2]}"})
 try:

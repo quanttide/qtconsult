@@ -89,7 +89,7 @@ function Home() {
         {ready && (
           <>
             {load.solutions.map((solution) => (
-              <div className="result-group" key={solution.slug}>
+              <div className="result-group" key={solution.name}>
                 <p className="group-tag">{solution.title}</p>
                 <ol className="standards">
                   {splitContent(solution.content).criteria.map((standard) => (

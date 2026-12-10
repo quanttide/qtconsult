@@ -32,7 +32,7 @@ const _claims = {
 const _solutions = {
   'solutions': [
     {
-      'slug': 'vibe-working',
+      'name': 'vibe-working',
       'title': 'AI 办公平台选择',
       'description': '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
       'content': '## 验收\n\n'

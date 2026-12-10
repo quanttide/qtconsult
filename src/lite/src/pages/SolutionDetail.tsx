@@ -19,7 +19,7 @@ const SLOTS = [
 ] as const
 
 export default function SolutionDetail() {
-  const { slug } = useParams()
+  const { name } = useParams()
   const { token } = useAuth()
   const { find, solutions } = useSolutions()
   const { claims, claim, mark } = useClaims()
@@ -28,15 +28,15 @@ export default function SolutionDetail() {
   const [notice, setNotice] = useState<string | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
 
-  const solution = slug ? find(slug) : undefined
+  const solution = name ? find(name) : undefined
   if (!solution) {
-    // 契约清单里有别的方案时，未知 slug 回首页；清单为空说明读取出了问题，交给 gate 处理
+    // 契约清单里有别的方案时，未知 name 回首页；清单为空说明读取出了问题，交给 gate 处理
     if (solutions.length === 0) return <p className="mineHint">方案清单为空。</p>
     return <Navigate to="/" replace />
   }
 
   const { body, criteria } = splitContent(solution.content)
-  const mine = claims.find((row) => row.solution === solution.slug)
+  const mine = claims.find((row) => row.solution === solution.name)
   const { done, passed } = progressOf(mine, criteria)
   const verdict = passed ? '可交付' : `待验 ${done}/${criteria.length}`
   const loggedIn = token !== null
@@ -50,7 +50,7 @@ export default function SolutionDetail() {
     setBusy(true)
     try {
       await claim({
-        solution: solution.slug,
+        solution: solution.name,
         org: form.org.trim(),
         storage: form.storage.trim(),
         compute: form.compute.trim(),
@@ -67,7 +67,7 @@ export default function SolutionDetail() {
     setNotice(null)
     setBusy(true)
     try {
-      await mark(solution.slug, criterion, next)
+      await mark(solution.name, criterion, next)
     } catch (err) {
       setNotice(err instanceof Error ? err.message : '判定没保存')
     } finally {
@@ -80,7 +80,7 @@ export default function SolutionDetail() {
       <Link to="/" className="liteBack">
         ← 解决方案
       </Link>
-      <p className="liteTag">solutions/{solution.slug}</p>
+      <p className="liteTag">solutions/{solution.name}</p>
       <h1>{solution.title}</h1>
       <p>{solution.description}</p>
       <div className="liteBadge">{mine ? verdict : '未认领'}</div>

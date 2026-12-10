@@ -19,7 +19,7 @@ PROV="http://127.0.0.1:$E2E_PROV_PORT"
 STORE="$E2E_WORK/store"
 TOKEN="$(cat "$E2E_WORK/token" 2>/dev/null || true)"
 SUBJECT="$(cat "$E2E_WORK/subject" 2>/dev/null || true)"
-SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["slug"])' "$E2E_WORK/solutions.json" 2>/dev/null || true)"
+SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["name"])' "$E2E_WORK/solutions.json" 2>/dev/null || true)"
 CRITERION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]][0])' "$E2E_WORK/criteria.json" "$SLUG" 2>/dev/null || true)"
 if [ -z "$TOKEN" ] || [ -z "$SLUG" ] || [ -z "$CRITERION" ]; then
   echo "缺前置产物（token / 方案清单）——先跑 01、02；单跑用 run-e2e.sh --only 01,02,03" >&2

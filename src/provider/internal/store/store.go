@@ -3,7 +3,7 @@
 // 桶布局与 qtclass provider 同一惯例（桶名 <应用>-provider，桶内按业务域分组）：
 //
 //	<prefix>/board/<workspace>/<project>.json         交付看板
-//	<prefix>/solution/<slug>.json                     方案契约（目标/步骤/验收标准）
+//	<prefix>/solution/<name>.json                     方案契约（标题/描述/正文四段）
 //	<prefix>/solution/claims/<owner>/<solution>.json   方案认领与判定
 //
 // 两种驱动（Config{Driver, Path}）：
@@ -54,10 +54,10 @@ type Store interface {
 	// ListAllClaims 列出全部认领记录（管理面用），按 owner、方案名排序。
 	ListAllClaims() ([]*model.Claim, error)
 	// LoadSolution 读取一个方案契约；不存在时返回 ErrNotFound。
-	LoadSolution(slug string) (*model.Solution, error)
+	LoadSolution(name string) (*model.Solution, error)
 	// SaveSolution 写入一个方案契约，整体覆盖。
 	SaveSolution(solution *model.Solution) error
-	// ListSolutions 列出全部方案契约，按 slug 排序。
+	// ListSolutions 列出全部方案契约，按 name 排序。
 	ListSolutions() ([]*model.Solution, error)
 	// Close 释放存储资源。
 	Close() error

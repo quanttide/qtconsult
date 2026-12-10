@@ -38,8 +38,8 @@ export function SolutionsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SolutionsContextValue>(
     () => ({
       solutions: load.state === 'ready' ? load.solutions : [],
-      find: (slug: string) =>
-        load.state === 'ready' ? load.solutions.find((s) => s.slug === slug) : undefined,
+      find: (name: string) =>
+        load.state === 'ready' ? load.solutions.find((s) => s.name === name) : undefined,
       reload,
     }),
     [load, reload],
