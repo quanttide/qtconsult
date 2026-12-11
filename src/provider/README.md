@@ -114,6 +114,27 @@ go run ./cmd/server
 go build ./... && go vet ./... && go test ./...
 ```
 
+## 发布
+
+发布流水线是 `.github/workflows/deploy-provider.yml`：推送 `provider/v*` 标签（如 `provider/v0.4.1`）触发，先跑质量门禁（`go vet ./...`、`go test ./...`，红了就停），再构建镜像并推送。
+
+所需 GitHub secrets（org 级，缺一不可）：
+
+- `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET`：RAM 用户 AccessKey（terraform 用）
+- `ALIYUN_ACR_REGISTRY` / `ALIYUN_ACR_USERNAME` / `ALIYUN_ACR_PASSWORD`：ACR 固定凭证（docker login）
+- `DOCKERHUB_USERNAME` / `DOCKERHUB_PASSWORD`：Docker Hub 凭证
+
+镜像发布要点：
+
+- 镜像 tag 由标签推导：`TAG="${GITHUB_REF_NAME#provider/}"`，`provider/v0.4.1` → `v0.4.1`，另推一份 `latest`
+- 双通道推送 Docker Hub + 阿里云 ACR（命名空间 `quanttide`，仓名 `qtconsult-provider`）：FC 中国区拉不到 Docker Hub 镜像，部署固定走 ACR；Docker Hub 留作对外分发
+- `provenance: false`、`sbom: false` 必须关：attestation manifest 平台是 unknown/unknown，FC 3.0 镜像优化器会拒绝（`ImageOptimizingFailed`）
+- 前置条件：ACR 仓库 `quanttide/qtconsult-provider` 需由主账号先创建，CI 的 RAM 用户没有 ACR 管理权限
+
+版本号住在 `internal/version`（`Version`），线上 `GET /version` 返回 `{"version":"<版本号>"}` 可查。
+
+deploy 段本轮是注释占位：`manifests/terraform` 只声明了 OSS 桶、ACL 与 DNS，没有 FC 函数也没有 API 网关资源，直接 apply 会空跑或报错；待 terraform 补齐后接上，接法照 qtcloud-product 的 deploy-provider.yml。
+
 ## 历史
 
 - 2026-05-08 `provider/v0.2.0`：Workspace 模型与二级路由（Python FastAPI）

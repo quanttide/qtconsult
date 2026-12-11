@@ -1,0 +1,114 @@
+# 部署 provider：推送 tag（provider/*，如 provider/v0.4.1）时，
+# 先跑质量门禁（go vet / go test），再构建发布 Docker 镜像（Docker Hub + 阿里云 ACR 双通道）。
+#
+# 对齐 qtcloud-product 的 deploy-provider.yml；本应用当前阶段差异：
+#   - deploy 段为注释占位：本仓 manifests/terraform 只声明 OSS 桶 / ACL / DNS，
+#     没有 FC 函数与 API 网关资源，直接 terraform apply 会空跑或报错。
+#     待 terraform 补齐 FC 函数与 API 网关资源后接上，接法照 qtcloud-product 的 deploy-provider.yml。
+#
+# 镜像双通道原因：FC 中国区无法拉取 Docker Hub 镜像（registry not reachable），
+# 部署用镜像固定指向同地域 ACR；Docker Hub 保留为对外分发通道。
+#
+# 镜像构建上下文 src/provider（自有 module，无域级 replace 依赖，普通 checkout 即可）。
+#
+# 所需 GitHub secrets（org 级）：
+#   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET：RAM 用户 AccessKey（terraform 用）
+#   - ALIYUN_ACR_REGISTRY / ALIYUN_ACR_USERNAME / ALIYUN_ACR_PASSWORD：ACR 固定凭证
+#     （docker login；REGISTRY 为本实例公网地址，属敏感信息走 secret）
+#   - DOCKERHUB_USERNAME / DOCKERHUB_PASSWORD：Docker Hub 凭证（双通道之一）
+#
+# 前置条件：
+#   - OSS 状态桶已存在（env.TF_STATE_BUCKET）
+#   - ACR 仓库 quanttide/qtconsult-provider 已由主账号创建（PUBLIC，FC 免凭证直拉）；
+#     本 workflow 不创建仓库（CI 的 RAM 用户无 ACR 管理权限）
+
+name: Deploy Provider
+
+on:
+  push:
+    tags:
+      - 'provider/**'
+
+concurrency:
+  group: deploy-provider
+  cancel-in-progress: false
+
+env:
+  TF_VAR_region: cn-hangzhou
+  TF_VAR_environment: prod
+  TF_STATE_BUCKET: quanttide-terraform-state
+  TF_STATE_KEY: qtconsult-provider/terraform.tfstate
+  # ACR 实例地址走 secret（ALIYUN_ACR_REGISTRY）：个人版实例专属域名属敏感信息，不写入代码
+  ACR_NAMESPACE: quanttide
+
+jobs:
+  build-image:
+    name: Quality Gate & Build & Push Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      # 质量门禁：vet 或 test 红了就停，不进镜像构建
+      - name: Vet & Test
+        working-directory: src/provider
+        run: |
+          go vet ./...
+          go test ./...
+
+      # tag provider/v0.4.1 → 镜像 tag v0.4.1（仅 tag 触发）
+      - name: Resolve Image Tag
+        id: image
+        run: |
+          TAG="${GITHUB_REF_NAME#provider/}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Login to ACR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ALIYUN_ACR_REGISTRY }}
+          username: ${{ secrets.ALIYUN_ACR_USERNAME }}
+          password: ${{ secrets.ALIYUN_ACR_PASSWORD }}
+
+      - name: Build and Push
+        uses: docker/build-push-action@v6
+        with:
+          context: src/provider
+          file: src/provider/Dockerfile
+          push: true
+          # 关键：关闭 provenance/sbom attestation——其 manifest 平台为 unknown/unknown，
+          # FC 3.0 镜像优化器会拒绝（ImageOptimizingFailed: platform of image is unknown/unknown）
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/qtconsult-provider:${{ steps.image.outputs.tag }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/qtconsult-provider:latest
+            ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtconsult-provider:${{ steps.image.outputs.tag }}
+            ${{ secrets.ALIYUN_ACR_REGISTRY }}/${{ env.ACR_NAMESPACE }}/qtconsult-provider:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # deploy 段占位（本轮不编 terraform apply）：
+  # 待 terraform 补 FC 函数与 API 网关资源后接上，接法照 qtcloud-product 的 deploy-provider.yml——
+  # needs: build-image，environment: production，
+  # Resolve Image Tag 后把部署镜像固定指向 ACR 通道（ALIYUN_ACR_REGISTRY/quanttide/qtconsult-provider:<tag>，
+  # 写入 TF_VAR_image，不进 job output），
+  # terraform init（OSS 远程状态，bucket=quanttide-terraform-state，key=qtconsult-provider/terraform.tfstate）
+  # → validate → plan → apply。
+  # 本仓 manifests/terraform 现只声明 OSS 桶 / ACL / DNS，没有 FC 函数与 API 网关资源，
+  # 直接 apply 会空跑或报错，故本轮不写 deploy job。

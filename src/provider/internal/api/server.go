@@ -18,6 +18,7 @@ import (
 
 	"github.com/quanttide/qtconsult-provider/internal/model"
 	"github.com/quanttide/qtconsult-provider/internal/store"
+	"github.com/quanttide/qtconsult-provider/internal/version"
 )
 
 // Options 是服务装配参数。
@@ -56,6 +57,7 @@ func (s *Server) Router() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", s.health)
+	mux.HandleFunc("GET /version", s.getVersion)
 
 	mux.HandleFunc("GET /workspaces", s.listWorkspaces)
 	mux.HandleFunc("GET /workspaces/{workspace_id}", s.getWorkspace)
@@ -262,6 +264,11 @@ func MigrateLegacy(dataDir, legacyFile, workspaceID, projectID string) (bool, er
 // health 是健康检查端点。
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 	WriteJSON(w, map[string]string{"status": "ok"}, http.StatusOK)
+}
+
+// getVersion 返回构建版本号，取自 internal/version。
+func (s *Server) getVersion(w http.ResponseWriter, _ *http.Request) {
+	WriteJSON(w, map[string]string{"version": version.Version}, http.StatusOK)
 }
 
 // listWorkspaces 列出全部工作区。

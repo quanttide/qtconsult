@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+### 新增
+
+- `GET /version` 路由：返回 `{"version":"<internal/version.Version>"}`，线上可查构建版本
+- 发布流水线 `.github/workflows/deploy-provider.yml`：`provider/v*` 标签触发，先跑质量门禁（`go vet` / `go test`）再构建推送镜像（Docker Hub + ACR 双通道）；deploy 段待 terraform 补 FC 函数与 API 网关资源后接上
+
 ### 变更
 
 - 方案契约类型改用 `quanttide-tech-toolkit` 的 `ConsultSolution`（Go 模块 `packages/go@v0.1.0`）：`model.Solution` 成类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」
+
+### 移除
+
+- 编译产物 `src/provider/qtconsult-server` 移出版本库（`git rm --cached`，`.gitignore` 忽略；本地文件保留）
 
 ## [0.4.0] - 2026-12-10
 

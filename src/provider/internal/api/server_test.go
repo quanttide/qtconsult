@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/quanttide/qtconsult-provider/internal/store"
+	"github.com/quanttide/qtconsult-provider/internal/version"
 )
 
 const projectJSON = `{
@@ -124,6 +125,21 @@ func TestListAndGetWorkspace(t *testing.T) {
 	}
 	if rec := do(t, h, http.MethodGet, "/workspaces/nope", "", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("不存在的工作区应 404，实际 %d", rec.Code)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	_, _, h := newServer(t, Options{})
+
+	rec := do(t, h, http.MethodGet, "/version", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/version 状态码 %d", rec.Code)
+	}
+	got := decode[struct {
+		Version string `json:"version"`
+	}](t, rec)
+	if got.Version != version.Version {
+		t.Fatalf("/version 返回 %q，期望 %q", got.Version, version.Version)
 	}
 }
 

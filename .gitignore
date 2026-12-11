@@ -35,6 +35,9 @@ data/*
 # OS
 .DS_Store
 Thumbs.db
+
+# 构建产物
+src/provider/qtconsult-server
 .terraform/
 manifests/terraform/terraform.tfstate
 manifests/terraform/terraform.tfstate.backup
