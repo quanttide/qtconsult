@@ -9,8 +9,8 @@ import '../models/workspace.dart';
 
 /// provider 的读入口：Studio 以登录用户的身份接入。
 ///
-/// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤），
-/// 契约读 `GET /solutions`，咨询团队读 `GET /workspaces` 与
+/// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤）、
+/// 写 `POST /claims`，契约读 `GET /solutions`，咨询团队读 `GET /workspaces` 与
 /// `GET /workspaces/{workspace_id}/projects`，实施反馈读 `GET /feedbacks`、
 /// 写 `POST /feedbacks`。判定归认领人自己，Studio 不提供复核。
 class ProviderService {
@@ -48,6 +48,39 @@ class ProviderService {
       for (final row in rows)
         if (row is Map) Claim.fromJson(Map<String, dynamic>.from(row)),
     ];
+  }
+
+  /// 登记一条认领，返回服务端盖章后的记录与本次是否新建。
+  ///
+  /// `created` 为 false 表示这个方案此前就登记过，服务端把既有记录原样返回、
+  /// 本次不覆盖。认领人与认领时间由服务端按身份云盖章，请求体不填。
+  Future<({Claim claim, bool created})> submitClaim({
+    required String solution,
+    required String org,
+    required String storage,
+    required String compute,
+    required String connector,
+  }) async {
+    final resp = await _client.post(
+      _uri('/claims'),
+      headers: _headers,
+      body: jsonEncode({
+        'solution': solution,
+        'org': org,
+        'storage': storage,
+        'compute': compute,
+        'connector': connector,
+      }),
+    );
+    final body = _decode(resp);
+    final row = body['claim'];
+    if (row is! Map) {
+      throw ProviderException('认领登记结果格式不对');
+    }
+    return (
+      claim: Claim.fromJson(Map<String, dynamic>.from(row)),
+      created: body['created'] == true,
+    );
   }
 
   /// 拉方案契约（台账要显示方案名与验收条数）。
