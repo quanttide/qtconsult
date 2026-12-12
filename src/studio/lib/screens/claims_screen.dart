@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/claim.dart';
 import '../services/provider_service.dart';
+import 'team_screen.dart';
 
 /// 我的认领：登录用户自己认领的方案、接入的产品、验收到哪一步。
 /// 只读——判定归认领人自己，Studio 不代判、不复核。
@@ -43,6 +44,16 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
       appBar: AppBar(
         title: const Text('我的认领'),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => TeamScreen(service: widget.service),
+              ),
+            ),
+            icon: const Icon(Icons.groups_outlined),
+            tooltip: '咨询团队',
+          ),
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: '刷新'),
           if (widget.onLogout != null)
             IconButton(onPressed: widget.onLogout, icon: const Icon(Icons.logout), tooltip: '退出登录'),

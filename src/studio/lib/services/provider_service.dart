@@ -4,11 +4,13 @@ import 'package:http/http.dart' as http;
 
 import '../environment_config.dart';
 import '../models/claim.dart';
+import '../models/workspace.dart';
 
 /// provider 的读入口：Studio 以登录用户的身份接入。
 ///
 /// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤），
-/// 契约读 `GET /solutions`。判定归认领人自己，Studio 不提供复核。
+/// 契约读 `GET /solutions`，咨询团队读 `GET /workspaces` 与
+/// `GET /workspaces/{workspace_id}/projects`。判定归认领人自己，Studio 不提供复核。
 class ProviderService {
   /// 构造服务；默认取构建时注入的地址与令牌。
   ProviderService({
@@ -59,9 +61,41 @@ class ProviderService {
     ];
   }
 
+  /// 拉咨询团队的工作区清单。
+  Future<List<Workspace>> fetchWorkspaces() async {
+    final rows = await _getList('/workspaces');
+    return [
+      for (final row in rows)
+        if (row is Map) Workspace.fromJson(Map<String, dynamic>.from(row)),
+    ];
+  }
+
+  /// 拉一个工作区下的项目清单。
+  Future<List<Project>> fetchProjects(String workspaceId) async {
+    final path = '/workspaces/${Uri.encodeComponent(workspaceId)}/projects';
+    final rows = await _getList(path);
+    return [
+      for (final row in rows)
+        if (row is Map) Project.fromJson(Map<String, dynamic>.from(row)),
+    ];
+  }
+
   Future<Map<String, dynamic>> _get(String path) async {
     final resp = await _client.get(_uri(path), headers: _headers);
     return _decode(resp);
+  }
+
+  /// 这两条接口下发的是裸数组（不是一个带键的对象），单独走一条读法。
+  Future<List<dynamic>> _getList(String path) async {
+    final resp = await _client.get(_uri(path), headers: _headers);
+    if (resp.statusCode >= 400) {
+      throw ProviderException(_messageOf(resp.statusCode), resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! List) {
+      throw ProviderException('清单数据格式不对');
+    }
+    return body;
   }
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');

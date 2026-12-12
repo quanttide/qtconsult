@@ -1,27 +1,31 @@
 # QtConsult Studio
 
-量潮咨询的内部管理面。只管 Lite 产生的事实——**认领台账**与**验收复核**；方案契约、客户入口都不在这里。
+量潮咨询的内部管理面。只管 Lite 产生的事实——**认领台账**与**咨询团队视图**；方案契约、客户入口都不在这里。
 
-## 两块界面
+## 三块界面
 
-- **认领台账**（`screens/claims_screen.dart`）：谁认领了哪个方案、企业名、接入的三个产品、认领人、验收进度
-- **复核**（`screens/claim_review_screen.dart`）：逐条看企业自判，可以改判；改判**追加留痕**，企业原来的判定不会被覆盖
+- **登录**（`screens/login_screen.dart`）：用量潮账号换身份云 `access_token`，之后每个请求带 Bearer
+- **我的认领**（`screens/claims_screen.dart`）：谁认领了哪个方案、企业名、接入的三个产品、认领人、验收进度
+- **咨询团队**（`screens/team_screen.dart`，只读）：列工作区（带项目数），选中后看该工作区的项目清单；拉不到给错误文案与重试，清单为空给空态
+
+复核（改判）界面在 v0.4.1 已移除，`claim_review_screen.dart` 不再存在。
 
 ## 接口
 
 | 方法 | 路径 | 用途 |
 |------|------|------|
-| GET | `/claims/all` | 全部认领（台账，写令牌守卫） |
+| GET | `/claims` | 本人认领 |
 | GET | `/solutions` | 方案契约（方案名与验收条数） |
-| PUT | `/admin/claims/{owner}/{solution}/acceptance` | 复核改判（写令牌守卫，`by` 为复核人） |
+| GET | `/workspaces` | 工作区清单（**裸数组**，与上面两条的带键对象分开读） |
+| GET | `/workspaces/{workspace_id}/projects` | 某工作区的项目清单（同上，裸数组） |
 
-复核人由 Studio 在请求体里带上（`by`）：Studio 以写令牌接入，还没有顾问角色模型；角色模型落地后改由身份云 Bearer 取人。
+身份一律走身份云 Bearer，Studio 侧不再持有写令牌。
 
 ## 运行
 
 ```bash
 QTCONSULT_PROVIDER_URL=https://<provider> \
-QTCONSULT_API_TOKEN=<令牌> \
+QTCONSULT_AUTH_BASE_URL=https://api.quanttide.com/qtcloud-auth \
 dart run environment_config:generate
 
 flutter run -d chrome
