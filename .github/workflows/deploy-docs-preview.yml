@@ -1,6 +1,7 @@
-# 发布 docs：docs/ 更新到 main 即构建 MyST 文档站，发布到 GitHub Pages。
+# 发布 docs 预览：docs/ 合入 main 即构建 MyST 文档站，发布到 GitHub Pages。
+# 正式发布走 deploy-docs.yml（推 docs/* tag 发 OSS + CDN）。
 
-name: Deploy Docs (Pages)
+name: Deploy Docs (Preview)
 
 on:
   push:
@@ -8,7 +9,7 @@ on:
       - main
     paths:
       - 'docs/**'
-      - '.github/workflows/deploy-docs-pages.yml'
+      - '.github/workflows/deploy-docs-preview.yml'
 
 permissions:
   contents: read
@@ -16,12 +17,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: deploy-docs-pages
+  group: deploy-docs-preview
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build Docs
+    name: Build Docs Preview
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -55,7 +56,7 @@ jobs:
           path: docs/_build/html
 
   deploy:
-    name: Deploy to GitHub Pages
+    name: Deploy Preview to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
     environment:
