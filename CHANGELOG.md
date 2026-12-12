@@ -28,7 +28,7 @@
 ### 修复
 
 - lite 线上登录必失败：deploy 构建未注入身份云基址，产物带 `localhost:8080` 兜底（studio 能登、lite 不能登的根因）；deploy-lite 注入 `QTCONSULT_AUTH_BASE_URL`（与 studio 同名同值）
-- site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（2026-12-10 前直挂 OSS，握手拿到 OSS 默认证书 `CN=cn-hangzhou.oss.aliyuncs.com`，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本 `~/.acme.sh/deploy-cdn-cert-consult-site.sh` 挂 `--reloadcmd`
+- site 上 HTTPS：`consult.quanttide.com` 改由 CDN 承载（2026-12-10 前直挂 OSS，握手拿到 OSS 默认证书，浏览器判不匹配），acme.sh 签单域名证书并绑定 CDN，`https_force`（HTTP 301 到 HTTPS）+ TLS1.3 + gzip，回源域设为 OSS 桶域；续期脚本已挂 `--reloadcmd`
 - site 深链 404：CDN 加 `back_to_origin_url_rewrite`，不带扩展名的路径改写为 `/index.html`——`/consultants` 直达从 404 状态码改为 200（原靠 `404.html`（index.html 副本）兜底渲染，状态码不对），与 studio 同口径；带扩展名的路径仍回源站
 
 ## [0.3.1] - 2026-12-10
