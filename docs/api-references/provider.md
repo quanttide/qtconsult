@@ -1,13 +1,13 @@
 # 咨询 API
 
-qtconsult 的接口只做两件事：读方案契约，记认领与验收判定。请求与响应都是 JSON。
+qtconsult 的接口分三组：方案契约的读写、认领与验收判定、实施反馈。请求与响应都是 JSON。
 
 ## 基址与约定
 
 | 项 | 值 |
 |:---|:---|
 | 基址 | `https://api.quanttide.com/qtconsult` |
-| 鉴权 | 读方案匿名；认领、判定与写契约要身份云 Bearer token |
+| 鉴权 | 读方案契约匿名；认领、判定、实施反馈与写契约要身份云 Bearer token |
 | 跨域 | 网关对浏览器预检返回 `Access-Control-Allow-Origin: *`，无需另配 |
 | 成功响应 | JSON |
 | 失败响应 | `{"error": {"code": "...", "message": "..."}}` |
@@ -16,8 +16,8 @@ qtconsult 的接口只做两件事：读方案契约，记认领与验收判定�
 
 | code | HTTP | 场景 |
 |:-----|:-----|:-----|
-| `not_found` | 404 | 方案不存在；方案还没被认领 |
-| `validation_error` | 400 | 契约缺字段、`name` 与路径不一致、`criterion` 为空 |
+| `not_found` | 404 | 方案、认领记录或反馈不存在 |
+| `validation_error` | 400 | 契约缺字段、`name` 与路径不一致、`criterion` 为空、反馈缺 `solution` 或 `effect` |
 | `bad_request` | 400 | 请求体不是合法 JSON |
 | `unauthorized` | 401 | 没带 token，或 token 已失效 |
 | `identity_unavailable` | 502 | 身份云不可用，接口不自行放行 |
@@ -34,6 +34,9 @@ qtconsult 的接口只做两件事：读方案契约，记认领与验收判定�
 | POST | `/claims` | Bearer | 认领一个方案，幂等 |
 | GET | `/claims` | Bearer | 当前登录人的认领列表 |
 | PUT | `/claims/{solution}/acceptance` | Bearer | 给一条验收标准落结论 |
+| POST | `/feedbacks` | Bearer | 提交一条实施反馈 |
+| GET | `/feedbacks` | Bearer | 反馈列表，可按方案过滤 |
+| GET | `/feedbacks/{id}` | Bearer | 单条反馈详情 |
 
 ## 方案契约
 
@@ -150,7 +153,69 @@ curl -X PUT https://api.quanttide.com/qtconsult/claims/vibe-coding/acceptance \
 
 未认领该方案返回 404。判定追加进 `marks` 与 `history`，返回更新后的整条记录。
 
-## 看板端点（未上网关）
+## 实施反馈
+
+### POST /feedbacks
+
+反馈记的是方案落地之后企业方的实际效果、成果文档与问题。提交人由服务端按身份云盖章，请求体只能填内容。
+
+```bash
+curl -X POST https://api.quanttide.com/qtconsult/feedbacks \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"solution":"vibe-coding","enterprise":"示例企业","effect":"新同事照手册一天把一处改动发上线。","artifacts":["https://example.com/report"],"issues":"换人复核时权限没配通。"}'
+```
+
+```json
+{
+  "feedback": {
+    "id": "20261211T030405Z-9f2c1a4b7e88",
+    "solution": "vibe-coding",
+    "enterprise": "示例企业",
+    "effect": "新同事照手册一天把一处改动发上线。",
+    "artifacts": ["https://example.com/report"],
+    "issues": "换人复核时权限没配通。",
+    "submitted_by": "身份云 sub",
+    "submitted_by_name": "张三",
+    "submitted_at": "2026-12-11T03:04:05Z"
+  }
+}
+```
+
+成功返回 201。`solution` 与 `effect` 必填，缺一个返回 400 `validation_error`；`enterprise`、`artifacts`、`issues` 选填，空链接会在写入前被去掉。
+
+| 字段 | 类型 | 说明 |
+|:-----|:-----|:-----|
+| `id` | string | 服务端生成：UTC 时间前缀加随机后缀，按字典序即按时间序 |
+| `solution` | string | 关联方案的 `name`；不校验方案是否已存在 |
+| `enterprise` | string | 企业名，可为空 |
+| `effect` | string | 实际效果正文 |
+| `artifacts` | string[] | 成果文档链接，可多个 |
+| `issues` | string | 问题反馈 |
+| `submitted_by` / `submitted_by_name` | string | 提交人的身份云 `sub` 与显示名 |
+| `submitted_at` | string | 提交时间，RFC3339 |
+
+### GET /feedbacks
+
+返回反馈列表，按提交时间倒序，空时是空数组。带 `solution` 只取该方案的反馈。
+
+```bash
+curl "https://api.quanttide.com/qtconsult/feedbacks?solution=vibe-coding" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{"feedbacks": [{"id": "20261211T030405Z-9f2c1a4b7e88", "solution": "vibe-coding", "enterprise": "示例企业", "effect": "…", "artifacts": [], "issues": "…", "submitted_by": "身份云 sub", "submitted_by_name": "张三", "submitted_at": "2026-12-11T03:04:05Z"}]}
+```
+
+### GET /feedbacks/{id}
+
+```json
+{"feedback": {"id": "20261211T030405Z-9f2c1a4b7e88", "solution": "vibe-coding", "effect": "…"}}
+```
+
+未知 `id` 返回 404 `not_found`。
+
+## 看板端点（网关未挂路由）
 
 provider 还带看板数据：工作区、项目与四阶段任务卡。
 
@@ -167,4 +232,4 @@ provider 还带看板数据：工作区、项目与四阶段任务卡。
 
 卡片的 `type` 标明阶段（`clarify` / `research` / `decide` / `execute`），固定字段之外的键原样收在卡片上，读写往返不丢字段。
 
-这组接口目前只在源码里：API 网关没挂路由（线上访问返回 404、空响应体），前端也没有接。看板要真上，先补网关路由再谈界面。
+网关路由表里没有这组 API，线上访问返回 404、空响应体；Studio 只用其中的工作区与项目列表。实施反馈三条同在路由表外，见[上线拓扑与配置记录](../dev-guide/deployment.md)。

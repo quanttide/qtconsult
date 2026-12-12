@@ -16,6 +16,8 @@ project:
     - title: 开发者指南
       children:
         - file: dev-guide/index.md
+        - file: dev-guide/provider.md
+        - file: dev-guide/studio.md
         - file: dev-guide/deployment.md
 site:
   template: book-theme

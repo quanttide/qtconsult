@@ -7,5 +7,5 @@
 - [介绍](intro/index.md) —— 产品定位与用户旅程
 - [用户指南](user-guide/index.md) —— 三个入口、读一个方案、认领与验收
 - [API参考](api-references/provider.md) —— 端点、契约与认领记录的结构、错误码
-- [开发者指南](dev-guide/index.md) —— 看板结构、数据需求、交互设计、验收用例与存储运维
+- [开发者指南](dev-guide/index.md) —— Provider 与 Studio 的实现取舍、存储与运维、上线拓扑
 - [上线拓扑与配置记录](dev-guide/deployment.md) —— 三端落点、FC 与网关配置、CDN 与缓存
