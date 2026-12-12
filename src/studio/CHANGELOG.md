@@ -4,6 +4,11 @@
 
 ### 新增
 
+- 实施反馈提交表单：入口在「实施反馈」页右下角的浮动按钮，提交成功后关闭表单、回到列表并刷新出刚提交那一条
+  - 方案从 `GET /solutions` 拉下拉选择；清单取不到时降级为手填并提示
+  - 实际效果必填、方案必填，前端先挡并给字段级提示；提交中按钮禁用防重复
+  - 成果文档链接一行一个，提交时去掉空行再转成数组；企业、问题反馈选填
+  - 提交失败给错误文案，表单已填内容保留
 - 实施反馈只读视图：`GET /feedbacks` 列方案、企业、提交时间与效果摘要，点开看效果全文、成果链接与问题反馈；入口在「我的认领」页顶的实施反馈按钮
 - 反馈拉不到时给错误文案与「重试」，清单为空时给空态文案，不静默留白
 - 咨询团队只读视图：`GET /workspaces` 列工作区，选中后按 `GET /workspaces/{workspace_id}/projects` 列该工作区的项目（项目名与任务卡条数）；入口在「我的认领」页顶的咨询团队按钮
@@ -14,6 +19,11 @@
 - 方案契约改用工具包的 `ConsultSolution`（git 依赖 `packages/dart`，pin 到 commit），删本仓自留的 `Solution` / `Criterion`
 - provider 读入口补 `fetchWorkspaces` / `fetchProjects`：这两条接口下发裸数组，与 `/claims`、`/solutions` 的带键对象分开读
 - provider 读入口补 `fetchFeedbacks({String? solution})`：这条接口下发带键对象（`{"feedbacks":[...]}`），走与 `/claims` 同一条读法
+- provider 补写入口 `submitFeedback`：`POST /feedbacks` 只填内容，提交人与提交时间由服务端按身份云盖章
+
+### 修复
+
+- 「实施反馈」页刷新按钮的 `setState` 回调返回了 Future，点刷新会抛断言；改为块体赋值
 
 ## [0.4.2] - 2026-12-10
 

@@ -11,8 +11,8 @@ import '../models/workspace.dart';
 ///
 /// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤），
 /// 契约读 `GET /solutions`，咨询团队读 `GET /workspaces` 与
-/// `GET /workspaces/{workspace_id}/projects`，实施反馈读 `GET /feedbacks`。
-/// 判定归认领人自己，Studio 不提供复核。
+/// `GET /workspaces/{workspace_id}/projects`，实施反馈读 `GET /feedbacks`、
+/// 写 `POST /feedbacks`。判定归认领人自己，Studio 不提供复核。
 class ProviderService {
   /// 构造服务；默认取构建时注入的地址与令牌。
   ProviderService({
@@ -96,6 +96,35 @@ class ProviderService {
       for (final row in rows)
         if (row is Map) Feedback.fromJson(Map<String, dynamic>.from(row)),
     ];
+  }
+
+  /// 提交一条实施反馈；提交人与提交时间由服务端按身份云盖章，请求体只填内容。
+  ///
+  /// 成果链接由调用方拆好逐条传入，空行不留。
+  Future<Feedback> submitFeedback({
+    required String solution,
+    required String enterprise,
+    required String effect,
+    required List<String> artifacts,
+    required String issues,
+  }) async {
+    final resp = await _client.post(
+      _uri('/feedbacks'),
+      headers: _headers,
+      body: jsonEncode({
+        'solution': solution,
+        'enterprise': enterprise,
+        'effect': effect,
+        'artifacts': artifacts,
+        'issues': issues,
+      }),
+    );
+    final body = _decode(resp);
+    final row = body['feedback'];
+    if (row is! Map) {
+      throw ProviderException('反馈提交结果格式不对');
+    }
+    return Feedback.fromJson(Map<String, dynamic>.from(row));
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
