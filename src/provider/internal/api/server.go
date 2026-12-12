@@ -40,15 +40,20 @@ type Server struct {
 	workspaces map[string]map[string]*model.Project
 
 	claims *ClaimsHandler
+
+	feedbacks *FeedbacksHandler
 }
 
 // New 创建服务。
 func New(st store.Store, opts Options) *Server {
+	// 认领与实施反馈同一套身份回查，共用一个身份云客户端
+	auth := identity.New(opts.AuthBase)
 	return &Server{
 		store:      st,
 		opts:       opts,
 		workspaces: make(map[string]map[string]*model.Project),
-		claims:     NewClaimsHandler(identity.New(opts.AuthBase), st),
+		claims:     NewClaimsHandler(auth, st),
+		feedbacks:  NewFeedbacksHandler(auth, st),
 	}
 }
 
@@ -73,6 +78,11 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("POST /claims", s.claims.Claim)
 	mux.HandleFunc("GET /claims", s.claims.List)
 	mux.HandleFunc("PUT /claims/{solution}/acceptance", s.claims.Mark)
+
+	// 实施反馈：提交人与提交时间取身份云，读也要登录（反馈里是企业的问题原文）
+	mux.HandleFunc("POST /feedbacks", s.feedbacks.Submit)
+	mux.HandleFunc("GET /feedbacks", s.feedbacks.List)
+	mux.HandleFunc("GET /feedbacks/{id}", s.feedbacks.Get)
 
 	// 方案契约：读公开（Lite 直接读），写走写令牌守卫
 	mux.HandleFunc("GET /solutions", s.listSolutions)

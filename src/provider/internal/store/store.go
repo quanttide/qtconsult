@@ -5,6 +5,7 @@
 //	<prefix>/board/<workspace>/<project>.json         交付看板
 //	<prefix>/solution/<name>.json                     方案契约（标题/描述/正文四段）
 //	<prefix>/solution/claims/<owner>/<solution>.json   方案认领与判定
+//	<prefix>/feedback/<id>.json                      实施反馈（效果/成果/问题）
 //
 // 两种驱动（Config{Driver, Path}）：
 //   - "file"：本地目录（开发与测试），布局与桶内同构
@@ -33,6 +34,9 @@ const (
 	solutionGroup = "solution"
 	// claimsDir 认领记录在 solutionGroup 下的二级目录。
 	claimsDir = "claims"
+	// feedbackGroup 实施反馈：一条反馈一个对象，按 id 定键，不按方案分目录——
+	// 详情按 id 直取，列表规模小，按方案过滤在读取时做。
+	feedbackGroup = "feedback"
 )
 
 // Store 是看板数据与认领记录的读写契约。
@@ -59,6 +63,12 @@ type Store interface {
 	SaveSolution(solution *model.Solution) error
 	// ListSolutions 列出全部方案契约，按 name 排序。
 	ListSolutions() ([]*model.Solution, error)
+	// SaveFeedback 写入一条实施反馈，整体覆盖。
+	SaveFeedback(feedback *model.Feedback) error
+	// LoadFeedback 读取一条实施反馈；不存在时返回 ErrNotFound。
+	LoadFeedback(id string) (*model.Feedback, error)
+	// ListFeedbacks 列出实施反馈，按提交时间倒序；solution 非空时只取该方案的。
+	ListFeedbacks(solution string) ([]*model.Feedback, error)
 	// Close 释放存储资源。
 	Close() error
 }

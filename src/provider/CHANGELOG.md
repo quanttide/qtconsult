@@ -4,6 +4,7 @@
 
 ### 新增
 
+- 实施反馈资源：`POST /feedbacks` 提交（关联方案、企业、实际效果、成果文档链接、问题反馈；提交人与提交时间由服务端按身份云盖章）、`GET /feedbacks?solution=` 列表、`GET /feedbacks/{id}` 详情；`Store` 接口与 file/oss 两个实现同步补齐，一条反馈一个对象、按 id 定键
 - `GET /version` 路由：返回 `{"version":"<internal/version.Version>"}`，线上可查构建版本
 - 发布流水线 `.github/workflows/deploy-provider.yml`：`provider/v*` 标签触发，先跑质量门禁（`go vet` / `go test`）再构建推送镜像（Docker Hub + ACR 双通道）；deploy 段待 terraform 补 FC 函数与 API 网关资源后接上
 

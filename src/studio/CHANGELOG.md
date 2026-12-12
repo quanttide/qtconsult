@@ -4,6 +4,8 @@
 
 ### 新增
 
+- 实施反馈只读视图：`GET /feedbacks` 列方案、企业、提交时间与效果摘要，点开看效果全文、成果链接与问题反馈；入口在「我的认领」页顶的实施反馈按钮
+- 反馈拉不到时给错误文案与「重试」，清单为空时给空态文案，不静默留白
 - 咨询团队只读视图：`GET /workspaces` 列工作区，选中后按 `GET /workspaces/{workspace_id}/projects` 列该工作区的项目（项目名与任务卡条数）；入口在「我的认领」页顶的咨询团队按钮
 - 工作区与项目拉不到时给错误文案与「重试」，清单为空时给空态文案，不静默留白
 
@@ -11,6 +13,7 @@
 
 - 方案契约改用工具包的 `ConsultSolution`（git 依赖 `packages/dart`，pin 到 commit），删本仓自留的 `Solution` / `Criterion`
 - provider 读入口补 `fetchWorkspaces` / `fetchProjects`：这两条接口下发裸数组，与 `/claims`、`/solutions` 的带键对象分开读
+- provider 读入口补 `fetchFeedbacks({String? solution})`：这条接口下发带键对象（`{"feedbacks":[...]}`），走与 `/claims` 同一条读法
 
 ## [0.4.2] - 2026-12-10
 

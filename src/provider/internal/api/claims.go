@@ -160,7 +160,13 @@ func (h *ClaimsHandler) Mark(w http.ResponseWriter, r *http.Request) {
 
 // authenticate 回查身份云取账号；上游故障按上游故障报，不自行放行。
 func (h *ClaimsHandler) authenticate(w http.ResponseWriter, r *http.Request) (identity.User, bool) {
-	user, err := h.Auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
+	return authenticateIdentity(h.Auth, w, r)
+}
+
+// authenticateIdentity 是认领与实施反馈共用的身份回查：
+// 凭 Bearer 回查 /userinfo，上游故障按上游故障报，不自行放行。
+func authenticateIdentity(auth *identity.Client, w http.ResponseWriter, r *http.Request) (identity.User, bool) {
+	user, err := auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
 		switch {
 		case errors.Is(err, identity.ErrUnauthorized),

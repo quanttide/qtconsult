@@ -4,13 +4,15 @@ import 'package:http/http.dart' as http;
 
 import '../environment_config.dart';
 import '../models/claim.dart';
+import '../models/feedback.dart';
 import '../models/workspace.dart';
 
 /// provider 的读入口：Studio 以登录用户的身份接入。
 ///
 /// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤），
 /// 契约读 `GET /solutions`，咨询团队读 `GET /workspaces` 与
-/// `GET /workspaces/{workspace_id}/projects`。判定归认领人自己，Studio 不提供复核。
+/// `GET /workspaces/{workspace_id}/projects`，实施反馈读 `GET /feedbacks`。
+/// 判定归认领人自己，Studio 不提供复核。
 class ProviderService {
   /// 构造服务；默认取构建时注入的地址与令牌。
   ProviderService({
@@ -77,6 +79,22 @@ class ProviderService {
     return [
       for (final row in rows)
         if (row is Map) Project.fromJson(Map<String, dynamic>.from(row)),
+    ];
+  }
+
+  /// 拉实施反馈清单；传 solution 只看该方案的反馈，不传为全部。
+  Future<List<Feedback>> fetchFeedbacks({String? solution}) async {
+    final filter = solution == null || solution.isEmpty
+        ? ''
+        : '?solution=${Uri.encodeQueryComponent(solution)}';
+    final body = await _get('/feedbacks$filter');
+    final rows = body['feedbacks'];
+    if (rows is! List) {
+      throw ProviderException('反馈数据格式不对');
+    }
+    return [
+      for (final row in rows)
+        if (row is Map) Feedback.fromJson(Map<String, dynamic>.from(row)),
     ];
   }
 

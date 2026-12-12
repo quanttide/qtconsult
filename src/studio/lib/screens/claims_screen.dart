@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/claim.dart';
 import '../services/provider_service.dart';
+import 'feedback_screen.dart';
 import 'team_screen.dart';
 
 /// 我的认领：登录用户自己认领的方案、接入的产品、验收到哪一步。
@@ -53,6 +54,16 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
             ),
             icon: const Icon(Icons.groups_outlined),
             tooltip: '咨询团队',
+          ),
+          IconButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => FeedbackScreen(service: widget.service),
+              ),
+            ),
+            icon: const Icon(Icons.feedback_outlined),
+            tooltip: '实施反馈',
           ),
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: '刷新'),
           if (widget.onLogout != null)
