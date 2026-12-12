@@ -232,4 +232,4 @@ provider 还带看板数据：工作区、项目与四阶段任务卡。
 
 卡片的 `type` 标明阶段（`clarify` / `research` / `decide` / `execute`），固定字段之外的键原样收在卡片上，读写往返不丢字段。
 
-网关路由表里没有这组 API，线上访问返回 404、空响应体；Studio 只用其中的工作区与项目列表。实施反馈三条同在路由表外，见[上线拓扑与配置记录](../dev-guide/deployment.md)。
+网关路由表里没有这组 API，线上访问返回 404、空响应体；Studio 只用其中的工作区与项目列表。实施反馈三条同在路由表外，路由清单在仓内 `docs/dev-guide/deployment.md`。

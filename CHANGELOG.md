@@ -3,7 +3,7 @@
 
 ### 变更
 
-- 文档站上线 `https://docs.consult.quanttide.com`：桶 `qtconsult-docs`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/deployment.md`
+- 文档站上线 `https://docs.consult.quanttide.com`：桶 `<docs桶>`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/deployment.md`
 - `docs/CHANGELOG.md` 立段：文档站按 `docs/*` tag 发版
 - docs/ 新增两块：`user-guide/`（三个入口、读一个方案、认领与验收，按代码现状写：工作台只读我的认领，认领与判定只开接口）与 `api-references/`（端点清单、契约与认领记录结构、错误码、看板端点未上网关）；站点目录分「介绍 / 用户指南 / API参考 / 开发者指南」
 - docs/ 按量潮云产品的文档站惯例重整：MyST 站点（`docs/myst.yml` + `book-theme`），首屏 `index.md` 只做目录；`docs/index.md` → `intro/index.md`（产品定位与用户旅程），`dev-guide.md` → `dev-guide/README.md`，`deployment.md` → `dev-guide/deployment.md`，与 `dev-guide/roadmap.md` 同层
@@ -41,7 +41,7 @@
 - studio 加载慢：上传脚本按文件类别设 `Cache-Control`（入口文件 no-cache，其余长缓存），部署后刷新 CDN 边缘缓存
 - studio 未配置后端：仓库变量补齐 `QTCONSULT_PROVIDER_URL` 与 `QTCONSULT_API_BASE_URL`，构建时注入 `https://api.quanttide.com/qtconsult`
 - Studio 接身份云登录：账号密码换 `access_token`（`POST /qtcloud-auth/oauth/token` 口令模式），不再有共享写令牌；认领页改为「我的认领」（`GET /claims`，服务端按身份云回填的 owner 过滤），复核屏删除——判定归认领人自己
-- provider 首次上线：FC 函数 `qtconsult-prod`（静态二进制代码包 + `fixtures/`，数据落 OSS 桶 `qtconsult-provider`），API 网关按 `/qtconsult/*` 建七支路由并透传 `Authorization`；线上 `GET /qtconsult/solutions` 返回两份方案契约
+- provider 首次上线：FC 函数 `<函数名>`（静态二进制代码包 + `fixtures/`，数据落 OSS 桶 `<数据桶>`），API 网关按 `/qtconsult/*` 建七支路由并透传 `Authorization`；线上 `GET /qtconsult/solutions` 返回两份方案契约
 - 新增 [docs/dev-guide/deployment.md](docs/dev-guide/deployment.md)：拓扑、FC 配置、网关七支路由与 `ServiceParametersMap` 透传要点、两端 CDN 与缓存分流
 - lite 修线上 Failed to fetch：部署工作流构建时未注入 `VITE_QTCONSULT_API_BASE_URL`，工作流按 API 网关惯例注入 `https://api.quanttide.com/qtconsult`，缺配置不再指向本机 8080
 - lite 正式构建硬拦：`vite.config.ts` 加 `require-api-base-url` 插件，缺后端基址直接构建失败

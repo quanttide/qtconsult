@@ -1,6 +1,6 @@
 # 开发者指南
 
-本目录记现行实现的设计取舍与上线配置。产品定位与用户旅程见[介绍](../intro/index.md)，对外可见的行为与接口见[用户指南](../user-guide/index.md)与[API参考](../api-references/provider.md)。
+本目录记现行实现的设计取舍与上线配置，给维护本仓的人读。不进公开文档站（`docs/myst.yml` 未注册），里面有桶名、函数与网关的部署配置。产品定位与用户旅程见[介绍](../intro/index.md)，对外可见的行为与接口见[用户指南](../user-guide/index.md)与[API参考](../api-references/provider.md)。
 
 - [Provider](./provider.md) —— 数据面：身份、落桶、认领与判定、实施反馈、存储与运维
 - [Studio](./studio.md) —— 工作台：登录、页面结构与入口、数据契约、环境配置

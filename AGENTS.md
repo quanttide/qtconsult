@@ -29,6 +29,19 @@
   custom (Map<String, dynamic>)
 ```
 
+## 脱敏禁令
+
+本仓公开（`github.com/quanttide/qtconsult`），文档与提交内容不写部署标识。一律写占位，实际值查云端控制台与本地环境变量：
+
+- 桶名（数据桶、归档桶、四端静态站桶）——写 `<数据桶>`、`<docs桶>` 这类占位
+- 函数计算函数名与函数域名、RAM 角色 ARN——写 `<函数名>`、`<函数角色>`
+- API 网关组 id 与 API 名——写 `<网关组>`
+- 账号 id、AccessKey、密钥、证书续期脚本路径
+
+对外产品域名（`consult.quanttide.com`、`lite.consult.quanttide.com`、`api.quanttide.com/qtconsult` 等）可以写。Go 模块路径 `github.com/quanttide/qtconsult-provider` 与 Docker 镜像名是代码标识，不算部署标识。
+
+发现已入仓的部署标识：当轮改成占位并报告来源文件；改 git 历史会重写全部提交 SHA 并需强推，非用户明示不动。
+
 ## 常用命令
 
 ```bash

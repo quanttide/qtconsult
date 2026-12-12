@@ -10,7 +10,7 @@ provider 是 qtconsult 的数据面：Go 标准库单二进制，部署到函数
 
 ## 数据落桶
 
-事实源是 OSS 桶 `qtconsult-provider`，对象键与本地目录同构，`file` 驱动跑同一套路径：
+事实源是 OSS 桶 `oss://<数据桶>`，对象键与本地目录同构，`file` 驱动跑同一套路径：
 
 ```text
 board/<workspace>/<project>.json         看板（工作区 / 项目 / 任务卡）
@@ -43,20 +43,20 @@ feedback/<id>.json                       实施反馈（效果 / 成果 / 问题
 
 ## 存储与运维
 
-`qtconsult-provider` 是业务主桶，应用读写；`qtconsult-archive` 是归档桶，接收同区域复制过来的对象，并留出别的业务系统归档用的前缀（`platform/` 等）。两个桶都开版本控制。
+`<数据桶>` 是业务主桶，应用读写；`<归档桶>` 是归档桶，接收同区域复制过来的对象，并留出别的业务系统归档用的前缀（`platform/` 等）。两个桶都开版本控制。
 
 读对象历史版本、恢复误删与误改都靠版本号：
 
 ```bash
 # 列全部历史版本
-ossutil list oss://qtconsult-provider/<路径> --all-versions
+ossutil list oss://<数据桶>/<路径> --all-versions
 
 # 误删：恢复最近一个被删的版本
-ossutil restore oss://qtconsult-provider/<路径>
+ossutil restore oss://<数据桶>/<路径>
 
 # 误改：取回指定版本再上传
-ossutil cp oss://qtconsult-provider/<路径> /tmp/restored --version-id <VersionId>
-ossutil cp /tmp/restored oss://qtconsult-provider/<路径>
+ossutil cp oss://<数据桶>/<路径> /tmp/restored --version-id <VersionId>
+ossutil cp /tmp/restored oss://<数据桶>/<路径>
 ```
 
 归档桶接到主桶的同区域复制，不同步删除标记——主桶删数据不影响归档；桶内对象 90 天后转归档存储类，且不授予日常 DeleteObject 权限，防止误删蔓延。
@@ -74,7 +74,7 @@ resource "alicloud_oss_bucket_replication" "archive" {
 }
 
 resource "alicloud_oss_bucket" "archive" {
-  bucket     = "qtconsult-archive"
+  bucket     = "<归档桶>"
   acl        = "private"
   versioning { status = "Enabled" }
 
