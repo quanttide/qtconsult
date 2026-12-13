@@ -37,8 +37,8 @@
 # 1. 构建：只有 toc 里的页会产出；BASE_URL 对 GitHub Pages 的子路径
 cd docs && BASE_URL=/qtconsult myst build --html --ci
 
-# 2. 格式：《量潮科技文档格式章程》
-qtfounder docs format docs/index.md docs/user-guide/index.md docs/api-references/provider.md
+# 2. 格式：《量潮文档格式章程》
+qtcloud-docs docs format docs/index.md docs/user-guide/index.md docs/api-references/provider.md
 
 # 3. 脱敏：部署标识不该出现在仓里任何位置
 grep -rnE "oss://[a-z0-9-]+|qtconsult-(prod|fc|archive)|acs:ram::[0-9]+|deploy-cdn-cert" docs src CHANGELOG.md AGENTS.md
