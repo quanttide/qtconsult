@@ -26,8 +26,8 @@ Studio 是咨询团队的工作台，Flutter Web，落在 `studio.consult.quantt
 
 - 桶 `<studio桶>`，CDN 域名 `studio.consult.quanttide.com`（2026-12-09 前直挂 OSS，无 TLS）。
 - 证书：`acme.sh` 单域名签发（通配证书不覆盖两层子域），CDN 绑定 `cert_type=upload`；续期脚本已挂 `--reloadcmd`。
-- CDN 配置：`https_force=on`、`https_tls_version tls13=on`、`gzip=on`、SPA 回退（`/` 与未知路径均回 `index.html`）、`set_req_host_header` 指向 OSS 桶域。
-- 缓存：上传脚本按文件分流——`index.html`、`flutter_service_worker.js`、`version.json`、`manifest.json` 为 `no-cache`，其余 `max-age=31536000`。改版后必须刷新 CDN（`main.dart.js` 文件名不带 hash）。
+- CDN 配置：`https_force=on`、`https_tls_version tls13=on`、`gzip=on`、SPA 回退（`/` 与未知路径均回 `index.html`）、`set_req_host_header` 指向 OSS 桶域；回退白名单必须包含 `main.dart.js`、`main.<hash>.js`、`flutter_bootstrap.js`、`flutter_bootstrap.<hash>.js`、`flutter.js` 等入口文件，否则带 hash 的入口会被改写成 `index.html`。
+- 缓存：部署工作流把 `main.dart.js` 与 `flutter_bootstrap.js` 改名为带 commit hash 的文件，`index.html` 引用带 hash 的 bootstrap；上传脚本按文件分流——入口文件与 asset manifest 为 `no-cache`，其余 `max-age=31536000`；`index.html` 最后上传，避免入口先换导致资源未就绪。`web/flutter_bootstrap.js` 指定加载本地 `canvaskit/`，不走 gstatic。改版后仍要刷新 CDN。
 
 ## 测试
 
