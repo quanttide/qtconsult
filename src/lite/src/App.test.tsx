@@ -6,27 +6,28 @@ import { AppRoutes } from './App'
 import { SolutionsProvider } from './components/SolutionsProvider'
 import { splitContent, type Solution } from './services/solutions'
 
-/** 契约样例：结构对齐 qtcloud-consult 数据面下发的方案（正文含验收标准任务列表） */
+/** 契约样例：结构对齐 qtcloud-consult 数据面下发的方案（正文四段，反馈段含验收标准任务列表） */
 const SOLUTIONS: Solution[] = [
   {
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e8f',
     name: 'vibe-working',
     title: 'AI 办公平台选择',
     description: '存储单元 + 计算单元 + 连接器，服务一个企业的 AI 办公升级改造。',
     content: [
-      '## 需求',
+      '## 困境',
       '',
       '企业 AI 办公升级改造的平台选型。',
       '',
-      '## 意图',
+      '## 原因',
       '',
       '员工在自己的电脑上、用自己已登录的文档平台，就能让 AI 读到并改写文档。',
       '',
-      '## 方案',
+      '## 处方',
       '',
       '1. 员工登录本企业的存储平台，建一份测试文档。',
       '2. 装上本企业的计算单元客户端。',
       '',
-      '## 验收',
+      '## 反馈',
       '',
       '- [ ] 员工能让 AI 读到自己文档的正文。',
       '- [ ] 改写写回后刷新还在，不串到别人的文档。',
@@ -34,23 +35,24 @@ const SOLUTIONS: Solution[] = [
     ].join('\n'),
   },
   {
+    id: '75439bbd-6949-40b3-955c-c9ded90be30c',
     name: 'ai-coding',
     title: 'AI 编程',
     description: '本地工作副本经客户端推到云端仓库，流水线自动构建上线。',
     content: [
-      '## 需求',
+      '## 困境',
       '',
       '新员工要读得懂仓库、改得动代码。',
       '',
-      '## 意图',
+      '## 原因',
       '',
       '主链：本地 Git → 计算单元客户端 → 云端仓库 → 流水线 → 发布渠道。',
       '',
-      '## 方案',
+      '## 处方',
       '',
       '1. 用本人账号加入企业仓库。',
       '',
-      '## 验收',
+      '## 反馈',
       '',
       '- [ ] 新员工能让 AI 读到自己有权限的仓库内容。',
       '- [ ] 改动提交后在自己分支上看得到。',
@@ -134,7 +136,7 @@ describe('解决方案 lite', () => {
   })
 
   describe.each(SOLUTIONS.map((s) => [s.name, s] as const))('%s', (_name, solution) => {
-    it('详情按契约渲染标题、描述、正文四段与验收清单', async () => {
+    it('详情按契约渲染标题、描述、正文四段与反馈清单', async () => {
       stubApi()
       renderAt(`/solutions/${solution.name}`)
 
@@ -142,7 +144,7 @@ describe('解决方案 lite', () => {
         await screen.findByRole('heading', { level: 1, name: solution.title }),
       ).toBeInTheDocument()
       expect(screen.getByText(solution.description)).toBeInTheDocument()
-      ;['需求', '意图', '方案', '验收'].forEach((section) =>
+      ;['困境', '原因', '处方', '反馈'].forEach((section) =>
         expect(screen.getByRole('heading', { level: 2, name: section })).toBeInTheDocument(),
       )
       splitContent(solution.content).criteria.forEach((standard) =>

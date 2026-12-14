@@ -1,4 +1,4 @@
-// 方案详情：标题、一句话描述与 markdown 正文；正文固定需求、意图、方案、验收四段。
+// 方案详情：标题、一句话描述与 markdown 正文；正文固定困境、原因、处方、反馈四段。
 // 只读——认领与验收判定在 Studio 做，这里不摆表单。
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -31,7 +31,7 @@ export default function SolutionDetail() {
       </div>
       {criteria.length > 0 && (
         <section className="liteSection">
-          <h2 className="liteSectionHead">验收</h2>
+          <h2 className="liteSectionHead">反馈</h2>
           <ul className="liteStandards">
             {criteria.map((standard) => (
               <li key={standard}>{standard}</li>

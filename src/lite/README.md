@@ -2,9 +2,9 @@
 
 量潮咨询的 **lite Web 端**：只读的方案文档站。首页是方案目录，方案走 `/solutions/<name>`，一页读完一篇文档。
 
-- **这里**：方案清单 + 方案文档（正文四段渲染，验收标准列成清单）
+- **这里**：方案清单 + 方案文档（正文困境、原因、处方、反馈四段渲染，反馈段验收标准列成清单）
 - **不做**：认领、本企业接入填报、验收判定——那些在 Studio 里做；Lite 没有表单，也没有登录
-- **正本**：方案契约住 qtcloud-consult 数据面（`GET /solutions` 裸数组），四字段形状见 `quanttide-tech-toolkit` 的 `ConsultSolution`
+- **正本**：方案契约住 qtcloud-consult 数据面（`GET /solutions` 裸数组），模型与验收标准提取见 `quanttide-consult` 的 `Solution` / `criteriaOf`
 
 ## 开发
 
