@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- 标准库 `quanttide-consult-toolkit` Go 包从 `v0.1.0-rc.1` 升到正式版 `v0.1.1`；身份库 `quanttide-auth-toolkit` Go 包从 `v0.1.0-alpha.2` 升到正式版 `v0.1.0`
+
 ## [0.5.0-alpha.1] - 2026-12-14
 
 ### 新增
