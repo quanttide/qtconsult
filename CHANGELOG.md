@@ -3,6 +3,7 @@
 
 ### 新增
 
+- Studio 重写为简化版 Engagement 工作台：首页按阶段分组，详情页只保留阶段推进、步骤勾选、交付物挂载、验收与实施反馈五件事，带阶段硬门槛与必填校验；数据暂用内存样例，去掉登录、认领、咨询团队与独立反馈页
 - 新增 `scripts/migrate_solutions.py` 与 `tests/test_migrate_solutions.py`：把旧 provider `/solutions` 的方案迁到 qtcloud-consult 数据面——从端点或本地导出目录读取（跳过 `claims/`），逐条 `POST` 新数据面由服务端发 UUID，落 `legacy_name → id` 映射文件并回读逐字段对账；支持 `--dry-run` 与幂等重跑，冲突在写入前中止。
 
 ### 变更
