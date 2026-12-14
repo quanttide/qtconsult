@@ -2,23 +2,6 @@
 
 ## [0.5.0-alpha.1] - 2026-12-14
 
-### Added
-- 新增 Studio 方案管理功能，并锁定 Engagement 方案版本
-- 新增认领入口，接入 `POST /claims` 接口；当 `created=false` 时明确提示未覆盖
-- 新增实施反馈能力：支持提交反馈表单（含方案下拉、必填校验，提交后刷新列表），支持通过咨询端三个端点入库与查看反馈，同时提供 Studio 页面及测试
-- 新增咨询团队只读视图（workspaces → projects），支持空状态提示和错误重试
-
-### Changed
-- 将 Studio 重写为简化版 Engagement 工作台
-- Lite、Site、Studio 的方案读取统一切换到 qtcloud-consult 数据面
-- 四端改用 quanttide-tech-toolkit 的 ConsultSolution，不再各自保存契约定义
-- 更新 Studio 文档，并重写五个 CHANGELOG 的 0.x 条目使其与实际改动对应
-
-### Fixed
-- 配置校验现在同时要求提供 provider 与数据面地址
-
-## [Unreleased]
-
 ### 新增
 
 - Engagement 工作台：首页按阶段分组，详情页保留阶段推进、步骤勾选、交付物挂载、验收与实施反馈，带阶段硬门槛与推进说明必填
