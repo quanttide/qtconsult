@@ -42,7 +42,7 @@ qtconsult solution delete ai-coding
 
 删除只动契约对象，认领与实施反馈是独立记录，不随之删。样例方案（代码包 `fixtures/` 里的）删掉后冷启动会被种子补回，正式删除要同步重打代码包——与改名同一规矩。
 
-基址：`QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`（与 API 参考的基址一致）；身份云基址默认取它的源拼 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖——本地起栈时两个都要指到本地端口。失败先看回显的状态码：401 是凭据问题，404 是 `name`、基址或网关路由不对（线上 DELETE 路由还没配，见 [部署](./deployment.md) 的待补）。
+基址：`QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`（与 API 参考的基址一致）；身份云基址默认取它的源拼 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖——本地起栈时两个都要指到本地端口。失败先看回显的状态码：401 是凭据问题，404 是 `name` 或基址不对。
 
 方案没有删除与改名的接口：删方案、改 `name` 要直传 OSS 删或搬对象并重打代码包，见 [Provider](./provider.md) 的部署节。
 

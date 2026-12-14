@@ -7,7 +7,7 @@
 #   3. 真 token 认领      → 201，owner 是身份云给的 sub、三个产品原样落库
 #   4. 同方案再认领一次   → 200 created=false（幂等），产品组合不被覆盖
 #   5. GET /claims        → 含该方案
-#   6. GET /claims/all    → 无令牌 401、有令牌 200（管理面）
+#   6. GET /claims/all    → 404（管理面已随 v0.3.1 下线）
 #   7. 无凭据判定         → 401；未认领方案判定 → 404
 #   8. 判定落库           → marks 里有该条，by 是身份云显示名
 set -euo pipefail
@@ -69,10 +69,8 @@ fi
 expect_status 200 "GET /claims 取自己的名单" "$PROV/claims" -H "Authorization: Bearer $TOKEN"
 expect_body "$SLUG" "名单里含刚认领的方案"
 
-expect_status 401 "管理面无令牌被拒" "$PROV/claims/all"
-expect_status 200 "管理面有令牌可取全量" "$PROV/claims/all" \
-  -H "Authorization: Bearer $E2E_API_TOKEN"
-expect_body "$SLUG" "台账里含该方案"
+# 管理面（/claims/all、/admin/…）已随 v0.3.1 删除：判定归认领人，不再有第二个入口
+expect_status 404 "管理面台账已下线" "$PROV/claims/all"
 
 expect_status 401 "无凭据判定被拒" -X PUT "$PROV/claims/$SLUG/acceptance" \
   -H 'Content-Type: application/json' -d "{\"criterion\":\"$CRITERION\",\"passed\":true}"

@@ -21,8 +21,9 @@ SCENARIOS=(
   "01-register.sh|注册与身份自证|无"
   "02-solutions.sh|方案契约（匿名可读、结构完整）|无"
   "03-claim.sh|认领：401/假 token/201/幂等/名单/管理面鉴权|01,02"
-  "04-review.sh|复核改判留痕，重启后仍在|01,03"
-  "05-lite-click.sh|浏览器里认领与未登录入口|01,02"
+  "04-review.sh|认领人改判留痕、管理面已下线、重启后仍在|01,03"
+  "05-lite-render.sh|浏览器里渲染方案站：目录行/四段详情/验收清单/不摆表单|02"
+  "06-solution-write.sh|方案契约写与删：401/写入/name 校验/删除/重复删/样例无恙|01"
 )
 
 KEEP=false
@@ -83,7 +84,7 @@ gateway_start; echo "  网关     :$E2E_GW_PORT（/qtcloud-auth → 身份云）
 provider_start; echo "  provider :$E2E_PROV_PORT（上游 = 网关）"
 
 # lite 只在浏览器场景里构建与起站，省一次 npm build
-if wanted "05-lite-click.sh"; then
+if wanted "05-lite-render.sh"; then
   echo "  构建 lite…"; lite_build
 fi
 

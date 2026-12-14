@@ -15,27 +15,27 @@ struct Cli {
 #[derive(Parser)]
 enum Commands {
     Requirement {
-        #[arg(short)]
+        #[arg(short, long)]
         input: PathBuf,
-        #[arg(short)]
+        #[arg(short, long)]
         output: PathBuf,
     },
     Research {
-        #[arg(short)]
+        #[arg(short, long)]
         input: PathBuf,
-        #[arg(short)]
+        #[arg(short, long)]
         output: PathBuf,
     },
     Decision {
-        #[arg(short)]
+        #[arg(short, long)]
         input: PathBuf,
-        #[arg(short)]
+        #[arg(short, long)]
         output: PathBuf,
     },
     Execution {
-        #[arg(short)]
+        #[arg(short, long)]
         input: PathBuf,
-        #[arg(short)]
+        #[arg(short, long)]
         output: PathBuf,
     },
     /// 方案契约维护：对接 provider 的 /solutions 接口

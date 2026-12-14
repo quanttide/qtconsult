@@ -9,7 +9,6 @@
 #
 # 环境变量（编排脚本会导出，单跑某场景时也可自己给）：
 #   E2E_WORK         工作目录（产物、日志、token、store 都在这里）
-#   E2E_API_TOKEN    provider 写令牌（管理面接口用），默认 dev-token
 #   E2E_AUTH_PORT    身份云端口，默认 18290
 #   E2E_GW_PORT      本地网关端口，默认 18280
 #   E2E_PROV_PORT    provider 端口，默认 18281
@@ -20,13 +19,12 @@ TESTS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QTCONSULT_ROOT="$(cd "$TESTS_ROOT/.." && pwd)"
 
 : "${E2E_WORK:?E2E_WORK 未设置——请通过 tests/run-e2e.sh 运行，或自行导出工作目录}"
-: "${E2E_API_TOKEN:=dev-token}"
 : "${E2E_AUTH_PORT:=18290}"
 : "${E2E_GW_PORT:=18280}"
 : "${E2E_PROV_PORT:=18281}"
 : "${E2E_LITE_PORT:=18296}"
 
-export E2E_WORK TESTS_ROOT QTCONSULT_ROOT E2E_API_TOKEN
+export E2E_WORK TESTS_ROOT QTCONSULT_ROOT
 export E2E_AUTH_PORT E2E_GW_PORT E2E_PROV_PORT E2E_LITE_PORT
 
 mkdir -p "$E2E_WORK/pids" "$E2E_WORK/logs" "$E2E_WORK/bin"
@@ -132,7 +130,6 @@ provider_start() {
   mkdir -p "$E2E_WORK/store"
   QTCONSULT_ADDR="127.0.0.1:$E2E_PROV_PORT" \
   QTCONSULT_API_BASE_URL="http://127.0.0.1:$E2E_GW_PORT" \
-  QTCONSULT_API_TOKEN="$E2E_API_TOKEN" \
   QTCONSULT_STORAGE=local \
   QTCONSULT_DATA_DIR="$E2E_WORK/store" \
   QTCONSULT_FIXTURES_DIR="$QTCONSULT_ROOT/assets/fixtures" \
@@ -172,8 +169,7 @@ lite_build() {
     (cd "$lite" && npm ci > "$E2E_WORK/logs/npm-ci.log" 2>&1)
   fi
   (cd "$lite" && \
-    VITE_QTCONSULT_API_BASE_URL="http://127.0.0.1:$E2E_PROV_PORT" \
-    VITE_QTCLOUD_AUTH_BASE_URL="http://127.0.0.1:$E2E_GW_PORT/qtcloud-auth" \
+    QTCONSULT_API_BASE_URL="http://127.0.0.1:$E2E_PROV_PORT" \
     npm run build > "$E2E_WORK/logs/lite-build.log" 2>&1)
 }
 

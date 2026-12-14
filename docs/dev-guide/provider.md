@@ -123,18 +123,20 @@ resource "alicloud_oss_bucket" "archive" {
 | 请求路径 | 方法 | 后端路径 |
 |----------|------|----------|
 | `/qtconsult/healthz` | GET | `/healthz` |
+| `/qtconsult/version` | GET | `/version` |
 | `/qtconsult/solutions` | GET | `/solutions` |
 | `/qtconsult/solutions/{slug}` | GET | `/solutions/{slug}` |
 | `/qtconsult/solutions/{slug}` | PUT | `/solutions/{slug}` |
+| `/qtconsult/solutions/{slug}` | DELETE | `/solutions/{slug}` |
 | `/qtconsult/claims` | GET | `/claims` |
 | `/qtconsult/claims` | POST | `/claims` |
 | `/qtconsult/claims/{solution}/acceptance` | PUT | `/claims/{solution}/acceptance` |
 
-`/claims/all`（管理员台账）与 `/admin/claims/{owner}/{solution}/acceptance`（管理员复核）已随 v0.3.1 删除：判定归认领人，不再有第二个判定入口，也没有共享写令牌。这两支网关路由待清理（删除时若报 `DependencyViolationApi`，先在控制台解绑）。
+`/claims/all`（管理员台账）与 `/admin/claims/{owner}/{solution}/acceptance`（管理员复核）已随 v0.3.1 删除：判定归认领人，不再有第二个判定入口，也没有共享写令牌；网关侧的对应路由也已清掉。
 
 要点：
 
-- `Authorization` 头不会自动透传。需要 `RequestParameters`（`Location=HEAD`）、`ServiceParameters`（`Location=HEAD`）与 `ServiceParametersMap`（`RequestParameterName` → `ServiceParameterName`）三件一起给；缺 `ServiceParametersMap` 会报 `Parameters must be fully mapped`。已给 claims 四支配置，认领与验收入口依赖它。
+- `Authorization` 头的透传由 `RequestMode` 决定：`PASSTHROUGH` 全量透传（claims GET 即此）；`MAPPING` 只转发显式映射的参数，要 `RequestParameters`（`Location=HEAD`）、`ServiceParameters`（`Location=HEAD`）与 `ServiceParametersMap`（`RequestParameterName` → `ServiceParameterName`）三件一起给，缺 map 会报 `Parameters must be fully mapped`。坑：`qtconsult-solution-put` 建成了 `MAPPING` 却没配映射，`Authorization` 被剥掉，带真 token 的写入也一律 401——2026-12-14 改 `PASSTHROUGH` 修好。新建写路由要么 `PASSTHROUGH`，要么三件配齐。
 - 参数是 JSON 数组串，不是 `{"RequestParameter": [...]}` 包裹体（后者只在 `DescribeApi` 响应里出现）。
 - 改配置后必须 `DeployApi`（`StageName=RELEASE`），否则线上 404。
 - 网关对浏览器预检返回 `Access-Control-Allow-Origin: *`，跨域不需要额外配置。

@@ -18,15 +18,14 @@ qtconsult 的看板数据面：工作区 / 项目 / 任务卡三层的读写，G
 | GET | `/solutions` | 方案契约列表（标题 / 描述 / markdown 正文） | 否 |
 | GET | `/solutions/{name}` | 单个方案契约 | 否 |
 | PUT | `/solutions/{name}` | 写入方案契约（整体覆盖） | 是 |
+| DELETE | `/solutions/{name}` | 删除方案契约（只删契约对象） | 是 |
 | GET | `/claims` | 当前登录人认领的方案（含验收判定） | 身份云 |
-| GET | `/claims/all` | 全部认领（管理面，Studio 台账） | 是 |
 | POST | `/claims` | 认领一个方案，带本企业接入的三个产品（幂等） | 身份云 |
 | PUT | `/claims/{solution}/acceptance` | 给一条验收标准落结论（谁、什么时候由服务端盖章） | 身份云 |
-| PUT | `/admin/claims/{owner}/{solution}/acceptance` | 顾问复核改判，判定追加留痕 | 是 |
 
 方案契约住在 `<prefix>/solution/<name>.json`：正文固定需求、意图、方案、验收四段，验收标准写成任务列表条目（`- [ ] 原文`）。改正文 = 传 OSS 或 `PUT /solutions/{name}`，Lite 不发版。判定是追加式的——`marks` 记当前结论，`history` 留每次判定的原文，「谁在什么时候判的」改判也不冲掉。
 
-认领接口的凭据不是写令牌，而是身份云的 Bearer：provider 拿它回查 `qtcloud-auth/userinfo`，认领人与判定人由服务端回填，客户端不传用户 id。认领记录落在 `<prefix>/claims/<owner>/<solution>.json`，同一人同一方案只留一条——重复认领返回既有记录，产品组合不被后来的请求覆盖。
+认领接口的凭据不是写令牌，而是身份云的 Bearer：provider 拿它回查 `qtcloud-auth/userinfo`，认领人与判定人由服务端回填，客户端不传用户 id。认领记录落在 `<prefix>/solution/claims/<owner>/<solution>.json`，同一人同一方案只留一条——重复认领返回既有记录，产品组合不被后来的请求覆盖。
 
 卡片是扁平任务模型：阶段用 `type` 区分（`clarify` / `research` / `decide` / `execute`），各阶段业务字段不同，未识别的字段原样保留，读写往返不丢。错误响应统一 `{"error":{"code","message"}}`。
 

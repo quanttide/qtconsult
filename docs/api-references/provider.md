@@ -104,7 +104,7 @@ curl -X DELETE https://api.quanttide.com/qtconsult/solutions/ai-coding \
 
 成功返回 `{"deleted": "ai-coding"}`（200）。未知 `name` 返回 404 `not_found`，没带或已失效的 token 返回 401。只删契约对象——认领与实施反馈是独立记录，不随之删。
 
-样例方案（代码包 `fixtures/` 里的）删掉后，provider 下次冷启动会按样例补回：正式删除要同步重打代码包。线上网关的 DELETE 路由尚未配置（见仓内 `docs/dev-guide/deployment.md` 的待补），补上之前线上返回 404。
+样例方案（代码包 `fixtures/` 里的）删掉后，provider 下次冷启动会按样例补回：正式删除要同步重打代码包。
 
 ## 认领与判定
 
