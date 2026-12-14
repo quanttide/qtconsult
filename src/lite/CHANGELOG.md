@@ -10,6 +10,7 @@
 
 ### 变更
 
+- UI 参考 lite.class 统一顶部与底部：顶栏 appBar（居中标题、详情返回、右侧登录/头像），底栏 tabBar（白底、蓝色激活态），卡片与登录样式对齐
 - 顶部改为居中标题「量潮咨询」；删掉首页「解决方案」大标题与说明文字、「我的」页标题与说明
 - 修复本地 dev 数据面与身份云基址未注入：`injectEnv` 改为 dev 与 build 都生效（原先只在 build 生效，dev 退回 `localhost:8080` 报 NetworkError）
 - 按 qtcloud-consult-lite 改底部双导航与卡片：**方案**公开看卡片清单与详情，**我的**登录后看账号；重新接入 `quanttide-auth` / `react-quanttide-auth` 0.1.1，构建注入 `QTCONSULT_AUTH_BASE_URL`

@@ -1,193 +1,236 @@
-/* 量潮咨询 Lite —— 只读方案文档：目录一页、方案一页。
-   排版按中文长文调：正文 16px / 行高 1.95 / 行宽约 34 字；节标题降级成小号字距标签，
-   让「困境 / 原因 / 处方 / 反馈」退到结构层，不跟正文抢注意力。 */
+:root {
+  --ink: #1f2328;
+  --ink-soft: #59636e;
+  --line: #d8dee4;
+  --bg: #f6f8fa;
+  --card: #fff;
+  --accent: #0969da;
+  --green: #1a7f37;
+  --red: #cf222e;
+  --amber: #9a6700;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
 
 .liteApp {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 1.25rem;
+  max-width: 760px;
   min-height: 100vh;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
 
-/* ---------- 顶栏与底部双导航 ---------- */
+/* ---------- 顶部导航（参考 lite.class.quanttide.com） ---------- */
 
-.topBar {
+.appBar {
   position: sticky;
   top: 0;
   z-index: 10;
-  height: 48px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  justify-content: center;
-  background: #ededed;
-  border-bottom: 1px solid #dcdcdc;
+  min-height: 44px;
+  padding: 0 0.4rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
 }
 
-.topBarTitle {
-  font-size: 17px;
+.appBarTitle {
+  margin: 0;
+  text-align: center;
+  font-size: 1.02rem;
   font-weight: 600;
+}
+
+.appBarSlot {
+  width: 44px;
+  display: block;
+}
+
+.appBarBack {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--ink);
+  cursor: pointer;
+}
+
+.appBarMe {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.appBarLoginText {
+  color: var(--accent);
+  font-size: 0.92rem;
+}
+
+.appBarAvatar {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
 }
 
 .liteMain {
   flex: 1;
-  padding: 1rem 0 6rem;
+  padding: 0.9rem 1.1rem 5rem;
 }
 
+/* ---------- 底部导航 ---------- */
+
 .tabBar {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: sticky;
   bottom: 0;
   z-index: 10;
   display: flex;
-  background: #f7f7f7;
-  border-top: 1px solid #e5e5e5;
+  background: var(--card);
+  border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.tab {
+.tabItem {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 56px;
-  color: #7a7f87;
-  font-size: 12px;
+  gap: 2px;
+  padding: 0.35rem 0 0.4rem;
+  color: var(--ink-soft);
   text-decoration: none;
 }
 
-.tab svg {
+.tabItem.active {
+  color: var(--accent);
+}
+
+.tabIcon {
+  display: inline-flex;
+}
+
+.tabIcon svg {
   width: 24px;
   height: 24px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.tabActive {
-  color: #07c160;
+.tabLabel {
+  font-size: 0.72rem;
 }
 
-/* ---------- 目录卡片 ---------- */
+/* ---------- 方案卡片 ---------- */
 
-.liteHero {
-  font-size: 26px;
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.liteNote {
-  margin-top: 0.8rem;
-  color: var(--ink-soft);
-  font-size: 14.5px;
-  line-height: 1.85;
+.courseSection {
+  padding-top: 0;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-  margin-top: 0;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 0.9rem;
 }
 
-.card {
-  background: var(--card);
+.learnCard {
+  display: block;
+  padding: 1.1rem 1.2rem;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.cardButton {
-  width: 100%;
-  padding: 18px;
-  border: none;
-  background: transparent;
+  border-radius: 12px;
+  background: var(--card);
   color: inherit;
-  font: inherit;
-  text-align: left;
   text-decoration: none;
+}
+
+.courseTop {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
 }
 
-.cardTitle {
-  font-size: 17px;
-  font-weight: 800;
-  color: #10356b;
+.courseTop h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
 }
 
-.description {
-  font-size: 14px;
-  line-height: 1.7;
+.summary {
+  margin: 0.4rem 0 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
   color: var(--ink-soft);
 }
 
-.cardMore {
-  font-size: 13px;
-  color: #07c160;
+.courseHomeLink {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 0.88rem;
 }
 
 /* ---------- 方案文档 ---------- */
 
-.liteBack {
-  display: inline-block;
-  margin-bottom: 1.2rem;
-  color: #07c160;
-  font-size: 15px;
-  text-decoration: none;
-}
-
 .liteDoc {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
 }
 
 .liteDocTitle {
-  font-size: 28px;
-  line-height: 1.32;
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.35;
   font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .liteDocLead {
-  margin-top: 0.7rem;
+  margin: 0.6rem 0 0;
   color: var(--ink-soft);
-  font-size: 15.5px;
-  line-height: 1.8;
+  font-size: 0.96rem;
+  line-height: 1.65;
 }
 
-/* ---------- markdown 正文 ---------- */
-
 .markdown {
-  margin-top: 2.2rem;
-  font-size: 16px;
-  line-height: 1.95;
+  margin-top: 1.4rem;
+  font-size: 0.98rem;
+  line-height: 1.75;
 }
 
 .markdown > * + * {
-  margin-top: 1rem;
+  margin-top: 0.8rem;
 }
 
 .markdown h1,
 .markdown h2,
 .markdown h3 {
-  /* 节标题：与正文同号加粗 + 上方细线分段——靠结构断句，不靠字号拉开 */
-  margin: 2.2rem 0 0.7rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-  font-size: 16.5px;
+  margin: 1.6rem 0 0;
+  padding-top: 0;
+  border-top: none;
+  font-size: 1.1rem;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ink);
@@ -195,8 +238,6 @@
 
 .markdown > h2:first-child {
   margin-top: 0;
-  padding-top: 0;
-  border-top: none;
 }
 
 .markdown p {
@@ -206,17 +247,11 @@
 .markdown ol,
 .markdown ul {
   margin: 0.7rem 0 0;
-  padding-left: 1.5em;
+  padding-left: 1.4rem;
 }
 
 .markdown li {
-  margin-top: 0.55rem;
-  padding-left: 0.15em;
-}
-
-.markdown li::marker {
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
+  margin: 0.3rem 0;
 }
 
 .markdown strong {
@@ -231,29 +266,34 @@
 .markdown code {
   font-family: var(--mono);
   font-size: 0.9em;
-  background: #eef1f6;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  padding: 0.12em 0.36em;
+  padding: 0.05rem 0.35rem;
 }
 
 .markdown blockquote {
   margin: 1rem 0 0;
   padding-left: 1rem;
-  border-left: 2px solid var(--line);
+  border-left: 3px solid var(--line);
   color: var(--ink-soft);
 }
 
 .markdown table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 0.94rem;
 }
 
 .markdown th,
 .markdown td {
-  border-bottom: 1px solid var(--line);
-  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.6rem;
   text-align: left;
+}
+
+.markdown th {
+  background: var(--bg);
 }
 
 /* ---------- 反馈 ---------- */
@@ -262,95 +302,90 @@
   margin-top: 0;
 }
 
-/* 与正文里的节标题同一套：同号加粗 + 上方细线 */
 .liteSectionHead {
-  margin: 2.2rem 0 0.7rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-  font-size: 16.5px;
+  margin: 1.6rem 0 0;
+  font-size: 1.1rem;
   font-weight: 600;
-  letter-spacing: 0;
   color: var(--ink);
 }
 
 .liteStandards {
   list-style: none;
-  margin: 1rem 0 0;
+  margin: 0.8rem 0 0;
   padding: 0;
   display: grid;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
 .liteStandards li {
   position: relative;
-  padding-left: 1.6rem;
-  font-size: 15.5px;
-  line-height: 1.85;
+  padding-left: 1.5rem;
+  font-size: 0.96rem;
+  line-height: 1.7;
 }
 
-/* 方框只表示「这是一条可核对的条目」，不做勾选交互 */
 .liteStandards li::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0.62em;
+  top: 0.55em;
   width: 0.68em;
   height: 0.68em;
-  border: 1.5px solid var(--ink-faint);
+  border: 1.5px solid var(--ink-soft);
   border-radius: 3px;
 }
 
 /* ---------- 我的：登录表单与账号卡 ---------- */
 
 .loginGate {
-  max-width: 420px;
-  margin-top: 0;
-  padding: 24px;
+  padding: 1.2rem;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--card);
 }
 
 .loginGate h2 {
-  font-size: 18px;
-  font-weight: 600;
+  margin: 0;
+  font-size: 1.1rem;
 }
 
 .loginHint {
   color: var(--ink-soft);
-  margin-top: 0.4rem;
-  font-size: 14px;
+  margin: 0.6rem 0 0;
+  font-size: 0.94rem;
 }
 
 .loginForm {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 0.8rem;
+  margin-top: 1rem;
 }
 
 .loginForm label {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  color: #333;
+  gap: 0.35rem;
+  font-size: 0.94rem;
+  color: var(--ink);
 }
 
 .loginForm input {
-  padding: 10px 12px;
-  border: 1px solid #d6d6d6;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  font-size: 16px;
+  background: var(--bg);
+  font: inherit;
+  color: inherit;
 }
 
 .loginForm button {
-  padding: 10px 16px;
+  padding: 0.7rem;
   border: none;
   border-radius: 8px;
-  background: #07c160;
+  background: var(--accent);
   color: #fff;
-  font-size: 16px;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -360,34 +395,32 @@
 }
 
 .loginError {
-  color: #b3261e;
+  color: var(--red);
   margin: 0;
+  font-size: 0.88rem;
 }
 
 .accountCard {
   display: flex;
   align-items: center;
-  gap: 14px;
-  max-width: 420px;
-  margin-top: 0;
-  padding: 18px;
+  gap: 0.9rem;
+  padding: 1.2rem;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--card);
 }
 
 .accountAvatar {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: #07c160;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 1.5rem;
 }
 
 .accountMeta {
@@ -395,70 +428,55 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.2rem;
 }
 
 .accountName {
-  font-size: 16px;
+  font-size: 1.1rem;
   color: var(--ink);
 }
 
 .accountSub {
-  font-size: 13px;
-  color: var(--ink-faint);
+  font-size: 0.86rem;
+  color: var(--ink-soft);
 }
 
 .accountLogout {
-  border: 1px solid #d6d6d6;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
-  padding: 8px 14px;
-  color: var(--ink);
+  background: var(--card);
+  padding: 0.45rem 0.8rem;
+  color: var(--red);
+  font: inherit;
   cursor: pointer;
 }
 
 /* ---------- 状态 ---------- */
 
 .liteMuted {
-  color: var(--ink-faint);
-  font-size: 14px;
-  line-height: 1.85;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.7;
 }
 
 .liteNotFound {
-  padding: 4rem 0;
+  padding: 3rem 0;
   text-align: center;
 }
 
 .liteNotFound h2 {
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--ink-soft);
 }
 
 .liteNotFound button {
-  margin-top: 1.1rem;
+  margin-top: 1rem;
   border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--card);
   color: var(--accent);
-  border-radius: 8px;
-  padding: 7px 16px;
-  font-size: 14px;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
   cursor: pointer;
-}
-
-@media (max-width: 520px) {
-  .liteMain {
-    padding-top: 2rem;
-  }
-
-  .liteHero,
-  .liteDocTitle {
-    font-size: 23px;
-  }
-
-  .markdown {
-    font-size: 15.5px;
-    line-height: 1.9;
-  }
 }

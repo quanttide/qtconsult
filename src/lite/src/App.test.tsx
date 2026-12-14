@@ -113,8 +113,7 @@ describe('解决方案 lite', () => {
     stubApi()
     renderAt('/')
 
-    expect(screen.getByRole('banner')).toHaveTextContent('量潮咨询')
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '量潮咨询' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /AI 办公平台选择/ })).toHaveAttribute(
       'href',
       '/solutions/vibe-working',
@@ -147,9 +146,10 @@ describe('解决方案 lite', () => {
     renderAt('/solutions/ai-coding')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'AI 编程' })).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    const detail = await screen.findByRole('article')
+    expect(within(detail).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(detail).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(detail).queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   describe.each(SOLUTIONS.map((s) => [s.name, s] as const))('%s', (_name, solution) => {
@@ -177,18 +177,19 @@ describe('底部导航与我的', () => {
     renderAt('/')
 
     await screen.findByRole('link', { name: /AI 办公平台选择/ })
-    const nav = screen.getByRole('navigation', { name: '底部导航' })
+    const nav = screen.getByRole('navigation', { name: '主导航' })
     expect(within(nav).getByRole('link', { name: '方案' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: '我的' })).toHaveAttribute('href', '/mine')
     expect(screen.queryByLabelText('用户名')).not.toBeInTheDocument()
   })
 
-  it('详情页导航仍停在「方案」', async () => {
+  it('详情页底部导航隐藏，顶部给返回按钮', async () => {
     stubApi()
     renderAt('/solutions/ai-coding')
 
     await screen.findByRole('heading', { level: 1, name: 'AI 编程' })
-    expect(screen.getByRole('link', { name: '方案' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('navigation', { name: '主导航' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '返回' })).toBeInTheDocument()
   })
 
   it('未登录进「我的」只给登录表单，不拉清单', () => {

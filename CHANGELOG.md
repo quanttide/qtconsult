@@ -11,6 +11,7 @@
 
 ### 变更
 
+- **Lite 统一手机版顶栏与底栏**：参考 lite.class.quanttide.com，顶栏 appBar 居中标题 + 详情返回 + 右侧登录/头像，底栏白底蓝激活；卡片与登录样式对齐
 - **Lite 顶部改居中标题「量潮咨询」**：删掉方案页大标题与说明文字、「我的」页标题与说明
 - **Lite 修复本地 dev 基址注入**：`vite.config.ts` 的 `injectEnv` 去掉 `apply: 'build'`，本地 dev 也注入数据面与身份云基址
 - **Lite 改底部双导航与卡片**：按 qtcloud-consult-lite 的结构，方案页公开看卡片清单与详情，「我的」页才走身份云登录；重新接入 `quanttide-auth` / `react-quanttide-auth` 0.1.1，部署注入 `QTCONSULT_AUTH_BASE_URL`

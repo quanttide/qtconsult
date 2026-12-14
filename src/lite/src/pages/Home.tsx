@@ -5,20 +5,23 @@ export default function Home() {
   const { solutions } = useSolutions()
 
   return (
-    <section className="liteList">
+    <section className="courseSection">
       <div className="grid">
         {solutions.map((solution) => (
-          <article key={solution.id} className="card">
-            <Link
-              to={`/solutions/${solution.name}`}
-              className="cardButton"
-              aria-label={`查看 ${solution.title}`}
-            >
-              <span className="cardTitle">{solution.title}</span>
-              <span className="description">{solution.description}</span>
-              <span className="cardMore">查看详情 ›</span>
-            </Link>
-          </article>
+          <Link
+            key={solution.id}
+            to={`/solutions/${solution.name}`}
+            className="learnCard"
+            aria-label={`查看 ${solution.title}`}
+          >
+            <div className="courseTop">
+              <h3>{solution.title}</h3>
+            </div>
+            <p className="summary">{solution.description}</p>
+            <span className="courseHomeLink" aria-hidden="true">
+              方案详情 ›
+            </span>
+          </Link>
         ))}
       </div>
     </section>

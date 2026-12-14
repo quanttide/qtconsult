@@ -2,7 +2,7 @@
 // 只读——认领与验收判定在 Studio 做，这里不摆表单。
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { useSolutions } from '../components/solutionsContext'
 import { splitContent } from '../services/solutions'
 
@@ -21,9 +21,6 @@ export default function SolutionDetail() {
 
   return (
     <article className="liteDoc">
-      <Link to="/" className="liteBack">
-        ‹ 返回
-      </Link>
       <h1 className="liteDocTitle">{solution.title}</h1>
       <p className="liteDocLead">{solution.description}</p>
       <div className="markdown">
