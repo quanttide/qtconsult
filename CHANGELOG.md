@@ -1,6 +1,10 @@
 # Changelog
 ## [Unreleased]
 
+### 新增
+
+- 新增 `scripts/migrate_solutions.py` 与 `tests/test_migrate_solutions.py`：把旧 provider `/solutions` 的方案迁到 qtcloud-consult 数据面——从端点或本地导出目录读取（跳过 `claims/`），逐条 `POST` 新数据面由服务端发 UUID，落 `legacy_name → id` 映射文件并回读逐字段对账；支持 `--dry-run` 与幂等重跑，冲突在写入前中止。
+
 ### 变更
 
 - **`qtconsult solution` 改走 qtcloud-consult 数据面并接入标准库**：显式依赖 `quanttide-consult` 与 `qtcloud-consult` 的库（`HttpSolutionRepository`），删本地 HTTP 实现与错误类型；补 lib target（`qtconsult`），命令树移到 `src/lib.rs`；`solution` 补齐 `create`、`update` 文件入参从 `-f` 改为位置参数（破坏性变更），配置改为 `--provider` / `--auth` 与 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`（默认指向 qtcloud-consult 数据面与身份云），凭据仍走 `QTCONSULT_TOKEN` 或 `QTCONSULT_USERNAME`/`QTCONSULT_PASSWORD`；四个转换命令不变
