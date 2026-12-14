@@ -1,6 +1,6 @@
 # 开发指南
 
-`qtconsult` 是量潮咨询的命令行工具。输入是 Markdown 记录，输出是结构化 JSON；转换由 LLM 完成，提示词与写盘逻辑都在 `src/main.rs`。
+`qtconsult` 是量潮咨询的命令行工具。四阶段转换的输入是 Markdown 记录、输出是结构化 JSON，由 LLM 完成；另有 `solution` 子命令对接 provider 维护方案契约。提示词、HTTP 与写盘逻辑都在 `src/main.rs`。
 
 命令怎么用、四个命令各管什么，见 [README](../../README.md)。当前实现状态、待办与目标数据结构见 [路线图](../../ROADMAP.md)。
 
@@ -8,8 +8,8 @@
 
 ```text
 src/cli/
-├── src/main.rs     全部实现：clap 定义四个子命令 + run_llm（DeepSeek）+ md_to_file（读 Markdown、写目标文件）
-├── Cargo.toml      依赖 clap 与 quanttide-agent（LLM 客户端）
+├── src/main.rs     全部实现：clap 定义四阶段转换与 solution 维护子命令 + run_llm（DeepSeek）+ md_to_file（读 Markdown、写目标文件）+ provider HTTP（ureq：/solutions 读写与口令登录）
+├── Cargo.toml      依赖 clap、quanttide-agent（LLM 客户端）与 ureq（provider HTTP）
 ├── docs/dev-guide/ 本文
 ├── README.md       用法与命令结构
 └── CHANGELOG.md    变更记录

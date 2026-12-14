@@ -1,6 +1,6 @@
 # CLI
 
-CLI 把顾问写的 Markdown 记录转成结构化 JSON，给看板与归档用。四个子命令对应咨询方法论的四阶段作业流，实现在 `src/cli/src/main.rs`，一个文件 91 行。
+CLI 有两组子命令：四阶段转换把顾问写的 Markdown 记录转成结构化 JSON，给看板与归档用；`solution` 对接 provider 的 `/solutions` 接口维护方案契约。都实现在 `src/cli/src/main.rs` 单文件里。
 
 ## 四阶段与命令
 
@@ -20,7 +20,7 @@ CLI 把顾问写的 Markdown 记录转成结构化 JSON，给看板与归档用�
 ## 一次转换怎么走
 
 ```bash
-qtconsult requirement --input <记录.md> --output <requirement.json>
+qtconsult requirement -i <记录.md> -o <requirement.json>
 ```
 
 clap 解析出子命令 → `md_to_file` 读入 Markdown → `run_llm` 以「将以下 Markdown 解析为 JSON `<阶段>` 字段：<字段清单>，只输出结果」调 DeepSeek（`DEEPSEEK_API_KEY` 必需）→ 建父目录、写文件、把内容打到标准输出。
@@ -28,6 +28,20 @@ clap 解析出子命令 → `md_to_file` 读入 Markdown → `run_llm` 以「将
 四个子命令的代码路径完全相同，唯一差别是传给 `run_llm` 的那段字段描述。新增阶段就是加一个枚举分支加一段字段描述，不要在 `md_to_file` 里加分叉。
 
 模型是 `deepseek-v4-flash`，`temperature` 固定 0.1——转换是抽取，不是创作，不需要发散。
+
+## 方案维护怎么走
+
+```bash
+qtconsult solution list                 # GET /solutions，匿名
+qtconsult solution get vibe-coding      # GET /solutions/{name}，匿名
+qtconsult solution put ai-coding --file ai-coding.json
+```
+
+`put` 先换 token 再写：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），再 `PUT /solutions/{name}` 整体覆盖——不合并。字段必填与 `name` 一致性由服务端校验，CLI 只把服务端的 `error.message` 原样转印；读不需要凭据。
+
+基址：`QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`（与 API 参考的基址一致）；身份云基址默认取它的源拼 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖——本地起栈时两个都要指到本地端口。失败先看回显的状态码：401 是凭据问题，404 是 `name` 或基址不对。
+
+方案没有删除与改名的接口：删方案、改 `name` 要直传 OSS 删或搬对象并重打代码包，见 [Provider](./provider.md) 的部署节。
 
 ## 为什么不带状态
 
@@ -51,7 +65,7 @@ README 与 ROADMAP 不是提示词的复述，是验收依据：路线图要求�
 
 Rust，`edition = "2024"`，包名 `qtconsult-cli`，bin 名 `qtconsult`。
 
-依赖只有四项：`clap` 4（derive 特性）、`quanttide-agent`、`serde`、`serde_json`。LLM 客户端走 `quanttide-agent` 这个 crates.io 上的公共 crate，不自己拼 HTTP 请求；本仓用到的是 `llm::LLM`、`llm::CompleteOptions`、`message::Message` 三个类型。
+依赖五项：`clap` 4（derive 特性）、`quanttide-agent`、`serde`、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent` 这个 crates.io 上的公共 crate，不自己拼 HTTP 请求；本仓用到的是 `llm::LLM`、`llm::CompleteOptions`、`message::Message` 三个类型。`solution` 对接 provider 用 `ureq`：provider 没有对应的客户端 crate，而 `ureq` 本来就在 `quanttide-agent` 的依赖树里（`Cargo.lock` 同版本），加成直接依赖不新增编译面，HTTPS 走同一套 rustls。
 
 `Cargo.toml` 写 `quanttide-agent = "0.1.0"`，`Cargo.lock` 实际锁到 0.1.2。要升大版本时改 Cargo.toml 并重跑 `cargo build` 更新 lock，不要手改 lock。
 
@@ -79,7 +93,8 @@ cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alph
 ## 已知边界
 
 - 没有 `workspace` 参数，输出路径全由 `--output` 指定；
-- 没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；
+- 四阶段转换没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；`solution` 的基址派生有单元测试，写入通路靠本地栈手工验（注册 → 口令登录 → PUT → 回读）；
+- `solution` 只有 `list` / `get` / `put`：没有删除与改名（provider 无接口），`put` 整体覆盖不合并；
 - 不认 CUE，只出 JSON——数据侧的 CLI 有 CUE 输出，咨询侧没有对应场景；
 - 顾问侧的批量入口还没有，CLI 目前只能一条一条转。
 
