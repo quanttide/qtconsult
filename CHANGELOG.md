@@ -9,6 +9,7 @@
 
 ### 变更
 
+- **provider 生产收口**：网关补 `/feedbacks`、`/feedbacks/{id}` 三条路由并发布，实现反馈三端点线上可用；函数角色从 `AliyunOSSFullAccess` 收到自定义策略（读桶，只写 `board/`、`solution/claims/`、`feedback/` 前缀），`QTCONSULT_SOLUTIONS_BASE_URL` 显式配置到 qtcloud-consult 数据面
 - **provider 的 `/solutions` 改为兼容壳**：保留旧 name 寻址、四字段与信封响应，内部改用标准库 `quanttide-consult-toolkit` Go 包（0.1.0-rc.1）的 `Resolve` / `Create` / `Update` / `Delete`，经新增的 `internal/solutionrepo` 转给 qtcloud-consult 数据面；写操作把调用方 Bearer 透传给数据面，provider 不再存方案对象、不再持有方案桶写权限（删本地方案存储与种子，新增 `QTCONSULT_SOLUTIONS_BASE_URL`，空则按 `QTCONSULT_API_BASE_URL` 派生）；e2e 栈新增方案数据面（:18282）并从旧 fixtures 播种，全量 48 断言通过
 - **方案消费端切到 qtcloud-consult 数据面**：Lite / Site 改读 `QTCLOUD_CONSULT_PROVIDER_URL` 的裸数组 `GET /solutions`；Studio 拆出 `solutionsUrl` 独立基址（方案走数据面，认领/反馈/看板仍留原 provider）；部署工作流、环境变量与文档同步
 - **`qtconsult` 消费标准库 `serde` 与 `cli` feature（`quanttide-consult` 0.1.0-alpha.2）**：删本地命令树、执行编排、渲染、校验与报文 DTO，`lib.rs` 只留全局参数、凭据与 `solution` 入口；qtcloud-consult 依赖同步到最新提交

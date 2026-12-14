@@ -16,7 +16,7 @@
 - Site（React）：v0.1.3 已上线（consult.quanttide.com），服务页可用
 - Lite（React）：v0.2.1，方案站已改为只读文档站——首页目录 + 方案一篇文档，认领与验收判定移出
 - Studio（Flutter）：v0.4.2，登录后看「我的认领」，只读
-- Provider（Go）：v0.4.0 已上线（FC + API 网关），方案契约、认领台账、身份云鉴权
+- Provider（Go）：v0.5.0-alpha.1 已上线（FC + API 网关），方案契约兼容壳转数据面，认领台账、实施反馈、身份云鉴权
 - Docs（MyST）：v0.1.0-alpha.1 已上线（docs.consult.quanttide.com）
 
 ## 待办
