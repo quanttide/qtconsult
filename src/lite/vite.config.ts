@@ -28,7 +28,6 @@ function requireBaseUrls() {
 function injectEnv() {
   return {
     name: 'inject-env',
-    apply: 'build' as const,
     config() {
       return {
         define: {
