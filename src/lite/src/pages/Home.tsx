@@ -10,16 +10,21 @@ export default function Home() {
       <p className="liteNote">
         量潮咨询在做的方案，一篇文档写清：要解决什么、怎么做、怎么算做完。
       </p>
-      <ul className="liteItems">
+      <div className="grid">
         {solutions.map((solution) => (
-          <li key={solution.name}>
-            <Link to={`/solutions/${solution.name}`} className="liteItemLink">
-              <h2 className="liteItemTitle">{solution.title}</h2>
-              <p className="liteItemDesc">{solution.description}</p>
+          <article key={solution.id} className="card">
+            <Link
+              to={`/solutions/${solution.name}`}
+              className="cardButton"
+              aria-label={`查看 ${solution.title}`}
+            >
+              <span className="cardTitle">{solution.title}</span>
+              <span className="description">{solution.description}</span>
+              <span className="cardMore">查看详情 ›</span>
             </Link>
-          </li>
+          </article>
         ))}
-      </ul>
+      </div>
     </section>
   )
 }

@@ -22,7 +22,7 @@ export default function SolutionDetail() {
   return (
     <article className="liteDoc">
       <Link to="/" className="liteBack">
-        ← 解决方案
+        ‹ 返回
       </Link>
       <h1 className="liteDocTitle">{solution.title}</h1>
       <p className="liteDocLead">{solution.description}</p>

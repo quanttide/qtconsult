@@ -6,7 +6,7 @@
 
 | 入口 | 地址 | 能做什么 |
 |:-----|:-----|:---------|
-| 方案站（Lite） | <https://lite.consult.quanttide.com> | 匿名读全部方案：目录一页，方案一篇文档 |
+| 方案站（Lite） | <https://lite.consult.quanttide.com> | 方案页公开看卡片清单与详情；「我的」登录看账号 |
 | 工作台（Studio） | <https://studio.consult.quanttide.com> | 按阶段看全部 Engagement，点进去推进实施主线 |
 | 官网 | <https://consult.quanttide.com> | 对外介绍：方案清单、做法与验收 |
 

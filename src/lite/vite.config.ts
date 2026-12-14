@@ -1,19 +1,23 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// 打正式包必须有后端基址：线上产物带着 localhost 兜底发出去，页面只会报 Failed to fetch。
+const REQUIRED_ENV = ['QTCLOUD_CONSULT_PROVIDER_URL', 'QTCONSULT_AUTH_BASE_URL'] as const
+
+// 打正式包必须有后端与身份云基址：线上产物带着 localhost 兜底发出去，页面只会报 Failed to fetch。
 // 在构建这一层拦住，而不是等用户在浏览器里发现。
-function requireApiBaseUrl() {
+function requireBaseUrls() {
   return {
-    name: 'require-api-base-url',
+    name: 'require-base-urls',
     apply: 'build' as const,
     configResolved(config: { mode: string }) {
-      const base = process.env.QTCLOUD_CONSULT_PROVIDER_URL
-      if (!base || base.trim() === '') {
-        throw new Error(
-          `缺 QTCLOUD_CONSULT_PROVIDER_URL：正式构建必须给数据面基址（如 https://api.quanttide.com/qtcloud-consult），` +
-            `否则产物会退回 localhost 兜底。当前 mode=${config.mode}`,
-        )
+      for (const key of REQUIRED_ENV) {
+        const value = process.env[key]
+        if (!value || value.trim() === '') {
+          throw new Error(
+            `缺 ${key}：正式构建必须给基址（数据面如 https://api.quanttide.com/qtcloud-consult，` +
+              `身份云如 https://api.quanttide.com/qtcloud-auth）。当前 mode=${config.mode}`,
+          )
+        }
       }
     },
   }
@@ -31,6 +35,9 @@ function injectEnv() {
           'import.meta.env.QTCLOUD_CONSULT_PROVIDER_URL': JSON.stringify(
             process.env.QTCLOUD_CONSULT_PROVIDER_URL ?? '',
           ),
+          'import.meta.env.QTCONSULT_AUTH_BASE_URL': JSON.stringify(
+            process.env.QTCONSULT_AUTH_BASE_URL ?? '',
+          ),
         },
       }
     },
@@ -39,5 +46,5 @@ function injectEnv() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), requireApiBaseUrl(), injectEnv()],
+  plugins: [react(), requireBaseUrls(), injectEnv()],
 })

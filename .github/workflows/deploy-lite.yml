@@ -35,10 +35,11 @@ jobs:
 
       - name: Build
         working-directory: src/lite
-        # 后端基址走网关惯例；仓库变量可覆盖（如临时指向测试环境）。
-        # Lite 只读方案契约，不再接身份云——没有登录，也就没有身份云基址要注入
+        # 后端基址与身份云基址走网关惯例；仓库变量可覆盖（如临时指向测试环境）。
+        # 方案页匿名读清单，「我的」页走身份云登录
         env:
           QTCLOUD_CONSULT_PROVIDER_URL: ${{ vars.QTCLOUD_CONSULT_PROVIDER_URL || 'https://api.quanttide.com/qtcloud-consult' }}
+          QTCONSULT_AUTH_BASE_URL: ${{ vars.QTCONSULT_AUTH_BASE_URL || 'https://api.quanttide.com/qtcloud-auth' }}
         run: npm run build
 
       - name: Setup ossutil

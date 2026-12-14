@@ -1,9 +1,25 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppRoutes } from './App'
-import { SolutionsProvider } from './components/SolutionsProvider'
+
+// 认证状态可变：方案页不碰登录，「我的」页才按登录态切换表单与账号卡
+const auth = {
+  token: null as string | null,
+  info: null as { sub?: string; username?: string; nickname?: string } | null,
+  infoError: null,
+  login: vi.fn(),
+  register: vi.fn(),
+  logout: vi.fn(),
+  reload: vi.fn(),
+}
+
+vi.mock('react-quanttide-auth', () => ({
+  useAuth: () => auth,
+  AuthProvider: ({ children }: { children: React.ReactNode }) => children,
+}))
+
+import { AppShell } from './App'
 import { splitContent, type Solution } from './services/solutions'
 
 /** 契约样例：结构对齐 qtcloud-consult 数据面下发的方案（正文四段，反馈段含验收标准任务列表） */
@@ -76,14 +92,14 @@ function stubApi() {
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <SolutionsProvider>
-        <AppRoutes />
-      </SolutionsProvider>
+      <AppShell />
     </MemoryRouter>,
   )
 }
 
 beforeEach(() => {
+  auth.token = null
+  auth.info = null
   vi.unstubAllGlobals()
 })
 
@@ -151,5 +167,48 @@ describe('解决方案 lite', () => {
         expect(screen.getByText(standard)).toBeInTheDocument(),
       )
     })
+  })
+})
+
+describe('底部导航与我的', () => {
+  it('默认停在「方案」，底部有「方案」与「我的」两个入口', async () => {
+    stubApi()
+    renderAt('/')
+
+    await screen.findByRole('heading', { level: 1, name: '解决方案' })
+    const nav = screen.getByRole('navigation', { name: '底部导航' })
+    expect(within(nav).getByRole('link', { name: '方案' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: '我的' })).toHaveAttribute('href', '/mine')
+    expect(screen.queryByLabelText('用户名')).not.toBeInTheDocument()
+  })
+
+  it('详情页导航仍停在「方案」', async () => {
+    stubApi()
+    renderAt('/solutions/ai-coding')
+
+    await screen.findByRole('heading', { level: 1, name: 'AI 编程' })
+    expect(screen.getByRole('link', { name: '方案' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('未登录进「我的」只给登录表单，不拉清单', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    renderAt('/mine')
+
+    expect(screen.getByRole('heading', { name: '登录' })).toBeInTheDocument()
+    expect(screen.getByLabelText('用户名')).toBeInTheDocument()
+    expect(screen.getByLabelText('密码')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('已登录的「我的」显示账号卡与退出', () => {
+    auth.token = 'test-token'
+    auth.info = { sub: 'u_test', username: 'tester', nickname: '测试员' }
+    renderAt('/mine')
+
+    expect(screen.getByText('测试员')).toBeInTheDocument()
+    expect(screen.getByText('@tester')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '退出' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('用户名')).not.toBeInTheDocument()
   })
 })

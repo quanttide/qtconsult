@@ -11,36 +11,53 @@
   flex-direction: column;
 }
 
-/* ---------- 顶栏 ---------- */
-
-.liteHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 1.5rem 0 1.1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.liteBrand {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-}
-
-.liteBrandMark {
-  color: var(--ink-faint);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-}
+/* ---------- 底部双导航 ---------- */
 
 .liteMain {
   flex: 1;
-  padding: 2.6rem 0 5rem;
+  padding: 2.6rem 0 6rem;
 }
 
-/* ---------- 目录 ---------- */
+.tabBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  background: #f7f7f7;
+  border-top: 1px solid #e5e5e5;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 56px;
+  color: #7a7f87;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.tab svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tabActive {
+  color: #07c160;
+}
+
+/* ---------- 目录卡片 ---------- */
 
 .liteHero {
   font-size: 26px;
@@ -56,53 +73,67 @@
   line-height: 1.85;
 }
 
-.liteItems {
-  list-style: none;
-  margin: 2.6rem 0 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 2.2rem;
 }
 
-.liteItems li {
-  border-bottom: 1px solid var(--line);
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
 }
 
-.liteItemLink {
-  display: block;
-  padding: 1.2rem 0;
+.cardButton {
+  width: 100%;
+  padding: 18px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
-  transition: opacity 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
 }
 
-.liteItemLink:hover .liteItemTitle {
-  color: var(--accent);
-}
-
-.liteItemTitle {
+.cardTitle {
   font-size: 17px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 800;
+  color: #10356b;
 }
 
-.liteItemDesc {
-  margin-top: 0.35rem;
-  color: var(--ink-soft);
+.description {
   font-size: 14px;
-  line-height: 1.75;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.cardMore {
+  font-size: 13px;
+  color: #07c160;
 }
 
 /* ---------- 方案文档 ---------- */
 
 .liteBack {
   display: inline-block;
-  margin-bottom: 1.8rem;
-  color: var(--ink-faint);
-  font-size: 13px;
+  margin-bottom: 1.2rem;
+  color: #07c160;
+  font-size: 15px;
   text-decoration: none;
 }
 
-.liteBack:hover {
-  color: var(--accent);
+.liteDoc {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
 }
 
 .liteDocTitle {
@@ -249,6 +280,123 @@
   height: 0.68em;
   border: 1.5px solid var(--ink-faint);
   border-radius: 3px;
+}
+
+/* ---------- 我的：登录表单与账号卡 ---------- */
+
+.loginGate {
+  max-width: 420px;
+  margin-top: 2.2rem;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.loginGate h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.loginHint {
+  color: var(--ink-soft);
+  margin-top: 0.4rem;
+  font-size: 14px;
+}
+
+.loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.loginForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: #333;
+}
+
+.loginForm input {
+  padding: 10px 12px;
+  border: 1px solid #d6d6d6;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.loginForm button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #07c160;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.loginForm button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.loginError {
+  color: #b3261e;
+  margin: 0;
+}
+
+.accountCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 420px;
+  margin-top: 2.2rem;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.accountAvatar {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #07c160;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.accountMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.accountName {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.accountSub {
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.accountLogout {
+  border: 1px solid #d6d6d6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 14px;
+  color: var(--ink);
+  cursor: pointer;
 }
 
 /* ---------- 状态 ---------- */
