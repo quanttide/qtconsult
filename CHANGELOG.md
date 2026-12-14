@@ -3,6 +3,7 @@
 
 ### 变更
 
+- **`qtconsult solution` 改走 qtcloud-consult 数据面并接入标准库**：显式依赖 `quanttide-consult` 与 `qtcloud-consult` 的库（`HttpSolutionRepository`），删本地 HTTP 实现与错误类型；补 lib target（`qtconsult`），命令树移到 `src/lib.rs`；`solution` 补齐 `create`、`update` 文件入参从 `-f` 改为位置参数（破坏性变更），配置改为 `--provider` / `--auth` 与 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`（默认指向 qtcloud-consult 数据面与身份云），凭据仍走 `QTCONSULT_TOKEN` 或 `QTCONSULT_USERNAME`/`QTCONSULT_PASSWORD`；四个转换命令不变
 - 新增 `src/cli/`：Rust 命令行工具 `qtconsult`，requirement / research / decision / execution 四子命令对应介绍页的四阶段作业流，读 Markdown 经 `quanttide-agent` 调 DeepSeek 转 JSON；随附 README、ROADMAP、CHANGELOG 与 `docs/dev-guide/cli.md`（四阶段对应、一次转换的路径、字段契约改三处、不带状态的取舍、命名与看板 `TaskTypes` 的冲突、发布与安装）。已发 `cli/v0.1.0-alpha.1`（预发布），安装走 `cargo install --git … --tag cli/v0.1.0-alpha.1 qtconsult-cli`，实测装得上、跑得通
 - 文档站上线 `https://docs.consult.quanttide.com`：桶 `<docs桶>`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/docs.md`
 - `docs/CHANGELOG.md` 立段：文档站按 `docs/*` tag 发版
@@ -11,7 +12,7 @@
 - Lite 取消认领表单与登录（连带「我的」页、认领/判定交互全删），改成只读方案文档站：首页目录 + 方案页；验收标准由勾选框改列清单。排版重整：正文 16px / 行高 1.95 / 列宽 600px，节标题与正文同号加粗、上方细线分段，去掉路由编号与状态徽标
 - 四端改用 `quanttide-tech-toolkit` 的 `ConsultSolution`，本仓不再各存一份契约形状：provider 走 Go 模块 `packages/go@v0.1.0`（`model.Solution` 变类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」）；Lite / Site 走 npm `quanttide-tech@^0.1.0`（类型与验收标准提取都取包里的）；Studio 走 git 依赖（`packages/dart`，pin 到 commit）
 - `docs/dev-guide/deployment.md` 按 scope 分解：函数计算配置与 API 网关路由并入 `provider.md`，CDN 与缓存并入 `studio.md`，新增 `lite.md`、`site.md`、`docs.md` 三页；`deployment.md` 只留跨端拓扑与待补，dev-guide 目录、API 参考与用户指南里的路径引用同步更新
-- cli 新增 `solution` 子命令对接 provider `/solutions`（`list` / `get` / `update` / `delete`）：匿名读、凭据写、服务端校验错误原样转印；HTTP 补直接依赖 `ureq`（已在依赖树，lock 零新增包），写入通路经本地栈验过注册 → 口令登录 → PUT → 回读
+- cli 新增 `solution` 子命令：从对接 qtconsult provider `/solutions` 迁到 qtcloud-consult 数据面，接入标准库 `quanttide-consult` 与 `qtcloud-consult` 的库（`HttpSolutionRepository`）；五动词、位置参数文件、`--provider` / `--auth` 配置与标准库错误语义与 `qtcloud-consult` 一致
 - 方案契约补删除接口：provider 加 `DELETE /solutions/{name}`（登录守卫，返回 `{"deleted": name}`，只删契约对象，认领与反馈不动），CLI `solution` 命令面定为 `list / get / update / delete`；增删查改回环经本地栈与生产环境都验过
 - 方案契约写删链路收口到生产：网关补 `DELETE /qtconsult/solutions/{slug}` 路由；`qtconsult-solution-put` 从 `MAPPING` + 空映射（剥 `Authorization`，真 token 也 401）改 `PASSTHROUGH` 并 `DeployApi`，真 token 实测 PUT / DELETE 200；provider 新代码包 `qtconsult-provider-20261214.zip` 上 FC，回滚参照 `qtconsult-provider-20261210b.zip`
 - e2e 修整并全量通过（48 断言）：新增 `06-solution-write`（写与删全链）；`05-lite-click` 改为 `05-lite-render` 验只读渲染（旧认领点击随 Lite 改版退役）；`03` / `04` 的管理面断言反转为「已下线 404」、改判走认领人入口；`stack.sh` 修 lite 构建的环境变量改名残留（`VITE_*` → `QTCONSULT_API_BASE_URL`）并删死配置 `E2E_API_TOKEN`；CLI 四个转换命令补 `--input` / `--output` 长参数

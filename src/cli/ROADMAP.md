@@ -6,7 +6,7 @@
 
 与目标结构的两处差距：输出路径由调用方显式给出，未落 `data/consult/<client>/` 结构；`workspace` 参数与默认值尚不存在。
 
-方案维护已实现：`solution list|get|update|delete` 对接 provider `/solutions`（读匿名、写凭据），契约的事实源在 provider 桶里，不落本地结构。
+方案维护已实现：`solution list|get|create|update|delete` 走 qtcloud-consult 数据面（标准库模型 + qtcloud-consult 仓储，读匿名、写凭据），方案事实源在 qtcloud-consult 数据面，不落本地结构；旧 qtconsult provider 的 `/solutions` 路由待数据迁移验收后退役。
 
 ## 待办
 

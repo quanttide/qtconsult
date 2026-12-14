@@ -2,10 +2,16 @@
 
 ## [Unreleased]
 
+### 变更（破坏性）
+
+- `solution` 子命令改走 qtcloud-consult 数据面，接入标准库 `quanttide-consult` 与 `qtcloud-consult` 的 `HttpSolutionRepository`；删本地 HTTP 实现、错误类型与基址派生；补 lib target（`qtconsult`），命令树移入 `src/lib.rs`，新增 `tests/command.rs`
+- `solution` 补齐 `create`，五动词与 qtcloud-consult 一致（`list` / `get` / `create` / `update` / `delete`）；目标支持 id 或 name（UUID 形状按 id、否则按 name，撞名报错）
+- 文件入参改为位置参数：`update <target> -f <file>` → `update <target> <file>`；旧 `--file` / `-f` 不再接受
+- 全局参数新增 `--provider` / `--auth`（环境变量 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`），默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`；旧 `QTCONSULT_API_BASE_URL` / `QTCONSULT_AUTH_BASE_URL` 不再用于 `solution`
+- 输出与错误语义对齐标准库与 qtcloud-consult：清单计数行与缩进行、单条 `id:` 块、`已新建 / 已替换 / 已删除` 回执；错误文案随 `ApplicationError`（`没有方案：…`、`方案不合规：…`），运行失败退出码 1
+
 ### 新增
 
-- `solution` 子命令对接 provider `/solutions`（`list` / `get` / `update` / `delete`）：`list` / `get` 匿名读，`update` 整体写入、`delete` 删除，凭据 `QTCONSULT_TOKEN`，或 `QTCONSULT_USERNAME` + `QTCONSULT_PASSWORD` 口令模式，基址走 `QTCONSULT_API_BASE_URL` / `QTCONSULT_AUTH_BASE_URL`
-- HTTP 依赖补 `ureq` 2（原已在 `quanttide-agent` 依赖树，lock 零新增包）；`origin_of` 基址派生的单元测试
 - 四个转换命令补 `--input` / `--output` 长参数（`-i` / `-o` 仍可用）——README 与两份 dev-guide 的示例本来就按长参数写，代码补上后文档与实现一致
 
 ## [v0.1.0-alpha.1] - 2026-12-14

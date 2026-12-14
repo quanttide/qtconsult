@@ -3,13 +3,19 @@ name = "qtconsult-cli"
 version = "0.1.0-alpha.1"
 edition = "2024"
 
+[lib]
+name = "qtconsult"
+path = "src/lib.rs"
+
 [[bin]]
 name = "qtconsult"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 quanttide-agent = "0.1.0"
+quanttide-consult = "0.1.0-alpha.1"
+qtcloud-consult-cli = { git = "https://github.com/quanttide/qtcloud-consult", rev = "ac22f2eb634294f5cad87f5c6b9b455dab5be79f" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ureq = "2"

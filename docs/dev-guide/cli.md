@@ -1,6 +1,6 @@
 # CLI
 
-CLI 有两组子命令：四阶段转换把顾问写的 Markdown 记录转成结构化 JSON，给看板与归档用；`solution` 对接 provider 的 `/solutions` 接口维护方案契约。都实现在 `src/cli/src/main.rs` 单文件里。
+CLI 有两组子命令：四阶段转换把顾问写的 Markdown 记录转成结构化 JSON，给看板与归档用；`solution` 走 qtcloud-consult 数据面维护方案。转换在 `src/cli/src/main.rs`，命令树与 `solution` 子在 `src/cli/src/lib.rs`。
 
 ## 四阶段与命令
 
@@ -31,20 +31,21 @@ clap 解析出子命令 → `md_to_file` 读入 Markdown → `run_llm` 以「将
 
 ## 方案维护怎么走
 
+方案管理已改走 qtcloud-consult 数据面：命令形状、定位（`Target::parse` + `resolve`）、模型与错误语义来自标准库 `quanttide-consult`，HTTP 仓储来自 `qtcloud-consult` 的库 `HttpSolutionRepository`。本仓不再另写 HTTP、模型与错误类型。
+
 ```bash
-qtconsult solution list                       # GET /solutions，匿名
-qtconsult solution get vibe-coding            # GET /solutions/{name}，匿名
-qtconsult solution update ai-coding --file ai-coding.json
-qtconsult solution delete ai-coding
+qtconsult solution list [--parent <name>]    # 列清单（读公开）
+qtconsult solution get <target>              # 看一条：id 或 name（读公开）
+qtconsult solution create <file>             # 新建
+qtconsult solution update <target> <file>    # 整条替换
+qtconsult solution delete <target>           # 删除
 ```
 
-`update` 与 `delete` 先换 token 再发：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），再 `PUT /solutions/{name}` 整体覆盖或 `DELETE /solutions/{name}` 删除——都不合并。字段必填与 `name` 一致性由服务端校验，CLI 只把服务端的 `error.message` 原样转印；读不需要凭据。
+写操作先换 token：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），取不到直接报错。文件入参是位置参数（`-f` 已退役）；`create` 与 `update` 先过领域校验再发请求，`update` 文件 id 与目标不一致回校验错，缺 id 补目标 id；读不需要凭据。
 
-删除只动契约对象，认领与实施反馈是独立记录，不随之删。样例方案（代码包 `fixtures/` 里的）删掉后冷启动会被种子补回，正式删除要同步重打代码包——与改名同一规矩。
+配置：数据面与身份云地址用 `--provider` / `--auth` 或 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`，默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`。旧 `QTCONSULT_API_BASE_URL` / `QTCONSULT_AUTH_BASE_URL` 不再用于 `solution`。
 
-基址：`QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`（与 API 参考的基址一致）；身份云基址默认取它的源拼 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖——本地起栈时两个都要指到本地端口。失败先看回显的状态码：401 是凭据问题，404 是 `name` 或基址不对。
-
-方案没有删除与改名的接口：删方案、改 `name` 要直传 OSS 删或搬对象并重打代码包，见 [Provider](./provider.md) 的部署节。
+方案管理的旧 `/solutions` 四支路由还在 qtconsult provider 上，等数据迁移与验收完成后再退役；看板、认领与实施反馈仍走原 provider。
 
 ## 为什么不带状态
 
@@ -66,9 +67,9 @@ README 与 ROADMAP 不是提示词的复述，是验收依据：路线图要求�
 
 ## 依赖与技术选型
 
-Rust，`edition = "2024"`，包名 `qtconsult-cli`，bin 名 `qtconsult`。
+Rust，`edition = "2024"`，包名 `qtconsult-cli`，lib 名 `qtconsult`，bin 名 `qtconsult`。
 
-依赖五项：`clap` 4（derive 特性）、`quanttide-agent`、`serde`、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent` 这个 crates.io 上的公共 crate，不自己拼 HTTP 请求；本仓用到的是 `llm::LLM`、`llm::CompleteOptions`、`message::Message` 三个类型。`solution` 对接 provider 用 `ureq`：provider 没有对应的客户端 crate，而 `ureq` 本来就在 `quanttide-agent` 的依赖树里（`Cargo.lock` 同版本），加成直接依赖不新增编译面，HTTPS 走同一套 rustls。
+依赖：`clap` 4（derive、env 特性）、`quanttide-agent`、`quanttide-consult`（标准库，显式直接依赖）、`qtcloud-consult-cli`（git 依赖，pin 到 commit，用它的 `HttpSolutionRepository`）、`serde`、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent`；`ureq` 只用于身份云口令登录取 token；`solution` 的 HTTP 请求都经 qtcloud-consult 的仓储，不在本仓拼请求。
 
 `Cargo.toml` 写 `quanttide-agent = "0.1.0"`，`Cargo.lock` 实际锁到 0.1.2。要升大版本时改 Cargo.toml 并重跑 `cargo build` 更新 lock，不要手改 lock。
 
@@ -91,13 +92,13 @@ gh release create cli/v0.1.0-alpha.1 --prerelease
 cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alpha.1 qtconsult-cli
 ```
 
-发版后按这条命令实装一次再宣布完事——`--tag` 指错、版本没升、编译不过，都只有实装才暴露。装上后跑 `qtconsult --help` 确认四个子命令在。
+发版后按这条命令实装一次再宣布完事——`--tag` 指错、版本没升、编译不过，都只有实装才暴露。装上后跑 `qtconsult --help` 确认命令树在。
 
 ## 已知边界
 
 - 没有 `workspace` 参数，输出路径全由 `--output` 指定；
-- 四阶段转换没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；`solution` 的基址派生有单元测试，写入通路靠本地栈手工验（注册 → 口令登录 → PUT → 回读）；
-- `solution` 是 `list` / `get` / `update` / `delete`：没有改名接口——改名 = 新 `name` `update` 一份再 `delete` 旧的，且样例方案要重打代码包；`update` 整体覆盖不合并；
+- 四阶段转换没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；`solution` 的命令形状有集成测试，HTTP 仓储与错误映射在 qtcloud-consult 的库里测；
+- `solution` 五个动词与 qtcloud-consult 命令行一致（`list` / `get` / `create` / `update` / `delete`）；`update` 整体替换不合并，`-f` 已改成位置参数；
 - 不认 CUE，只出 JSON——数据侧的 CLI 有 CUE 输出，咨询侧没有对应场景；
 - 顾问侧的批量入口还没有，CLI 目前只能一条一条转。
 
