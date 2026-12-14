@@ -1,5 +1,6 @@
+import 'package:quanttide_consult/quanttide_consult.dart';
+
 import '../models/engagement.dart';
-import '../models/solution.dart';
 import 'work_item.dart';
 import 'work_item_projection.dart';
 
@@ -80,12 +81,10 @@ EngagementWorkContext buildEngagementWorkContext({
   required Solution? solution,
   required String actor,
   required DateTime evaluatedAt,
+  String? solutionAuthor,
   Duration dueSoonWindow = const Duration(days: 3),
 }) {
-  final items = projectWorkItems(
-    engagements: [engagement],
-    solutions: const [],
-  );
+  final items = projectWorkItems(engagements: [engagement]);
   final risked = evaluateWorkItemRisks(
     items,
     evaluatedAt,
@@ -93,7 +92,7 @@ EngagementWorkContext buildEngagementWorkContext({
   );
   final item = risked.isEmpty ? null : risked.first;
   final assignee = item?.responsibility.assignee ?? engagement.owner;
-  final author = solution?.currentVersion.by;
+  final author = solutionAuthor;
   final isFde = assignee != null && assignee == actor;
   final isAuthor = !isFde && author == actor;
   final role = isFde

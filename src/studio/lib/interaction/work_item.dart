@@ -5,9 +5,6 @@ enum ResourceType {
 
   /// Solution 方案本体。
   solution,
-
-  /// Solution 的一个版本。
-  solutionVersion,
 }
 
 /// 一个领域资源引用。

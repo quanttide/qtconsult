@@ -6,7 +6,6 @@ import '../models/engagement.dart';
 import '../stores/workbench_store.dart';
 import '../widgets/engagement_action_runner.dart';
 import '../widgets/risk_badge.dart';
-import '../widgets/solution_form_dialog.dart';
 import 'engagement_detail_screen.dart';
 import 'solution_detail_screen.dart';
 
@@ -68,7 +67,6 @@ class _WorkspaceViewState extends State<WorkspaceView> {
         final now = widget.evaluatedAt ?? DateTime.now();
         final allItems = projectWorkItems(
           engagements: widget.store.engagements,
-          solutions: widget.store.solutions,
           assignments: widget.assignments,
         );
         final risked = evaluateWorkItemRisks(
@@ -317,7 +315,9 @@ class _WorkspaceViewState extends State<WorkspaceView> {
       ),
       for (final engagement in engagements)
         ListTile(
-          title: Text('${engagement.solution} · ${engagement.client}'),
+          title: Text(
+            '${widget.store.solutionByName(engagement.solution)?.title ?? engagement.solution} · ${engagement.client}',
+          ),
           subtitle: Text(
             '${engagement.stage.label} · ${engagement.owner ?? '未指派'}',
           ),
@@ -342,53 +342,13 @@ class _WorkspaceViewState extends State<WorkspaceView> {
     final engagement = source.resourceType == ResourceType.engagement
         ? widget.store.byId(source.resourceId)
         : null;
-    if (engagement != null &&
-        (action.type == 'advance_stage' ||
-            action.type == 'add_quote_deliverable' ||
-            action.type == 'add_deliverable' ||
-            action.type == 'fill_acceptance' ||
-            action.type == 'submit_feedback')) {
+    if (engagement != null) {
       await runEngagementWorkAction(
         context,
         store: widget.store,
         engagement: engagement,
         item: item,
       );
-      return;
-    }
-    final solution = source.resourceType == ResourceType.solution
-        ? widget.store.solutionByName(source.resourceId)
-        : null;
-    if (action.type == 'add_source') {
-      if (solution == null) return;
-      final result =
-          await showDialog<
-            ({
-              String name,
-              String direction,
-              String summary,
-              String source,
-              List<String> steps,
-            })
-          >(
-            context: context,
-            builder: (_) => SolutionFormDialog(existing: solution),
-          );
-      if (result == null) return;
-      widget.store.editDraft(
-        solution.name,
-        source: result.source,
-        summary: result.summary,
-        steps: result.steps,
-      );
-      return;
-    }
-    if (action.type == 'submit_review') {
-      if (solution != null) widget.store.submitReview(solution.name);
-      return;
-    }
-    if (action.type == 'review_solution' || action.type == 'publish_version') {
-      if (solution != null) await _openSolution(context, solution.name);
       return;
     }
     await _openSource(context, item);
@@ -421,10 +381,7 @@ class _WorkspaceViewState extends State<WorkspaceView> {
       );
       return;
     }
-    final solutionName = source.resourceType == ResourceType.solutionVersion
-        ? source.resourceId.split('@').first
-        : source.resourceId;
-    await _openSolution(context, solutionName);
+    await _openSolution(context, source.resourceId);
   }
 
   int _riskOrder(RiskFlag? risk) {

@@ -3,33 +3,13 @@ import 'package:qtconsult_studio/interaction/action_rules.dart';
 import 'package:qtconsult_studio/interaction/work_item.dart';
 import 'package:qtconsult_studio/interaction/work_item_projection.dart';
 import 'package:qtconsult_studio/models/engagement.dart';
-import 'package:qtconsult_studio/models/solution.dart';
 import 'package:qtconsult_studio/stores/workbench_store.dart';
 
 void main() {
-  test('动作阻塞针对具体动作：补来源可执行，提交评审被来源阻断', () {
-    final draft = Solution(
-      name: 'AI 编程工作流',
-      direction: '办公工作流',
-      summary: '把 AI 编程工作流落到日常开发',
-      source: '',
-      status: SolutionStatus.draft,
-      versions: [SolutionVersion(version: 'v0.1', note: '初始草稿', by: '林实施')],
-    );
-
-    expect(
-      blockersForAction(ruleId: 'solution.add_source', solution: draft),
-      isEmpty,
-    );
-    expect(
-      blockersForAction(ruleId: 'solution.submit_review', solution: draft),
-      ['来源未登记'],
-    );
-
+  test('动作阻塞针对具体动作：挂载交付物可执行，推进被门槛阻断', () {
     final delivery = Engagement(
       id: 'E1',
       solution: '方案甲',
-      solutionVersion: 'v1.0',
       client: '客户甲',
       owner: '林实施',
       dueAt: DateTime(2026, 12, 20),
@@ -51,12 +31,9 @@ void main() {
     );
   });
 
-  test('从现有原型样例投影工作项，动作与责任来自规则', () {
+  test('从样例 Engagement 投影工作项，动作与责任来自规则', () {
     final now = DateTime(2026, 12, 14, 12);
-    final items = projectWorkItems(
-      engagements: seedEngagements(now),
-      solutions: seedSolutions(now),
-    );
+    final items = projectWorkItems(engagements: seedEngagements(now));
 
     final eg01 = items.firstWhere(
       (item) => item.id == 'engagement.advance_stage:EG-01',
@@ -88,24 +65,7 @@ void main() {
     expect(eg04.title, '提交实施反馈：实训基地');
     expect(eg04.action.command, 'SubmitFeedback');
 
-    final review = items.firstWhere(
-      (item) => item.id == 'solution.review:需求梳理五步',
-    );
-    expect(review.title, '评审方案：需求梳理五步');
-    expect(review.sources.length, 2);
-    expect(review.sources.last.resourceType, ResourceType.solutionVersion);
-    expect(review.sources.last.resourceId, '需求梳理五步@v1.0');
-    expect(review.responsibility.participants, ['周顾问']);
-
-    final draft = items.firstWhere(
-      (item) => item.id == 'solution.add_source:AI 编程工作流',
-    );
-    expect(draft.action.type, 'add_source');
-    expect(draft.action.available, isTrue);
-    expect(draft.action.blockedBy, isEmpty);
-    expect(draft.responsibility.assignee, '林实施');
-
-    expect(items.where((item) => item.id.contains('工程生命周期交付')), isEmpty);
+    expect(items.where((item) => item.id.contains('solution.')), isEmpty);
   });
 
   test('风险单独计算：阻塞与逾期可同时存在，按紧急度取主标记', () {
@@ -156,32 +116,28 @@ void main() {
     );
   });
 
-  test('同一批工作项按身份过滤：负责人、参与者与待认领关系不同', () {
+  test('同一批工作项按身份过滤：负责人、参与方与待认领关系不同', () {
     final now = DateTime(2026, 12, 14, 12);
-    final engagements = seedEngagements(now);
-    final solutions = seedSolutions(now);
-    final assignments = const [
-      ResponsibilityAssignment(
-        resourceType: ResourceType.solution,
-        resourceId: '需求梳理五步',
-        role: 'reviewer',
-        actor: '林实施',
+    final engagements = [
+      ...seedEngagements(now),
+      Engagement(
+        id: 'EG-WAIT',
+        solution: 'business-research',
+        client: '林实施',
+        owner: '周顾问',
+        dueAt: now.add(const Duration(days: 10)),
+        stage: EngagementStage.acceptance,
+        deliverables: const [
+          Deliverable(id: 'd-wait', name: '售前清单', type: '文档', url: ''),
+        ],
       ),
     ];
 
     final lin = buildWorkspace(
       engagements: engagements,
-      solutions: solutions,
       actor: '林实施',
       evaluatedAt: now,
-      assignments: assignments,
     );
-    final linReview = lin.firstWhere(
-      (entry) => entry.item.id == 'solution.review:需求梳理五步',
-    );
-    expect(linReview.relationship, WorkRelationship.onMe);
-    expect(linReview.item.responsibility.assignee, '林实施');
-
     final linEg01 = lin.firstWhere(
       (entry) => entry.item.id == 'engagement.advance_stage:EG-01',
     );
@@ -197,18 +153,16 @@ void main() {
     );
     expect(linEg04.item.primaryRisk, RiskFlag.dueSoon);
 
+    final linWait = lin.firstWhere(
+      (entry) => entry.item.id == 'engagement.fill_acceptance:EG-WAIT',
+    );
+    expect(linWait.relationship, WorkRelationship.waitingOnOthers);
+
     final zhou = buildWorkspace(
       engagements: engagements,
-      solutions: solutions,
       actor: '周顾问',
       evaluatedAt: now,
-      assignments: assignments,
     );
-    final zhouReview = zhou.firstWhere(
-      (entry) => entry.item.id == 'solution.review:需求梳理五步',
-    );
-    expect(zhouReview.relationship, WorkRelationship.waitingOnOthers);
-
     final zhouEg03 = zhou.firstWhere(
       (entry) => entry.item.id == 'engagement.fill_acceptance:EG-03',
     );

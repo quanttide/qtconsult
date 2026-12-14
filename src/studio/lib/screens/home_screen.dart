@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 
 import '../interaction/work_item.dart';
 import '../interaction/work_item_projection.dart';
@@ -33,7 +34,6 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, _) {
           final workspace = buildWorkspace(
             engagements: widget.store.engagements,
-            solutions: widget.store.solutions,
             actor: widget.actor,
             evaluatedAt: DateTime.now(),
           );
@@ -240,30 +240,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _register(BuildContext context) async {
-    final result =
-        await showDialog<
-          ({
-            String name,
-            String direction,
-            String summary,
-            String source,
-            List<String> steps,
-          })
-        >(context: context, builder: (_) => const SolutionFormDialog());
-    if (result == null) return;
-    if (widget.store.solutionByName(result.name) != null) {
+    final solution = await showDialog<Solution>(
+      context: context,
+      builder: (_) => const SolutionFormDialog(),
+    );
+    if (solution == null) return;
+    if (widget.store.solutionByName(solution.name) != null) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('同名方案已存在')));
       return;
     }
-    widget.store.registerSolution(
-      name: result.name,
-      direction: result.direction,
-      summary: result.summary,
-      source: result.source,
-      steps: result.steps,
-    );
+    widget.store.registerSolution(solution);
   }
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 
 import '../interaction/engagement_work_context.dart';
 import '../models/engagement.dart';
-import '../models/solution.dart';
 import '../stores/workbench_store.dart';
 import '../widgets/engagement_action_runner.dart';
 import '../widgets/risk_badge.dart';
@@ -51,12 +51,12 @@ class EngagementDetailScreen extends StatelessWidget {
           solution: solution,
           actor: actor,
           evaluatedAt: now,
+          solutionAuthor: store.solutionAuthorOf(engagement.solution),
         );
         final currentActionType = work.item?.action.type;
+        final solutionTitle = solution?.title ?? engagement.solution;
         return Scaffold(
-          appBar: AppBar(
-            title: Text('${engagement.solution} · ${engagement.client}'),
-          ),
+          appBar: AppBar(title: Text('$solutionTitle · ${engagement.client}')),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
@@ -432,8 +432,7 @@ class EngagementDetailScreen extends StatelessWidget {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       );
     }
-    final locked = solution.versionOf(engagement.solutionVersion);
-    final current = solution.currentVersion.version;
+    final criteria = solution.criteria;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -442,35 +441,25 @@ class EngagementDetailScreen extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Chip(label: Text(solution.name)),
-            Chip(label: Text('方案版本 ${engagement.solutionVersion}')),
-            if (current != engagement.solutionVersion)
-              Chip(label: Text('当前已发 $current')),
+            Chip(label: Text(solution.title)),
             TextButton(
               onPressed: () => _openSolution(context, solution.name),
               child: const Text('查看方案'),
             ),
           ],
         ),
-        if (locked.note.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            '版本说明：${locked.note}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-        if (solution.summary.isNotEmpty) ...[
+        if (solution.description.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(solution.summary),
+          Text(solution.description),
         ],
-        if (locked.steps.isNotEmpty) ...[
+        if (criteria.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const Text('方案步骤', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text('验收标准', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          for (var i = 0; i < locked.steps.length; i++)
+          for (final item in criteria)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: Text('${i + 1}. ${locked.steps[i]}'),
+              child: Text('· $item'),
             ),
         ],
       ],

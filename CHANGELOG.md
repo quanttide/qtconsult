@@ -11,6 +11,7 @@
 
 ### 变更
 
+- **qtconsult Studio 方案模型接入标准库 `quanttide_consult`（0.1.0-alpha.2）**：删本地 `Solution` / `SolutionStatus` / `SolutionVersion` 与方案状态机、版本、步骤清单，方案统一用六字段契约（`id` / `name` / `parent` / `title` / `description` / `content`）；登记表单按契约字段并用 `validateForCreate` 校验，台账生成 UUID；方案详情展示正文与 `criteria` 提取的验收标准；Engagement 去掉 `solutionVersion`，方案作者改由显式指派维护；旧 `quanttide_tech` 依赖移除。依赖暂以 `hosted: https://pub.dev` 解析（国内镜像尚未同步 0.1.0-alpha.2）
 - **provider 生产收口**：网关补 `/feedbacks`、`/feedbacks/{id}` 三条路由并发布，实现反馈三端点线上可用；函数角色从 `AliyunOSSFullAccess` 收到自定义策略（读桶，只写 `board/`、`solution/claims/`、`feedback/` 前缀），`QTCONSULT_SOLUTIONS_BASE_URL` 显式配置到 qtcloud-consult 数据面
 - **provider 的 `/solutions` 改为兼容壳**：保留旧 name 寻址、四字段与信封响应，内部改用标准库 `quanttide-consult-toolkit` Go 包（0.1.0-rc.1）的 `Resolve` / `Create` / `Update` / `Delete`，经新增的 `internal/solutionrepo` 转给 qtcloud-consult 数据面；写操作把调用方 Bearer 透传给数据面，provider 不再存方案对象、不再持有方案桶写权限（删本地方案存储与种子，新增 `QTCONSULT_SOLUTIONS_BASE_URL`，空则按 `QTCONSULT_API_BASE_URL` 派生）；e2e 栈新增方案数据面（:18282）并从旧 fixtures 播种，全量 48 断言通过
 - **方案消费端切到 qtcloud-consult 数据面**：Lite / Site 改读 `QTCLOUD_CONSULT_PROVIDER_URL` 的裸数组 `GET /solutions`；Studio 拆出 `solutionsUrl` 独立基址（方案走数据面，认领/反馈/看板仍留原 provider）；部署工作流、环境变量与文档同步

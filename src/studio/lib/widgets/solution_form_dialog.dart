@@ -1,124 +1,125 @@
 import 'package:flutter/material.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 
-import '../models/solution.dart';
-
-/// 登记或编辑方案草稿的表单弹窗。
+/// 登记新方案的表单弹窗：字段按标准库 `Solution` 契约。
 class SolutionFormDialog extends StatefulWidget {
-  /// 构造表单弹窗；传 existing 时为编辑草稿。
-  const SolutionFormDialog({super.key, this.existing});
-
-  /// 正在编辑的方案；新建时为 null。
-  final Solution? existing;
+  /// 构造表单弹窗。
+  const SolutionFormDialog({super.key});
 
   @override
   State<SolutionFormDialog> createState() => _SolutionFormDialogState();
 }
 
 class _SolutionFormDialogState extends State<SolutionFormDialog> {
-  late final _name = TextEditingController(text: widget.existing?.name ?? '');
-  late final _source = TextEditingController(
-    text: widget.existing?.source ?? '',
-  );
-  late final _summary = TextEditingController(
-    text: widget.existing?.summary ?? '',
-  );
-  late final _steps = TextEditingController(
-    text: widget.existing?.currentVersion.steps.join('\n') ?? '',
-  );
-  late String _direction =
-      widget.existing?.direction ?? solutionDirections.first;
+  final _name = TextEditingController();
+  final _parent = TextEditingController();
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _content = TextEditingController();
   String? _error;
 
   @override
   void dispose() {
     _name.dispose();
-    _source.dispose();
-    _summary.dispose();
-    _steps.dispose();
+    _parent.dispose();
+    _title.dispose();
+    _description.dispose();
+    _content.dispose();
     super.dispose();
   }
 
-  List<String> get _parsedSteps => [
-    for (final line in _steps.text.split('\n'))
-      if (line.trim().isNotEmpty) line.trim(),
-  ];
-
   void _submit() {
-    final name = widget.existing?.name ?? _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = '请填写方案名称');
+    final parent = _parent.text.trim();
+    final solution = Solution(
+      id: '',
+      name: _name.text.trim(),
+      parent: parent.isEmpty ? null : parent,
+      title: _title.text.trim(),
+      description: _description.text.trim(),
+      content: _content.text,
+    );
+    try {
+      solution.validateForCreate();
+    } on ValidationError catch (error) {
+      setState(() => _error = _messageOf(error));
       return;
     }
-    Navigator.of(context).pop((
-      name: name,
-      direction: _direction,
-      summary: _summary.text.trim(),
-      source: _source.text.trim(),
-      steps: _parsedSteps,
-    ));
+    Navigator.of(context).pop(solution);
+  }
+
+  String _messageOf(ValidationError error) {
+    return switch (error.message) {
+      'name is required' => '请填写方案标识',
+      'title is required' => '请填写标题',
+      'content is required' => '请填写正文',
+      'name must start with parent + "-"' => '子方案标识要以「父方案-」开头',
+      'id must be a UUID' => 'id 必须是 UUID',
+      _ => '$error',
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    final editing = widget.existing != null;
     return AlertDialog(
-      title: Text(editing ? '编辑草稿' : '登记新方案'),
+      title: const Text('登记新方案'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!editing) ...[
-              TextField(
-                controller: _name,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: '方案名称',
-                  errorText: _error,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _direction,
-                decoration: const InputDecoration(
-                  labelText: '方向',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final direction in solutionDirections)
-                    DropdownMenuItem(value: direction, child: Text(direction)),
-                ],
-                onChanged: (value) {
-                  if (value != null) setState(() => _direction = value);
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
             TextField(
-              controller: _source,
+              controller: _name,
+              autofocus: true,
               decoration: const InputDecoration(
-                labelText: '来源档案位置',
+                labelText: '方案标识（name）',
+                hintText: '顶层用目录名，子方案用 {parent}-{child}',
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
-              controller: _summary,
+              controller: _parent,
               decoration: const InputDecoration(
-                labelText: '一句话解决的问题',
+                labelText: '父方案（可选）',
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
-              controller: _steps,
+              controller: _title,
+              decoration: const InputDecoration(
+                labelText: '标题',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _description,
+              decoration: const InputDecoration(
+                labelText: '一句话说明',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _content,
               minLines: 4,
-              maxLines: 8,
+              maxLines: 10,
               decoration: const InputDecoration(
-                labelText: '步骤清单（每行一条）',
+                labelText: '正文（Markdown）',
+                hintText: '按困境、原因、处方、反馈四段组织',
                 border: OutlineInputBorder(),
               ),
             ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -127,10 +128,7 @@ class _SolutionFormDialogState extends State<SolutionFormDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(editing ? '保存草稿' : '登记为草稿'),
-        ),
+        FilledButton(onPressed: _submit, child: const Text('登记')),
       ],
     );
   }

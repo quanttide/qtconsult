@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 
 import '../models/engagement.dart';
-import '../models/solution.dart';
 import '../stores/workbench_store.dart';
-import '../widgets/solution_form_dialog.dart';
-import '../widgets/work_item_dialogs.dart';
 import 'engagement_detail_screen.dart';
 
-/// 方案详情：内容、版本历史、管理动作、在用项目与实施反馈。
+/// 方案详情：标准库契约字段、正文、验收标准、在用项目与实施反馈。
 class SolutionDetailScreen extends StatelessWidget {
   /// 构造方案详情页。
   const SolutionDetailScreen({
@@ -20,7 +18,7 @@ class SolutionDetailScreen extends StatelessWidget {
   /// 工作台台账。
   final WorkbenchStore store;
 
-  /// 方案名称。
+  /// 方案标识（`Solution.name`）。
   final String solutionName;
 
   /// 当前身份。
@@ -40,8 +38,9 @@ class SolutionDetailScreen extends StatelessWidget {
         }
         final using = store.engagementsForSolution(solution.name);
         final feedbacks = store.feedbacksForSolution(solution.name);
+        final criteria = solution.criteria;
         return Scaffold(
-          appBar: AppBar(title: Text(solution.name)),
+          appBar: AppBar(title: Text(solution.title)),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -49,33 +48,26 @@ class SolutionDetailScreen extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  Chip(label: Text(solution.status.label)),
-                  Chip(label: Text(solution.direction)),
-                  Chip(label: Text('当前 ${solution.currentVersion.version}')),
+                  Chip(label: Text(solution.name)),
+                  if (solution.isChild)
+                    Chip(label: Text('子方案 · ${solution.parent}')),
                   Chip(label: Text('在用 ${using.length} 个')),
                 ],
               ),
-              const SizedBox(height: 12),
-              if (solution.hasSource)
-                Text(
-                  '来源：${solution.source}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                )
-              else
-                Text(
-                  '来源档案未登记',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              const SizedBox(height: 16),
-              _actions(context, solution),
+              if (solution.description.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(solution.description),
+              ],
               const SizedBox(height: 24),
               _contentSection(context, solution),
+              if (criteria.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _criteriaSection(criteria),
+              ],
               const SizedBox(height: 24),
-              _versionsSection(context, solution),
+              _usingSection(context, using),
               const SizedBox(height: 24),
-              _usingSection(context, solution, using),
-              const SizedBox(height: 24),
-              _feedbackSection(context, solution, feedbacks),
+              _feedbackSection(context, feedbacks),
             ],
           ),
         );
@@ -83,171 +75,36 @@ class SolutionDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _actions(BuildContext context, Solution solution) {
-    final buttons = <Widget>[];
-    if (solution.status == SolutionStatus.draft) {
-      buttons.add(
-        FilledButton(
-          onPressed: () => _editDraft(context, solution),
-          child: const Text('编辑草稿'),
-        ),
-      );
-      buttons.add(
-        OutlinedButton(
-          onPressed: solution.hasSource
-              ? () => store.submitReview(solution.name)
-              : null,
-          child: const Text('提交评审'),
-        ),
-      );
-    } else if (solution.status == SolutionStatus.review) {
-      buttons.add(
-        FilledButton(
-          onPressed: () => _approve(context, solution),
-          child: const Text('评审通过并上架'),
-        ),
-      );
-      buttons.add(
-        OutlinedButton(
-          onPressed: () => store.rejectSolution(solution.name),
-          child: const Text('打回草稿'),
-        ),
-      );
-    } else if (solution.status == SolutionStatus.listed) {
-      buttons.add(
-        FilledButton(
-          onPressed: () => _publishVersion(context, solution),
-          child: const Text('发布新版本'),
-        ),
-      );
-      buttons.add(
-        OutlinedButton(
-          onPressed: () => store.offlineSolution(solution.name),
-          child: const Text('下架'),
-        ),
-      );
-      buttons.add(
-        OutlinedButton(
-          onPressed: () => store.deprecateSolution(solution.name),
-          child: const Text('废弃'),
-        ),
-      );
-    } else if (solution.status == SolutionStatus.offline) {
-      buttons.add(
-        FilledButton(
-          onPressed: () => store.relistSolution(solution.name),
-          child: const Text('重新上架'),
-        ),
-      );
-      buttons.add(
-        OutlinedButton(
-          onPressed: () => store.deprecateSolution(solution.name),
-          child: const Text('废弃'),
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (buttons.isNotEmpty)
-          Wrap(spacing: 8, runSpacing: 8, children: buttons),
-        if (solution.status == SolutionStatus.draft && !solution.hasSource)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '无来源的方案不能提交评审，先在「编辑草稿」补来源档案位置',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        if (solution.status == SolutionStatus.deprecated)
-          const Text('已废弃是终态，不能再上架或改内容'),
-      ],
-    );
-  }
-
   Widget _contentSection(BuildContext context, Solution solution) {
-    final steps = solution.currentVersion.steps;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('方案内容', style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text('方案正文', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text(solution.summary.isEmpty ? '还没有一句话说明' : solution.summary),
-        const SizedBox(height: 8),
-        if (steps.isEmpty)
-          const Text('当前版本还没有步骤')
-        else
-          for (var i = 0; i < steps.length; i++) Text('${i + 1}. ${steps[i]}'),
+        SelectableText(
+          solution.content.isEmpty ? '正文为空' : solution.content,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.7),
+        ),
       ],
     );
   }
 
-  Widget _versionsSection(BuildContext context, Solution solution) {
+  Widget _criteriaSection(List<String> criteria) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('版本历史', style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text('验收标准', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        for (final version in solution.versions.reversed)
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        version.version,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      if (version.version ==
-                          solution.currentVersion.version) ...[
-                        const SizedBox(width: 8),
-                        const Text('当前'),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(version.note),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${version.by} · '
-                    '${version.reviewer == null ? '未评审' : '评审 ${version.reviewer}'} · '
-                    '${version.publishedAt == null ? '未上架' : '已上架'}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if (version.steps.isNotEmpty)
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: EdgeInsets.zero,
-                      title: Text(
-                        '步骤 ${version.steps.length} 条',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      children: [
-                        for (var i = 0; i < version.steps.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Text('${i + 1}. ${version.steps[i]}'),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
+        for (final item in criteria)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text('· $item'),
           ),
       ],
     );
   }
 
-  Widget _usingSection(
-    BuildContext context,
-    Solution solution,
-    List<Engagement> using,
-  ) {
-    final currentVersion = solution.currentVersion.version;
+  Widget _usingSection(BuildContext context, List<Engagement> using) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -262,8 +119,6 @@ class SolutionDetailScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text('${engagement.client} · ${engagement.id}'),
             subtitle: Text(
-              '锁定 ${engagement.solutionVersion}'
-              '${engagement.solutionVersion == currentVersion ? '' : '（当前 $currentVersion）'} · '
               '${engagement.stage.label} · ${engagement.dueText(DateTime.now())}',
             ),
             trailing: const Icon(Icons.chevron_right),
@@ -283,7 +138,6 @@ class SolutionDetailScreen extends StatelessWidget {
 
   Widget _feedbackSection(
     BuildContext context,
-    Solution solution,
     List<({Engagement engagement, EngagementFeedback feedback})> feedbacks,
   ) {
     return Column(
@@ -322,44 +176,5 @@ class SolutionDetailScreen extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  Future<void> _editDraft(BuildContext context, Solution solution) async {
-    final result =
-        await showDialog<
-          ({
-            String name,
-            String direction,
-            String summary,
-            String source,
-            List<String> steps,
-          })
-        >(
-          context: context,
-          builder: (_) => SolutionFormDialog(existing: solution),
-        );
-    if (result == null) return;
-    store.editDraft(
-      solution.name,
-      source: result.source,
-      summary: result.summary,
-      steps: result.steps,
-    );
-  }
-
-  Future<void> _approve(BuildContext context, Solution solution) async {
-    final reviewer = await showReviewerDialog(context);
-    if (reviewer == null) return;
-    store.approveSolution(solution.name, reviewer: reviewer);
-  }
-
-  Future<void> _publishVersion(BuildContext context, Solution solution) async {
-    final result = await showPublishVersionDialog(
-      context,
-      nextVersion: solution.nextVersion,
-      initialSteps: solution.currentVersion.steps,
-    );
-    if (result == null) return;
-    store.publishVersion(solution.name, note: result.note, steps: result.steps);
   }
 }

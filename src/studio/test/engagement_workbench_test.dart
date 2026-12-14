@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 import 'package:qtconsult_studio/models/engagement.dart';
-import 'package:qtconsult_studio/models/solution.dart';
 import 'package:qtconsult_studio/screens/engagement_detail_screen.dart';
 import 'package:qtconsult_studio/screens/home_screen.dart';
 import 'package:qtconsult_studio/screens/solution_detail_screen.dart';
@@ -11,7 +11,7 @@ import 'package:qtconsult_studio/stores/workbench_store.dart';
 Engagement _engagement({
   String id = 'E1',
   String solution = '方案甲',
-  String solutionVersion = 'v1.0',
+  String client = '客户甲',
   String? owner = '林实施',
   EngagementStage stage = EngagementStage.delivery,
   List<EngagementStep> steps = const [],
@@ -22,8 +22,7 @@ Engagement _engagement({
   return Engagement(
     id: id,
     solution: solution,
-    solutionVersion: solutionVersion,
-    client: '客户甲',
+    client: client,
     owner: owner,
     dueAt: DateTime.now().add(const Duration(days: 3)),
     stage: stage,
@@ -36,28 +35,16 @@ Engagement _engagement({
 
 Solution _solution({
   String name = '方案甲',
-  SolutionStatus status = SolutionStatus.listed,
-  String source = 'https://example.test/source',
-  List<SolutionVersion>? versions,
+  String title = '方案甲',
+  String description = '一句话说明',
+  String content = '## 反馈\n\n- [ ] 第一步\n',
 }) {
   return Solution(
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e01',
     name: name,
-    direction: '工程交付',
-    summary: '一句话说明',
-    source: source,
-    status: status,
-    versions:
-        versions ??
-        [
-          SolutionVersion(
-            version: 'v1.0',
-            note: '初始上架',
-            by: '林实施',
-            reviewer: '周顾问',
-            publishedAt: DateTime.now(),
-            steps: const ['第一步'],
-          ),
-        ],
+    title: title,
+    description: description,
+    content: content,
   );
 }
 
@@ -99,7 +86,6 @@ void main() {
     final engagement = Engagement(
       id: 'E1',
       solution: '方案',
-      solutionVersion: 'v1.0',
       client: '客户',
       owner: null,
       dueAt: DateTime(2026, 12, 17, 12),
@@ -109,7 +95,6 @@ void main() {
     final late = Engagement(
       id: 'E2',
       solution: '方案',
-      solutionVersion: 'v1.0',
       client: '客户',
       owner: null,
       dueAt: DateTime(2026, 12, 11, 12),
@@ -146,50 +131,51 @@ void main() {
     );
   });
 
-  test('方案状态机：无来源不能提交评审，版本只增不改', () {
-    final solution = _solution(
-      name: 'AI 编程工作流',
-      status: SolutionStatus.draft,
-      source: '',
+  test('方案模型走标准库契约：校验、生成 id 与同名保护', () {
+    final store = WorkbenchStore(engagements: const [], solutions: const []);
+    expect(
+      () => store.registerSolution(
+        const Solution(
+          id: '',
+          name: 'vibe-coding-workflow',
+          title: '',
+          description: '',
+          content: '正文',
+        ),
+      ),
+      throwsA(isA<ValidationError>()),
     );
-    final store = WorkbenchStore(engagements: const [], solutions: [solution]);
 
-    store.submitReview(solution.name);
-    expect(solution.status, SolutionStatus.draft);
-
-    store.editDraft(
-      solution.name,
-      source: 'https://example.test/source',
-      summary: '说明',
-      steps: const ['一', '二'],
+    const input = Solution(
+      id: '',
+      name: 'vibe-coding-workflow',
+      title: 'AI 编程工作流',
+      description: '把 AI 编程工作流落到团队日常开发里。',
+      content: '## 反馈\n\n- [ ] 换人能只照手册跑通。\n',
     );
-    store.submitReview(solution.name);
-    expect(solution.status, SolutionStatus.review);
-
-    store.rejectSolution(solution.name);
-    expect(solution.status, SolutionStatus.draft);
-    store.submitReview(solution.name);
-    store.approveSolution(solution.name, reviewer: '周顾问');
-    expect(solution.status, SolutionStatus.listed);
-    expect(solution.currentVersion.reviewer, '周顾问');
-
-    store.publishVersion(
-      solution.name,
-      note: '补步骤',
-      steps: const ['一', '二', '三'],
+    store.registerSolution(input);
+    final stored = store.solutionByName('vibe-coding-workflow')!;
+    expect(
+      RegExp(
+        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      ).hasMatch(stored.id),
+      isTrue,
     );
-    expect(solution.versions.length, 2);
-    expect(solution.currentVersion.version, 'v1.1');
-    expect(solution.versionOf('v1.0').steps, ['一', '二']);
+    expect(stored.title, 'AI 编程工作流');
+    expect(stored.criteria, ['换人能只照手册跑通。']);
+    expect(store.solutionAuthorOf('vibe-coding-workflow'), '林实施');
 
-    store.offlineSolution(solution.name);
-    expect(solution.status, SolutionStatus.offline);
-    store.relistSolution(solution.name);
-    expect(solution.status, SolutionStatus.listed);
-    store.deprecateSolution(solution.name);
-    expect(solution.status, SolutionStatus.deprecated);
-    store.relistSolution(solution.name);
-    expect(solution.status, SolutionStatus.deprecated);
+    store.registerSolution(
+      const Solution(
+        id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e99',
+        name: 'vibe-coding-workflow',
+        title: '重复登记',
+        description: '',
+        content: '正文',
+      ),
+    );
+    expect(store.solutions.length, 1);
+    expect(store.solutionByName('vibe-coding-workflow')!.title, 'AI 编程工作流');
   });
 
   testWidgets('工作空间默认只显示待我处理，点开进详情', (tester) async {
@@ -434,20 +420,7 @@ void main() {
   });
 
   testWidgets('同一实施按身份切换当前工作：FDE、方案作者与管理者', (tester) async {
-    final solution = _solution(
-      name: '方案甲',
-      status: SolutionStatus.listed,
-      versions: [
-        SolutionVersion(
-          version: 'v1.0',
-          note: '初始上架',
-          by: '周顾问',
-          reviewer: '林实施',
-          publishedAt: DateTime.now(),
-          steps: const ['第一步'],
-        ),
-      ],
-    );
+    final solution = _solution(name: '方案甲', title: '方案甲');
     final pendingFeedback = _engagement(
       stage: EngagementStage.feedback,
       deliverables: const [
@@ -466,25 +439,37 @@ void main() {
 
     await _openDetail(
       tester,
-      WorkbenchStore(engagements: [pendingFeedback], solutions: [solution]),
+      WorkbenchStore(
+        engagements: [pendingFeedback],
+        solutions: [solution],
+        solutionAuthors: const {'方案甲': '周顾问'},
+      ),
       'E1',
     );
     expect(find.widgetWithText(FilledButton, '提交实施反馈'), findsOneWidget);
 
     await _openDetail(
       tester,
-      WorkbenchStore(engagements: [withFeedback], solutions: [solution]),
+      WorkbenchStore(
+        engagements: [withFeedback],
+        solutions: [solution],
+        solutionAuthors: const {'方案甲': '周顾问'},
+      ),
       'E1',
       actor: '周顾问',
     );
     expect(find.text('评估实施反馈：客户甲'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, '评估实施反馈'));
     await tester.pumpAndSettle();
-    expect(find.text('版本历史'), findsOneWidget);
+    expect(find.text('方案正文'), findsOneWidget);
 
     await _openDetail(
       tester,
-      WorkbenchStore(engagements: [withFeedback], solutions: [solution]),
+      WorkbenchStore(
+        engagements: [withFeedback],
+        solutions: [solution],
+        solutionAuthors: const {'方案甲': '周顾问'},
+      ),
       'E1',
       actor: '王管理',
     );
@@ -494,23 +479,10 @@ void main() {
     expect(find.widgetWithText(FilledButton, '提交实施反馈'), findsNothing);
   });
 
-  testWidgets('首页侧边导航只列工作关系分区，方案动作融入工作项', (tester) async {
-    final solution = _solution(
-      name: 'AI 编程工作流',
-      status: SolutionStatus.draft,
-      source: '',
-      versions: [
-        SolutionVersion(
-          version: 'v0.1',
-          note: '初始草稿',
-          by: '林实施',
-          steps: const ['梳理流程'],
-        ),
-      ],
-    );
+  testWidgets('首页侧边导航只列工作关系分区，登记挂底部', (tester) async {
     final store = WorkbenchStore(
       engagements: [_engagement()],
-      solutions: [solution],
+      solutions: [_solution()],
     );
     await tester.pumpWidget(MaterialApp(home: HomeScreen(store: store)));
     await tester.pumpAndSettle();
@@ -527,56 +499,38 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('nav-onMe-count')),
-        matching: find.text('2'),
+        matching: find.text('1'),
       ),
       findsOneWidget,
     );
     expect(find.text('补充交付物：客户甲'), findsOneWidget);
-    expect(find.text('完善方案来源：AI 编程工作流'), findsOneWidget);
+    expect(find.textContaining('方案来源'), findsNothing);
 
     await tester.tap(find.widgetWithText(ListTile, '待认领'));
     await tester.pumpAndSettle();
     expect(find.text('补充交付物：客户甲'), findsNothing);
     expect(find.text('没有待认领的事'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(ListTile, '待我处理'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('完善方案来源：AI 编程工作流'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('来源档案未登记'), findsOneWidget);
-    expect(find.text('版本历史'), findsOneWidget);
   });
 
   testWidgets('侧边导航按工作关系分开计数，等待他人与团队待认领不混在一起', (tester) async {
-    final waiting = _solution(
-      name: '待周顾问评审',
-      status: SolutionStatus.review,
-      versions: [
-        SolutionVersion(
-          version: 'v1.0',
-          note: '待评审',
-          by: '林实施',
-          reviewer: '周顾问',
-          steps: const ['一步'],
-        ),
-      ],
-    );
-    final unassigned = _solution(
-      name: '未指派评审',
-      status: SolutionStatus.review,
-      versions: [
-        SolutionVersion(
-          version: 'v1.0',
-          note: '待评审',
-          by: '周顾问',
-          steps: const ['一步'],
-        ),
-      ],
-    );
     final store = WorkbenchStore(
-      engagements: [_engagement()],
-      solutions: [waiting, unassigned],
+      engagements: [
+        _engagement(id: 'E-onme', stage: EngagementStage.delivery),
+        _engagement(
+          id: 'E-wait',
+          client: '林实施',
+          owner: '周顾问',
+          stage: EngagementStage.acceptance,
+          deliverables: const [
+            Deliverable(id: 'd1', name: '交付文档', type: '文档', url: ''),
+          ],
+        ),
+        _engagement(
+          id: 'E-unassigned',
+          owner: null,
+          stage: EngagementStage.matching,
+        ),
+      ],
     );
     await tester.pumpWidget(MaterialApp(home: HomeScreen(store: store)));
     await tester.pumpAndSettle();
@@ -595,18 +549,18 @@ void main() {
       );
     }
     expect(find.text('补充交付物：客户甲'), findsOneWidget);
-    expect(find.text('评审方案：待周顾问评审'), findsNothing);
-    expect(find.text('评审方案：未指派评审'), findsNothing);
+    expect(find.text('填写验收结论：林实施'), findsNothing);
+    expect(find.text('确认方案并推进：客户甲'), findsNothing);
 
     await tester.tap(find.widgetWithText(ListTile, '等待他人'));
     await tester.pumpAndSettle();
-    expect(find.text('评审方案：待周顾问评审'), findsOneWidget);
+    expect(find.text('填写验收结论：林实施'), findsOneWidget);
     expect(find.text('补充交付物：客户甲'), findsNothing);
 
     await tester.tap(find.widgetWithText(ListTile, '待认领'));
     await tester.pumpAndSettle();
-    expect(find.text('评审方案：未指派评审'), findsOneWidget);
-    expect(find.text('评审方案：待周顾问评审'), findsNothing);
+    expect(find.text('确认方案并推进：客户甲'), findsOneWidget);
+    expect(find.text('填写验收结论：林实施'), findsNothing);
   });
 
   testWidgets('暂无待办不再占一级导航，在待我处理底部作为次要区出现', (tester) async {
@@ -623,110 +577,73 @@ void main() {
     expect(find.text('方案甲 · 客户甲'), findsOneWidget);
   });
 
-  testWidgets('草稿补来源后可提交评审、上架并发布新版本', (tester) async {
-    final solution = _solution(
-      name: 'AI 编程工作流',
-      status: SolutionStatus.draft,
-      source: '',
-      versions: [
-        SolutionVersion(
-          version: 'v0.1',
-          note: '初始草稿',
-          by: '林实施',
-          steps: const ['梳理流程'],
-        ),
-      ],
-    );
-    final store = WorkbenchStore(engagements: const [], solutions: [solution]);
-    await _openSolution(tester, store, solution.name);
-
-    expect(find.text('来源档案未登记'), findsOneWidget);
-    var submit = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, '提交评审'),
-    );
-    expect(submit.onPressed, isNull);
-
-    await tester.tap(find.widgetWithText(FilledButton, '编辑草稿'));
+  testWidgets('登记新方案走标准库契约，校验与详情展示一致', (tester) async {
+    final store = WorkbenchStore(engagements: const []);
+    await tester.pumpWidget(MaterialApp(home: HomeScreen(store: store)));
     await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '登记新方案'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '登记'));
+    await tester.pumpAndSettle();
+    expect(find.text('请填写方案标识'), findsOneWidget);
+
     await tester.enterText(
-      find.widgetWithText(TextField, '来源档案位置'),
-      'https://example.test/source',
+      find.widgetWithText(TextField, '方案标识（name）'),
+      'vibe-coding-trial',
     );
-    await tester.tap(find.widgetWithText(FilledButton, '保存草稿'));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('来源：https://example.test/source'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.widgetWithText(OutlinedButton, '提交评审'));
-    await tester.pumpAndSettle();
-    expect(find.text('待评审'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(FilledButton, '评审通过并上架'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, '评审人'), '周顾问');
-    await tester.tap(find.widgetWithText(FilledButton, '通过并上架'));
-    await tester.pumpAndSettle();
-    expect(find.text('已上架'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(FilledButton, '发布新版本'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, '变更说明'), '试点后补边界说明');
+    await tester.enterText(find.widgetWithText(TextField, '标题'), 'AI 编程试点');
     await tester.enterText(
-      find.widgetWithText(TextField, '步骤清单（每行一条）'),
-      '梳理流程\n补边界说明',
+      find.widgetWithText(TextField, '一句话说明'),
+      '把 AI 编程工作流落到试点团队。',
     );
-    await tester.tap(find.widgetWithText(FilledButton, '发布'));
+    await tester.enterText(
+      find.widgetWithText(TextField, '正文（Markdown）'),
+      '## 处方\n\n1. 选工具\n\n## 反馈\n\n- [ ] 换人能只照手册跑通。\n',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '登记'));
     await tester.pumpAndSettle();
 
-    expect(store.solutionByName(solution.name)!.currentVersion.version, 'v0.2');
-    expect(
-      store.solutionByName(solution.name)!.currentVersion.note,
-      '试点后补边界说明',
-    );
-    expect(find.textContaining('当前 v0.2'), findsOneWidget);
+    final stored = store.solutionByName('vibe-coding-trial');
+    expect(stored, isNotNull);
+    expect(stored!.id, isNotEmpty);
+    expect(stored.criteria, ['换人能只照手册跑通。']);
+
+    await _openSolution(tester, store, 'vibe-coding-trial');
+    expect(find.text('AI 编程试点'), findsOneWidget);
+    expect(find.text('vibe-coding-trial'), findsOneWidget);
+    expect(find.text('方案正文'), findsOneWidget);
+    expect(find.text('验收标准'), findsOneWidget);
+    expect(find.text('· 换人能只照手册跑通。'), findsOneWidget);
   });
 
-  testWidgets('Engagement 详情显示锁定版本与方案新版，并可跳到方案', (tester) async {
+  testWidgets('Engagement 详情显示方案依据与验收标准，并可跳到方案', (tester) async {
     final solution = _solution(
-      name: '工程生命周期交付',
-      versions: [
-        SolutionVersion(
-          version: 'v1.0',
-          note: '初始上架',
-          by: '林实施',
-          reviewer: '周顾问',
-          publishedAt: DateTime.now(),
-          steps: const ['第一步'],
-        ),
-        SolutionVersion(
-          version: 'v1.1',
-          note: '补回滚预案',
-          by: '林实施',
-          reviewer: '周顾问',
-          publishedAt: DateTime.now(),
-          steps: const ['第一步', '第二步'],
-        ),
-      ],
+      name: 'devops-engineering-delivery',
+      title: '工程生命周期交付',
+      description: '把一个工程从规划到监控按阶段逐项交付。',
+      content: '## 处方\n\n1. 第一步\n\n## 反馈\n\n- [ ] 部署与运维有监控告警。\n',
     );
     final store = WorkbenchStore(
-      engagements: [_engagement(solution: '工程生命周期交付', solutionVersion: 'v1.0')],
+      engagements: [_engagement(solution: 'devops-engineering-delivery')],
       solutions: [solution],
+      solutionAuthors: const {'devops-engineering-delivery': '林实施'},
     );
     await _openDetail(tester, store, 'E1');
 
     await tester.scrollUntilVisible(
-      find.text('当前已发 v1.1'),
+      find.text('验收标准'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('方案版本 v1.0'), findsOneWidget);
-    expect(find.text('当前已发 v1.1'), findsOneWidget);
+    expect(find.text('方案依据'), findsOneWidget);
+    expect(find.text('工程生命周期交付'), findsOneWidget);
+    expect(find.text('把一个工程从规划到监控按阶段逐项交付。'), findsOneWidget);
+    expect(find.text('· 部署与运维有监控告警。'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, '查看方案'));
     await tester.pumpAndSettle();
 
-    expect(find.text('版本历史'), findsOneWidget);
-    expect(find.text('发布新版本'), findsOneWidget);
+    expect(find.text('方案正文'), findsOneWidget);
+    expect(find.text('验收标准'), findsOneWidget);
   });
 }

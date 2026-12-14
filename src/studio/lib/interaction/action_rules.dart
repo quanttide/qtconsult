@@ -1,5 +1,4 @@
 import '../models/engagement.dart';
-import '../models/solution.dart';
 import 'work_item.dart';
 
 /// 一条动作规则：动作类型、界面名称与对应领域命令。
@@ -29,7 +28,7 @@ class ActionRule {
   final String command;
 }
 
-/// Engagement 与 Solution 的动作规则目录。
+/// Engagement 的动作规则目录。
 const actionRules = <ActionRule>[
   ActionRule(
     id: 'engagement.advance_stage',
@@ -66,34 +65,6 @@ const actionRules = <ActionRule>[
     label: '提交实施反馈',
     command: 'SubmitFeedback',
   ),
-  ActionRule(
-    id: 'solution.add_source',
-    resourceType: ResourceType.solution,
-    actionType: 'add_source',
-    label: '补来源档案',
-    command: 'EditSolutionDraft',
-  ),
-  ActionRule(
-    id: 'solution.submit_review',
-    resourceType: ResourceType.solution,
-    actionType: 'submit_review',
-    label: '提交评审',
-    command: 'SubmitSolutionReview',
-  ),
-  ActionRule(
-    id: 'solution.review',
-    resourceType: ResourceType.solution,
-    actionType: 'review_solution',
-    label: '评审方案',
-    command: 'ReviewSolution',
-  ),
-  ActionRule(
-    id: 'solution.publish_version',
-    resourceType: ResourceType.solution,
-    actionType: 'publish_version',
-    label: '发布新版本',
-    command: 'PublishSolutionVersion',
-  ),
 ];
 
 /// 按规则标识查找动作规则。
@@ -104,7 +75,6 @@ ActionRule actionRuleById(String id) =>
 List<String> blockersForAction({
   required String ruleId,
   Engagement? engagement,
-  Solution? solution,
 }) {
   switch (ruleId) {
     case 'engagement.advance_stage':
@@ -114,7 +84,6 @@ List<String> blockersForAction({
       return block == null ? const [] : [block];
     case 'engagement.add_quote_deliverable':
     case 'engagement.add_deliverable':
-    case 'solution.add_source':
       return const [];
     case 'engagement.fill_acceptance':
       if (engagement == null) return const ['实施不存在'];
@@ -126,23 +95,6 @@ List<String> blockersForAction({
     case 'engagement.submit_feedback':
       if (engagement == null) return const ['实施不存在'];
       if (!engagement.accepted) return const ['验收尚未通过'];
-      return const [];
-    case 'solution.submit_review':
-      if (solution == null) return const ['方案不存在'];
-      if (solution.status != SolutionStatus.draft) return const ['当前状态不是草稿'];
-      if (!solution.hasSource) return const ['来源未登记'];
-      return const [];
-    case 'solution.review':
-      if (solution == null) return const ['方案不存在'];
-      if (solution.status != SolutionStatus.review) {
-        return const ['当前状态不是待评审'];
-      }
-      return const [];
-    case 'solution.publish_version':
-      if (solution == null) return const ['方案不存在'];
-      if (solution.status != SolutionStatus.listed) {
-        return const ['只有已上架方案可以发布新版本'];
-      }
       return const [];
     default:
       return const [];

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 import 'package:qtconsult_studio/interaction/engagement_work_context.dart';
 import 'package:qtconsult_studio/models/engagement.dart';
-import 'package:qtconsult_studio/models/solution.dart';
 
 Engagement _engagement({
   EngagementStage stage = EngagementStage.matching,
@@ -12,7 +12,6 @@ Engagement _engagement({
   return Engagement(
     id: 'E1',
     solution: '方案甲',
-    solutionVersion: 'v1.0',
     client: '客户甲',
     owner: '林实施',
     dueAt: DateTime(2026, 12, 20),
@@ -23,34 +22,21 @@ Engagement _engagement({
   );
 }
 
-Solution _solution({String by = '林实施'}) {
-  return Solution(
-    name: '方案甲',
-    direction: '工程交付',
-    summary: '一句话说明',
-    source: 'https://example.test/source',
-    status: SolutionStatus.listed,
-    versions: [
-      SolutionVersion(
-        version: 'v1.0',
-        note: '初始上架',
-        by: by,
-        reviewer: '林实施',
-        publishedAt: DateTime(2026, 12, 1),
-        steps: const ['第一步'],
-      ),
-    ],
-  );
-}
+const _solution = Solution(
+  id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e01',
+  name: '方案甲',
+  title: '方案甲',
+  description: '一句话说明',
+  content: '## 反馈\n\n- [ ] 第一步\n',
+);
 
 void main() {
   final now = DateTime(2026, 12, 14, 12);
 
   test('四个阶段的主任务都来自投影工作项，完成条件明确', () {
-    final solution = _solution();
     final matching = buildEngagementWorkContext(
       engagement: _engagement(stage: EngagementStage.matching),
-      solution: solution,
+      solution: _solution,
       actor: '林实施',
       evaluatedAt: now,
     );
@@ -62,7 +48,7 @@ void main() {
 
     final delivery = buildEngagementWorkContext(
       engagement: _engagement(stage: EngagementStage.delivery),
-      solution: solution,
+      solution: _solution,
       actor: '林实施',
       evaluatedAt: now,
     );
@@ -77,7 +63,7 @@ void main() {
           Deliverable(id: 'd1', name: '交付文档', type: '文档', url: ''),
         ],
       ),
-      solution: solution,
+      solution: _solution,
       actor: '林实施',
       evaluatedAt: now,
     );
@@ -93,7 +79,7 @@ void main() {
         ],
         acceptances: const [Acceptance(passed: true, conclusion: '通过')],
       ),
-      solution: solution,
+      solution: _solution,
       actor: '林实施',
       evaluatedAt: now,
     );
@@ -103,7 +89,6 @@ void main() {
   });
 
   test('同一反馈阶段按身份分成 FDE、方案作者与只读视角', () {
-    final solution = _solution(by: '周顾问');
     final pending = _engagement(
       stage: EngagementStage.feedback,
       deliverables: const [
@@ -113,9 +98,10 @@ void main() {
     );
     final fde = buildEngagementWorkContext(
       engagement: pending,
-      solution: solution,
+      solution: _solution,
       actor: '林实施',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(fde.role, EngagementViewerRole.fde);
     expect(fde.actionLabel, '提交实施反馈');
@@ -124,9 +110,10 @@ void main() {
 
     final waitingAuthor = buildEngagementWorkContext(
       engagement: pending,
-      solution: solution,
+      solution: _solution,
       actor: '周顾问',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(waitingAuthor.role, EngagementViewerRole.author);
     expect(waitingAuthor.title, '等待实施反馈：客户甲');
@@ -144,9 +131,10 @@ void main() {
     );
     final author = buildEngagementWorkContext(
       engagement: submitted,
-      solution: solution,
+      solution: _solution,
       actor: '周顾问',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(author.role, EngagementViewerRole.author);
     expect(author.title, '评估实施反馈：客户甲');
@@ -156,9 +144,10 @@ void main() {
 
     final observer = buildEngagementWorkContext(
       engagement: submitted,
-      solution: solution,
+      solution: _solution,
       actor: '王管理',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(observer.role, EngagementViewerRole.observer);
     expect(observer.title, '查看反馈进展：客户甲');
@@ -168,7 +157,6 @@ void main() {
   });
 
   test('沉淀阶段没有实施者待办，作者仍可评估已提交的反馈', () {
-    final solution = _solution(by: '周顾问');
     final settled = _engagement(
       stage: EngagementStage.settlement,
       deliverables: const [
@@ -179,27 +167,30 @@ void main() {
     );
     final fde = buildEngagementWorkContext(
       engagement: settled,
-      solution: solution,
+      solution: _solution,
       actor: '林实施',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(fde.title, '当前没有待推进的工作');
     expect(fde.actionLabel, isNull);
 
     final author = buildEngagementWorkContext(
       engagement: settled,
-      solution: solution,
+      solution: _solution,
       actor: '周顾问',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(author.role, EngagementViewerRole.author);
     expect(author.actionLabel, '评估实施反馈');
 
     final observer = buildEngagementWorkContext(
       engagement: settled,
-      solution: solution,
+      solution: _solution,
       actor: '王管理',
       evaluatedAt: now,
+      solutionAuthor: '周顾问',
     );
     expect(observer.role, EngagementViewerRole.observer);
     expect(observer.title, '查看项目沉淀：客户甲');

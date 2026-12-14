@@ -1,5 +1,4 @@
 import '../models/engagement.dart';
-import '../models/solution.dart';
 import 'action_rules.dart';
 import 'work_item.dart';
 
@@ -53,14 +52,11 @@ class ActorWorkItem {
 /// 从领域事实投影工作项；不计算风险和 actor 过滤。
 List<WorkItem> projectWorkItems({
   required List<Engagement> engagements,
-  required List<Solution> solutions,
   List<ResponsibilityAssignment> assignments = const [],
 }) {
   return [
     for (final engagement in engagements)
       ..._projectEngagement(engagement, assignments),
-    for (final solution in solutions)
-      ..._projectSolution(solution, assignments),
   ];
 }
 
@@ -111,7 +107,6 @@ List<ActorWorkItem> workspaceForActor(List<WorkItem> items, String actor) {
 /// 完整投影链：领域事实 → 工作项 → actor 过滤 → 风险评估 → 工作空间视图。
 List<ActorWorkItem> buildWorkspace({
   required List<Engagement> engagements,
-  required List<Solution> solutions,
   required String actor,
   required DateTime evaluatedAt,
   List<ResponsibilityAssignment> assignments = const [],
@@ -119,7 +114,6 @@ List<ActorWorkItem> buildWorkspace({
 }) {
   final items = projectWorkItems(
     engagements: engagements,
-    solutions: solutions,
     assignments: assignments,
   );
   final risked = evaluateWorkItemRisks(
@@ -328,84 +322,6 @@ Iterable<WorkItem> _projectEngagement(
   }
 }
 
-Iterable<WorkItem> _projectSolution(
-  Solution solution,
-  List<ResponsibilityAssignment> assignments,
-) sync* {
-  final author =
-      _assigned(
-        assignments,
-        resourceType: ResourceType.solution,
-        resourceId: solution.name,
-        role: 'author',
-      ) ??
-      solution.currentVersion.by;
-  final reviewer =
-      _assigned(
-        assignments,
-        resourceType: ResourceType.solution,
-        resourceId: solution.name,
-        role: 'reviewer',
-      ) ??
-      solution.currentVersion.reviewer;
-  final sources = [
-    ResourceRef(resourceType: ResourceType.solution, resourceId: solution.name),
-  ];
-
-  switch (solution.status) {
-    case SolutionStatus.draft:
-      if (!solution.hasSource) {
-        yield _build(
-          ruleId: 'solution.add_source',
-          resourceId: solution.name,
-          title: '完善方案来源：${solution.name}',
-          description: '来源档案未登记，无来源不能提交评审',
-          sources: sources,
-          assignment: WorkItemResponsibility(assignee: author),
-          deadline: null,
-          solution: solution,
-        );
-        return;
-      }
-      yield _build(
-        ruleId: 'solution.submit_review',
-        resourceId: solution.name,
-        title: '提交方案评审：${solution.name}',
-        description: '${solution.currentVersion.version} 待提交评审',
-        sources: sources,
-        assignment: WorkItemResponsibility(assignee: author),
-        deadline: null,
-        solution: solution,
-      );
-      return;
-    case SolutionStatus.review:
-      yield _build(
-        ruleId: 'solution.review',
-        resourceId: solution.name,
-        title: '评审方案：${solution.name}',
-        description: '待评审 ${solution.currentVersion.version}',
-        sources: [
-          ...sources,
-          ResourceRef(
-            resourceType: ResourceType.solutionVersion,
-            resourceId: '${solution.name}@${solution.currentVersion.version}',
-          ),
-        ],
-        assignment: WorkItemResponsibility(
-          assignee: reviewer,
-          participants: [author],
-        ),
-        deadline: null,
-        solution: solution,
-      );
-      return;
-    case SolutionStatus.listed:
-    case SolutionStatus.offline:
-    case SolutionStatus.deprecated:
-      return;
-  }
-}
-
 WorkItem _build({
   required String ruleId,
   required String resourceId,
@@ -415,14 +331,9 @@ WorkItem _build({
   required WorkItemResponsibility assignment,
   required DateTime? deadline,
   Engagement? engagement,
-  Solution? solution,
 }) {
   final rule = actionRuleById(ruleId);
-  final blockedBy = blockersForAction(
-    ruleId: rule.id,
-    engagement: engagement,
-    solution: solution,
-  );
+  final blockedBy = blockersForAction(ruleId: rule.id, engagement: engagement);
   return WorkItem(
     id: '${rule.id}:$resourceId',
     title: title,

@@ -397,6 +397,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "2.2.0"
+  quanttide_consult:
+    dependency: "direct main"
+    description:
+      name: quanttide_consult
+      sha256: ca0737ba2ad7777548366d74bdb2f166da4dbb0f85dc5d78bdc6e8a91988f3e7
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0-alpha.2"
   quanttide_project:
     dependency: "direct main"
     description:
@@ -405,15 +413,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "0.2.0"
-  quanttide_tech:
-    dependency: "direct main"
-    description:
-      path: "packages/dart"
-      ref: "21d6756e8507518a6c2738eba33c8b5d9d243eb2"
-      resolved-ref: "21d6756e8507518a6c2738eba33c8b5d9d243eb2"
-      url: "https://github.com/quanttide/quanttide-tech-toolkit.git"
-    source: git
-    version: "0.1.0"
   sky_engine:
     dependency: transitive
     description: flutter

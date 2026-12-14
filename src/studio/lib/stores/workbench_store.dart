@@ -1,20 +1,26 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
+import 'package:quanttide_consult/quanttide_consult.dart';
 
 import '../models/engagement.dart';
-import '../models/solution.dart';
 
 const _currentUser = '林实施';
-const _defaultReviewer = '周顾问';
 
-/// 工作台内存台账：方案、版本与 Engagement 共用一份内存状态。
+/// 工作台内存台账：方案与 Engagement 共用一份内存状态。
 class WorkbenchStore extends ChangeNotifier {
   /// 构造台账；不传时装载样例数据。
-  WorkbenchStore({List<Engagement>? engagements, List<Solution>? solutions})
-    : _engagements = engagements ?? seedEngagements(DateTime.now()),
-      _solutions = solutions ?? seedSolutions(DateTime.now());
+  WorkbenchStore({
+    List<Engagement>? engagements,
+    List<Solution>? solutions,
+    Map<String, String>? solutionAuthors,
+  }) : _engagements = engagements ?? seedEngagements(DateTime.now()),
+       _solutions = [...(solutions ?? seedSolutions())],
+       _solutionAuthors = {...(solutionAuthors ?? seedSolutionAuthors())};
 
   final List<Engagement> _engagements;
   final List<Solution> _solutions;
+  final Map<String, String> _solutionAuthors;
   int _seq = 100;
 
   /// 全部 Engagement。
@@ -31,13 +37,16 @@ class WorkbenchStore extends ChangeNotifier {
     return null;
   }
 
-  /// 按名称找方案。
+  /// 按方案名（`Solution.name`）找方案。
   Solution? solutionByName(String name) {
     for (final solution in _solutions) {
       if (solution.name == name) return solution;
     }
     return null;
   }
+
+  /// 方案作者；没有显式指派时为 null。
+  String? solutionAuthorOf(String name) => _solutionAuthors[name];
 
   /// 引用某方案的 Engagement。
   List<Engagement> engagementsForSolution(String name) => [
@@ -124,275 +133,170 @@ class WorkbenchStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 登记一个新方案草稿。
-  void registerSolution({
-    required String name,
-    required String direction,
-    required String summary,
-    required String source,
-    required List<String> steps,
-  }) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty || solutionByName(trimmed) != null) return;
-    _solutions.insert(
-      0,
-      Solution(
-        name: trimmed,
-        direction: direction,
-        summary: summary.trim(),
-        source: source.trim(),
-        status: SolutionStatus.draft,
-        versions: [
-          SolutionVersion(
-            version: 'v0.1',
-            note: '初始登记',
-            by: _currentUser,
-            steps: steps,
-          ),
-        ],
-      ),
+  /// 登记一份方案；id 为空时由台账生成，校验失败时抛 `ValidationError`。
+  void registerSolution(Solution solution) {
+    solution.validateForCreate();
+    if (solutionByName(solution.name) != null) return;
+    final stored = Solution(
+      id: solution.id.isEmpty ? _newId() : solution.id,
+      name: solution.name,
+      parent: solution.parent,
+      title: solution.title,
+      description: solution.description,
+      content: solution.content,
     );
-    notifyListeners();
-  }
-
-  /// 编辑草稿的方案说明、来源与当前版本步骤。
-  void editDraft(
-    String name, {
-    required String source,
-    required String summary,
-    required List<String> steps,
-  }) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.draft) return;
-    solution.source = source.trim();
-    solution.summary = summary.trim();
-    solution.currentVersion.steps
-      ..clear()
-      ..addAll(steps);
-    notifyListeners();
-  }
-
-  /// 草稿提交评审；无来源不能提交。
-  void submitReview(String name) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.draft) return;
-    if (!solution.hasSource) return;
-    solution.status = SolutionStatus.review;
-    notifyListeners();
-  }
-
-  /// 评审通过并上架当前版本。
-  void approveSolution(String name, {required String reviewer}) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.review) return;
-    if (reviewer.trim().isEmpty) return;
-    solution.currentVersion
-      ..reviewer = reviewer.trim()
-      ..publishedAt = DateTime.now();
-    solution.status = SolutionStatus.listed;
-    notifyListeners();
-  }
-
-  /// 评审打回草稿。
-  void rejectSolution(String name) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.review) return;
-    solution.status = SolutionStatus.draft;
-    notifyListeners();
-  }
-
-  /// 已上架方案发布新版本；版本只增不改。
-  void publishVersion(
-    String name, {
-    required String note,
-    required List<String> steps,
-  }) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.listed) return;
-    if (note.trim().isEmpty) return;
-    final next = solution.nextVersion;
-    solution.versions.add(
-      SolutionVersion(
-        version: next,
-        note: note.trim(),
-        by: _currentUser,
-        reviewer: _defaultReviewer,
-        publishedAt: DateTime.now(),
-        steps: steps,
-      ),
-    );
-    notifyListeners();
-  }
-
-  /// 下架已上架方案。
-  void offlineSolution(String name) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.listed) return;
-    solution.status = SolutionStatus.offline;
-    notifyListeners();
-  }
-
-  /// 重新上架已下架方案。
-  void relistSolution(String name) {
-    final solution = solutionByName(name);
-    if (solution == null || solution.status != SolutionStatus.offline) return;
-    solution.status = SolutionStatus.listed;
-    notifyListeners();
-  }
-
-  /// 废弃方案；废弃是终态。
-  void deprecateSolution(String name) {
-    final solution = solutionByName(name);
-    if (solution == null) return;
-    if (solution.status != SolutionStatus.listed &&
-        solution.status != SolutionStatus.offline) {
-      return;
-    }
-    solution.status = SolutionStatus.deprecated;
+    _solutions.insert(0, stored);
+    _solutionAuthors[stored.name] = _currentUser;
     notifyListeners();
   }
 }
 
-/// 样例方案：覆盖已上架多版本、待评审与草稿三种状态。
-List<Solution> seedSolutions(DateTime now) => [
+String _newId() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// 样例方案作者：显式责任指派，不随方案正文下发。
+Map<String, String> seedSolutionAuthors() => const {
+  'devops-engineering-delivery': '林实施',
+  'business-research': '周顾问',
+  'talent-development': '林实施',
+  'vibe-working-platform': '林实施',
+  'requirement-clarification': '周顾问',
+  'vibe-coding-workflow': '林实施',
+};
+
+/// 样例方案：标准库 `Solution` 六字段契约。
+List<Solution> seedSolutions() => const [
   Solution(
-    name: '工程生命周期交付',
-    direction: '工程交付',
-    summary: '把一个工程从规划到监控按阶段逐项交付，每阶段有明确动作与验收。',
-    source:
-        'https://github.com/quanttide/quanttide-devops/blob/main/docs/handbook/stage/index.md',
-    status: SolutionStatus.listed,
-    versions: [
-      SolutionVersion(
-        version: 'v1.0',
-        note: '初始上架',
-        by: '林实施',
-        reviewer: '周顾问',
-        publishedAt: now.subtract(const Duration(days: 30)),
-        steps: const [
-          '规划：需求与任务管理',
-          '开发：子模块化开发管理',
-          '构建与发布：状态管理与版本发布',
-          '部署与运维：持续部署与日常监控',
-        ],
-      ),
-      SolutionVersion(
-        version: 'v1.1',
-        note: '发布补回滚预案、监控补告警，同步更新步骤清单',
-        by: '林实施',
-        reviewer: '周顾问',
-        publishedAt: now.subtract(const Duration(hours: 12)),
-        steps: const [
-          '规划：需求与任务管理',
-          '开发：子模块化开发管理',
-          '构建与发布：状态管理、版本发布与回滚预案',
-          '部署与运维：持续部署与运行监控告警',
-        ],
-      ),
-    ],
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e01',
+    name: 'devops-engineering-delivery',
+    title: '工程生命周期交付',
+    description: '把一个工程从规划到监控按阶段逐项交付，每阶段有明确动作与验收。',
+    content:
+        '## 困境\n\n'
+        '工程从规划到运维各阶段各自为政，交付缺口没有统一对照。\n\n'
+        '## 原因\n\n'
+        '缺少按阶段划分的共同动作与验收口径，问题只能靠个人经验补。\n\n'
+        '## 处方\n\n'
+        '按阶段逐项交付，每阶段有明确动作与验收。\n\n'
+        '1. 规划：需求与任务管理\n'
+        '2. 开发：子模块化开发管理\n'
+        '3. 构建与发布：状态管理、版本发布与回滚预案\n'
+        '4. 部署与运维：持续部署与运行监控告警\n\n'
+        '方法本体见 [咨询档案](https://github.com/quanttide/quanttide-devops/blob/main/docs/handbook/stage/index.md)。\n\n'
+        '## 反馈\n\n'
+        '- [ ] 每个阶段都有明确交付物与验收记录。\n'
+        '- [ ] 换人接手能只照手册跑通一次发布。\n',
   ),
   Solution(
-    name: '商务调研：从识别客户到项目启动',
-    direction: '商务接单',
-    summary: '售前阶段的完整走法，任何一项基石不明确都不进入报价。',
-    source:
-        'https://github.com/quanttide/quanttide-business/blob/main/docs/handbook/intro/clarify.md',
-    status: SolutionStatus.listed,
-    versions: [
-      SolutionVersion(
-        version: 'v1.0',
-        note: '初始上架',
-        by: '周顾问',
-        reviewer: '林实施',
-        publishedAt: now.subtract(const Duration(days: 40)),
-        steps: const ['识别客户与定义服务', '获取销售线索', '评估项目需求', '售前清单验收'],
-      ),
-    ],
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e02',
+    name: 'business-research',
+    title: '商务调研：从识别客户到项目启动',
+    description: '售前阶段的完整走法，任何一项基石不明确都不进入报价。',
+    content:
+        '## 困境\n\n'
+        '售前阶段跳步报价，项目启动后才发现需求、预算或边界没对齐。\n\n'
+        '## 原因\n\n'
+        '缺少统一的售前检查点，线索到报价之间没有可核对的基石。\n\n'
+        '## 处方\n\n'
+        '按售前流程逐项确认，基石不明确不进入报价。\n\n'
+        '1. 识别客户与定义服务\n'
+        '2. 获取销售线索\n'
+        '3. 评估项目需求\n'
+        '4. 售前清单验收\n\n'
+        '方法本体见 [咨询档案](https://github.com/quanttide/quanttide-business/blob/main/docs/handbook/intro/clarify.md)。\n\n'
+        '## 反馈\n\n'
+        '- [ ] 报价前售前清单逐项有结论。\n'
+        '- [ ] 项目启动后无需回头补售前确认。\n',
   ),
   Solution(
-    name: '人才培养体系',
-    direction: '人才培养与雇佣',
-    summary: '以真实业务为教材，在容错空间中完成从执行到思考再到带人的角色跃迁。',
-    source:
-        'https://github.com/quanttide/quanttide-human/blob/main/docs/handbook/training/index.md',
-    status: SolutionStatus.listed,
-    versions: [
-      SolutionVersion(
-        version: 'v1.0',
-        note: '初始上架',
-        by: '林实施',
-        reviewer: '周顾问',
-        publishedAt: now.subtract(const Duration(days: 40)),
-        steps: const ['以真实业务为教材', '渐进式授权，管理者兜底', '沉淀为带教手册'],
-      ),
-      SolutionVersion(
-        version: 'v1.1',
-        note: '依据实训基地实施反馈，手册补晋升通道一章',
-        by: '林实施',
-        reviewer: '周顾问',
-        publishedAt: now.subtract(const Duration(hours: 1)),
-        steps: const [
-          '以真实业务为教材',
-          '渐进式授权，管理者兜底',
-          '沉淀为带教手册',
-          '晋升通道：把晋升标准写进手册第三章',
-        ],
-      ),
-    ],
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e03',
+    name: 'talent-development',
+    title: '人才培养体系',
+    description: '以真实业务为教材，在容错空间中完成从执行到思考再到带人的角色跃迁。',
+    content:
+        '## 困境\n\n'
+        '新人只能跟着老同事边做边学，带不过来，教过的东西也留不下来。\n\n'
+        '## 原因\n\n'
+        '培养依赖在场的人，缺少以真实业务为教材的固定走法。\n\n'
+        '## 处方\n\n'
+        '以真实业务为教材，渐进授权，把经验沉淀成手册。\n\n'
+        '1. 以真实业务为教材\n'
+        '2. 渐进式授权，管理者兜底\n'
+        '3. 沉淀为带教手册\n'
+        '4. 晋升通道：把晋升标准写进手册第三章\n\n'
+        '方法本体见 [咨询档案](https://github.com/quanttide/quanttide-human/blob/main/docs/handbook/training/index.md)。\n\n'
+        '## 反馈\n\n'
+        '- [ ] 新人能只照带教手册完成一项真实任务。\n'
+        '- [ ] 带教过程沉淀出可复用的手册章节。\n',
   ),
   Solution(
-    name: 'AI 办公平台选择',
-    direction: '办公工作流',
-    summary: '企业 AI 办公升级改造的平台选型：WorkBuddy 是计算单元，腾讯文档是存储单元。',
-    source:
-        'https://github.com/quanttide/quanttide-profile-of-consulting-management/blob/main/vibe-working/platform-decision/index.md',
-    status: SolutionStatus.listed,
-    versions: [
-      SolutionVersion(
-        version: 'v0.1',
-        note: '初始上架（方案已形成，步骤随实施补充）',
-        by: '林实施',
-        reviewer: '周顾问',
-        publishedAt: now.subtract(const Duration(days: 20)),
-      ),
-    ],
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e04',
+    name: 'vibe-working-platform',
+    title: 'AI 办公平台选择',
+    description: '企业 AI 办公升级改造的平台选型：WorkBuddy 是计算单元，腾讯文档是存储单元。',
+    content:
+        '## 困境\n\n'
+        '公司想把 AI 装进日常办公，可选平台很多，说不清先选哪个、怎么配。\n\n'
+        '## 原因\n\n'
+        '计算、存储与连接器没有分开选型，买完账号却没人用。\n\n'
+        '## 处方\n\n'
+        '先选平台再把接进日常工作的走法做成方案。\n\n'
+        '1. 选平台：WorkBuddy 作计算单元、腾讯文档作存储单元\n'
+        '2. 做流程：把 AI 接进日常工作的具体走法做成可交付方案\n\n'
+        '方法本体见 [咨询档案](https://github.com/quanttide/quanttide-profile-of-consulting-management/blob/main/vibe-working/platform-decision/index.md)。\n\n'
+        '## 反馈\n\n'
+        '- [ ] 员工能让 AI 读写本人有权限的文档。\n'
+        '- [ ] 换人复核能只照方案跑通一次。\n',
   ),
   Solution(
-    name: '需求梳理五步',
-    direction: '需求与设计',
-    summary: '自下而上从素材归纳出用户故事地图，结构从素材浮现，不预设骨架再填内容。',
-    source:
-        'https://github.com/quanttide/quanttide-product/blob/main/docs/handbook/stage/clarify.md',
-    status: SolutionStatus.review,
-    versions: [
-      SolutionVersion(
-        version: 'v1.0',
-        note: '初始稿，待评审',
-        by: '周顾问',
-        steps: const [
-          '确定用户画像：一行定视角，不自行假设',
-          '收集素材：捕捉「用户要…」句式，保留来源',
-          '归纳层级：活动、任务、故事细节三层',
-          '人工调整：人调层级与颗粒度，反馈给 AI',
-          '评审确认：主线清晰、视角一致、素材无遗漏',
-        ],
-      ),
-    ],
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e05',
+    name: 'requirement-clarification',
+    title: '需求梳理五步',
+    description: '自下而上从素材归纳出用户故事地图，结构从素材浮现，不预设骨架再填内容。',
+    content:
+        '## 困境\n\n'
+        '需求讨论靠拍脑袋列功能，结构预设后再填内容，遗漏真实诉求。\n\n'
+        '## 原因\n\n'
+        '素材没有被完整收集与归纳，视角与颗粒度没有对齐。\n\n'
+        '## 处方\n\n'
+        '自下而上从素材归纳用户故事地图。\n\n'
+        '1. 确定用户画像：一行定视角，不自行假设\n'
+        '2. 收集素材：捕捉「用户要…」句式，保留来源\n'
+        '3. 归纳层级：活动、任务、故事细节三层\n'
+        '4. 人工调整：人调层级与颗粒度，反馈给 AI\n'
+        '5. 评审确认：主线清晰、视角一致、素材无遗漏\n\n'
+        '方法本体见 [咨询档案](https://github.com/quanttide/quanttide-product/blob/main/docs/handbook/stage/clarify.md)。\n\n'
+        '## 反馈\n\n'
+        '- [ ] 故事地图每一条都能追到原始素材。\n'
+        '- [ ] 评审时无需回头追问用户画像。\n',
   ),
   Solution(
-    name: 'AI 编程工作流',
-    direction: '办公工作流',
-    summary: '把 AI 编程工作流落到团队日常开发里：选工具、定边界、跑试点。',
-    source: '',
-    status: SolutionStatus.draft,
-    versions: [
-      SolutionVersion(
-        version: 'v0.1',
-        note: '初始草稿',
-        by: '林实施',
-        steps: const ['梳理团队研发流程与 AI 可介入点', '选定代码助手与权限边界', '试点团队落地并收集问题'],
-      ),
-    ],
+    id: '6f1c2a9e-3b4d-4c8a-9e2f-7a5b1d3c6e06',
+    name: 'vibe-coding-workflow',
+    title: 'AI 编程工作流',
+    description: '把 AI 编程工作流落到团队日常开发里：选工具、定边界、跑试点。',
+    content:
+        '## 困境\n\n'
+        '团队想把 AI 编程用起来，但选工具、权限边界与试点没有统一走法。\n\n'
+        '## 原因\n\n'
+        '把工具采购当成起点，缺少从研发流程到试点的落地步骤。\n\n'
+        '## 处方\n\n'
+        '按团队研发流程落 AI 编程工作流。\n\n'
+        '1. 梳理团队研发流程与 AI 可介入点\n'
+        '2. 选定代码助手与权限边界\n'
+        '3. 试点团队落地并收集问题\n\n'
+        '## 反馈\n\n'
+        '- [ ] 试点团队能只照手册完成一次改动并上线。\n'
+        '- [ ] 权限边界经复核不会越权读仓库。\n',
   ),
 ];
 
@@ -400,8 +304,7 @@ List<Solution> seedSolutions(DateTime now) => [
 List<Engagement> seedEngagements(DateTime now) => [
   Engagement(
     id: 'EG-01',
-    solution: 'AI 办公平台选择',
-    solutionVersion: 'v0.1',
+    solution: 'vibe-working-platform',
     client: 'CEO 办公室',
     owner: '林实施',
     dueAt: now.add(const Duration(days: 8)),
@@ -429,8 +332,7 @@ List<Engagement> seedEngagements(DateTime now) => [
   ),
   Engagement(
     id: 'EG-02',
-    solution: '工程生命周期交付',
-    solutionVersion: 'v1.0',
+    solution: 'devops-engineering-delivery',
     client: '实训基地',
     owner: null,
     dueAt: now.add(const Duration(days: 21)),
@@ -444,8 +346,7 @@ List<Engagement> seedEngagements(DateTime now) => [
   ),
   Engagement(
     id: 'EG-03',
-    solution: '商务调研：从识别客户到项目启动',
-    solutionVersion: 'v1.0',
+    solution: 'business-research',
     client: '示例销售企业',
     owner: '周顾问',
     dueAt: now.subtract(const Duration(days: 2)),
@@ -473,8 +374,7 @@ List<Engagement> seedEngagements(DateTime now) => [
   ),
   Engagement(
     id: 'EG-04',
-    solution: '人才培养体系',
-    solutionVersion: 'v1.0',
+    solution: 'talent-development',
     client: '实训基地',
     owner: '林实施',
     dueAt: now.add(const Duration(days: 3)),
