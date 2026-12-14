@@ -15,7 +15,7 @@
 - 排版与信息展示重整：正文 16px / 行高 1.95 / 列宽 600px；节标题与正文同号加粗 + 上方细线分段（原小号字距标签改掉）；验收标准由勾选框改列清单；去掉路由编号小字与 `未认领 / 待验 n/N` 徽标；首页一句话改成「要解决什么、怎么做、怎么算做完」，`index.html` 的 description 同步
 - 部署不再注入身份云基址（Lite 不登录），`vite.config.ts` 去掉对应 define
 
-- 方案契约类型与验收标准提取改用 npm 包 `quanttide-consult@0.1.0-beta.1`（标准库的 `Solution` / `criteriaOf`），本仓不再自留一份；正文四段同步为困境、原因、处方、反馈，`splitContent` 按 `## 反馈` 拆分
+- 方案契约类型与验收标准提取改用 npm 包 `quanttide-consult@0.1.0`（标准库的 `Solution` / `criteriaOf`），本仓不再自留一份；正文四段同步为困境、原因、处方、反馈，`splitContent` 按 `## 反馈` 拆分
 
 ## [0.2.1] - 2026-12-10
 
