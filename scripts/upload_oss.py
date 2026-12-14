@@ -41,13 +41,20 @@ def cache_control(oss_path: str) -> str:
     return "public, max-age=31536000"
 
 
+files_to_upload = []
 for root, dirs, files in os.walk(local_dir):
     for file in files:
         local_path = os.path.join(root, file)
         oss_path = os.path.relpath(local_path, local_dir).replace(os.sep, "/")
-        bucket.put_object_from_file(
-            oss_path, local_path, headers={"Cache-Control": cache_control(oss_path)}
-        )
-        print(f"Uploaded: {oss_path}")
+        files_to_upload.append((oss_path, local_path))
+
+# index.html 最后上传：入口换新前，旧入口仍能对上已上传的资源。
+files_to_upload.sort(key=lambda item: (item[0] == "index.html", item[0]))
+
+for oss_path, local_file in files_to_upload:
+    bucket.put_object_from_file(
+        oss_path, local_file, headers={"Cache-Control": cache_control(oss_path)}
+    )
+    print(f"Uploaded: {oss_path}", flush=True)
 
 print("Done!")
