@@ -89,3 +89,52 @@ resource "alicloud_oss_bucket" "archive" {
   }
 }
 ```
+
+## 部署（函数计算）
+
+| 项 | 值 |
+|----|-----|
+| 函数名 | `<函数名>`（FC 3.0，`custom.debian12`） |
+| 代码包 | `oss://<数据桶>/code/<包名>-<日期>.zip`（静态编译二进制 + `bootstrap` + `fixtures/`） |
+| 服务角色 | `acs:ram::<账号>:role/<函数角色>`（读代码包与数据桶） |
+| 端口 | 9000（`QTCONSULT_ADDR=:9000`，与 FC 健康检查口径一致） |
+| 健康检查 | `GET /healthz`，失败 3 次判实例未起 |
+| 内存 / CPU / 并发 | 1024MB / 1 核 / 10 |
+
+环境变量（凭证不在函数配置里写死，走角色注入的 `ALIBABA_CLOUD_*`）：
+
+| 变量 | 值 |
+|------|-----|
+| `QTCONSULT_STORAGE` | `s3` |
+| `QTCONSULT_S3_BUCKET` | `<数据桶>` |
+| `QTCONSULT_S3_ENDPOINT_URL` | `<OSS 地域端点>` |
+| `QTCONSULT_FIXTURES_DIR` | `./fixtures` |
+| `QTCONSULT_API_BASE_URL` | `https://api.quanttide.com`（派生身份云 `<base>/qtcloud-auth`） |
+| `QTCONSULT_LOG_FORMAT` | `json` |
+
+打包口径：`CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w"`，zip 根目录放 `bootstrap`（`exec ./qtconsult-server`）、`qtconsult-server`、`fixtures/`（取自 `assets/fixtures`）。
+
+启动时 `seedSolutions()` 用代码包里的 `fixtures/` 补齐桶内缺失的对象，只补缺不覆盖。因此改方案名或删方案必须同时重打代码包——否则下一次冷启动会把删掉的对象按旧 `fixtures/` 补回来（现网发生过一次：`ai-coding` 改名 `vibe-coding` 后又被补出重复方案）。只改正文不受影响：桶里有对象就不会被覆盖。
+
+## API 网关路由
+
+组 `<网关组>`，AuthType `ANONYMOUS`，后端指 FC 函数域名。
+
+| 请求路径 | 方法 | 后端路径 |
+|----------|------|----------|
+| `/qtconsult/healthz` | GET | `/healthz` |
+| `/qtconsult/solutions` | GET | `/solutions` |
+| `/qtconsult/solutions/{slug}` | GET | `/solutions/{slug}` |
+| `/qtconsult/solutions/{slug}` | PUT | `/solutions/{slug}` |
+| `/qtconsult/claims` | GET | `/claims` |
+| `/qtconsult/claims` | POST | `/claims` |
+| `/qtconsult/claims/{solution}/acceptance` | PUT | `/claims/{solution}/acceptance` |
+
+`/claims/all`（管理员台账）与 `/admin/claims/{owner}/{solution}/acceptance`（管理员复核）已随 v0.3.1 删除：判定归认领人，不再有第二个判定入口，也没有共享写令牌。这两支网关路由待清理（删除时若报 `DependencyViolationApi`，先在控制台解绑）。
+
+要点：
+
+- `Authorization` 头不会自动透传。需要 `RequestParameters`（`Location=HEAD`）、`ServiceParameters`（`Location=HEAD`）与 `ServiceParametersMap`（`RequestParameterName` → `ServiceParameterName`）三件一起给；缺 `ServiceParametersMap` 会报 `Parameters must be fully mapped`。已给 claims 四支配置，认领与验收入口依赖它。
+- 参数是 JSON 数组串，不是 `{"RequestParameter": [...]}` 包裹体（后者只在 `DescribeApi` 响应里出现）。
+- 改配置后必须 `DeployApi`（`StageName=RELEASE`），否则线上 404。
+- 网关对浏览器预检返回 `Access-Control-Allow-Origin: *`，跨域不需要额外配置。

@@ -43,6 +43,14 @@ dart run environment_config:generate
 
 地址缺失时首屏显示上述命令，不进登录页。
 
+## 部署
+
+- 桶 `<studio桶>`，CDN 域名 `studio.consult.quanttide.com`（2026-12-09 前直挂 OSS，无 TLS）。
+- 证书：`acme.sh` 单域名签发（通配证书不覆盖两层子域），CDN 绑定 `cert_type=upload`；续期脚本已挂 `--reloadcmd`。
+- CDN 配置：`https_force=on`、`https_tls_version tls13=on`、`gzip=on`、SPA 回退（`/` 与未知路径均回 `index.html`）、`set_req_host_header` 指向 OSS 桶域。
+- 缓存：上传脚本按文件分流——`index.html`、`flutter_service_worker.js`、`version.json`、`manifest.json` 为 `no-cache`，其余 `max-age=31536000`。改版后必须刷新 CDN（`main.dart.js` 文件名不带 hash）。
+- 后端基址由 `dart run environment_config:generate` 注入，取仓库变量 `QTCONSULT_PROVIDER_URL`（现为 `https://api.quanttide.com/qtconsult`）。变量缺失时构建产物只显示「未配置 provider 地址」页——这是 studio 首屏空白的一个已发生成因。
+
 ## 测试
 
 `flutter analyze` 与 `flutter test`；flutter 不在 PATH 时用绝对路径。页面测试用 `package:http/testing.dart` 的 `MockClient` 造 provider 响应，断言渲染内容、错误重试与提交行为。

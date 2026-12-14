@@ -4,12 +4,13 @@
 ### 变更
 
 - 新增 `src/cli/`：Rust 命令行工具 `qtconsult`，requirement / research / decision / execution 四子命令对应介绍页的四阶段作业流，读 Markdown 经 `quanttide-agent` 调 DeepSeek 转 JSON；随附 README、ROADMAP、CHANGELOG 与 `docs/dev-guide/cli.md`（四阶段对应、一次转换的路径、字段契约改三处、不带状态的取舍、命名与看板 `TaskTypes` 的冲突、发布与安装）。已发 `cli/v0.1.0-alpha.1`（预发布），安装走 `cargo install --git … --tag cli/v0.1.0-alpha.1 qtconsult-cli`，实测装得上、跑得通
-- 文档站上线 `https://docs.consult.quanttide.com`：桶 `<docs桶>`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/deployment.md`
+- 文档站上线 `https://docs.consult.quanttide.com`：桶 `<docs桶>`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/docs.md`
 - `docs/CHANGELOG.md` 立段：文档站按 `docs/*` tag 发版
 - docs/ 新增两块：`user-guide/`（三个入口、读一个方案、认领与验收，按代码现状写：工作台只读我的认领，认领与判定只开接口）与 `api-references/`（端点清单、契约与认领记录结构、错误码、看板端点未上网关）；站点目录分「介绍 / 用户指南 / API参考 / 开发者指南」
 - docs/ 按量潮云产品的文档站惯例重整：MyST 站点（`docs/myst.yml` + `book-theme`），首屏 `index.md` 只做目录；`docs/index.md` → `intro/index.md`（产品定位与用户旅程），`dev-guide.md` → `dev-guide/README.md`，`deployment.md` → `dev-guide/deployment.md`，与 `dev-guide/roadmap.md` 同层
 - Lite 取消认领表单与登录（连带「我的」页、认领/判定交互全删），改成只读方案文档站：首页目录 + 方案页；验收标准由勾选框改列清单。排版重整：正文 16px / 行高 1.95 / 列宽 600px，节标题与正文同号加粗、上方细线分段，去掉路由编号与状态徽标
 - 四端改用 `quanttide-tech-toolkit` 的 `ConsultSolution`，本仓不再各存一份契约形状：provider 走 Go 模块 `packages/go@v0.1.0`（`model.Solution` 变类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」）；Lite / Site 走 npm `quanttide-tech@^0.1.0`（类型与验收标准提取都取包里的）；Studio 走 git 依赖（`packages/dart`，pin 到 commit）
+- `docs/dev-guide/deployment.md` 按 scope 分解：函数计算配置与 API 网关路由并入 `provider.md`，CDN 与缓存并入 `studio.md`，新增 `lite.md`、`site.md`、`docs.md` 三页；`deployment.md` 只留跨端拓扑与待补，dev-guide 目录、API 参考与用户指南里的路径引用同步更新
 
 ## [0.3.2] - 2026-12-10
 
