@@ -7,6 +7,7 @@
 
 ### 变更
 
+- **`qtconsult` 消费标准库 `serde` 与 `cli` feature（`quanttide-consult` 0.1.0-alpha.2）**：删本地命令树、执行编排、渲染、校验与报文 DTO，`lib.rs` 只留全局参数、凭据与 `solution` 入口；qtcloud-consult 依赖同步到最新提交
 - **`qtconsult solution` 改走 qtcloud-consult 数据面并接入标准库**：显式依赖 `quanttide-consult` 与 `qtcloud-consult` 的库（`HttpSolutionRepository`），删本地 HTTP 实现与错误类型；补 lib target（`qtconsult`），命令树移到 `src/lib.rs`；`solution` 补齐 `create`、`update` 文件入参从 `-f` 改为位置参数（破坏性变更），配置改为 `--provider` / `--auth` 与 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`（默认指向 qtcloud-consult 数据面与身份云），凭据仍走 `QTCONSULT_TOKEN` 或 `QTCONSULT_USERNAME`/`QTCONSULT_PASSWORD`；四个转换命令不变
 - 新增 `src/cli/`：Rust 命令行工具 `qtconsult`，requirement / research / decision / execution 四子命令对应介绍页的四阶段作业流，读 Markdown 经 `quanttide-agent` 调 DeepSeek 转 JSON；随附 README、ROADMAP、CHANGELOG 与 `docs/dev-guide/cli.md`（四阶段对应、一次转换的路径、字段契约改三处、不带状态的取舍、命名与看板 `TaskTypes` 的冲突、发布与安装）。已发 `cli/v0.1.0-alpha.1`（预发布），安装走 `cargo install --git … --tag cli/v0.1.0-alpha.1 qtconsult-cli`，实测装得上、跑得通
 - 文档站上线 `https://docs.consult.quanttide.com`：桶 `<docs桶>`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/docs.md`

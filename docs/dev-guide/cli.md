@@ -31,7 +31,7 @@ clap 解析出子命令 → `md_to_file` 读入 Markdown → `run_llm` 以「将
 
 ## 方案维护怎么走
 
-方案管理已改走 qtcloud-consult 数据面：命令形状、定位（`Target::parse` + `resolve`）、模型与错误语义来自标准库 `quanttide-consult`，HTTP 仓储来自 `qtcloud-consult` 的库 `HttpSolutionRepository`。本仓不再另写 HTTP、模型与错误类型。
+方案管理已改走 qtcloud-consult 数据面：命令形状、执行、排版与错误语义来自标准库 `quanttide-consult` 的 `cli` feature（`SolutionCommand` + `execute`），报文序列化走 `serde` feature，HTTP 仓储来自 `qtcloud-consult` 的库 `HttpSolutionRepository`。本仓不再另写 HTTP、模型、命令树、渲染与错误类型。
 
 ```bash
 qtconsult solution list [--parent <name>]    # 列清单（读公开）
@@ -41,7 +41,7 @@ qtconsult solution update <target> <file>    # 整条替换
 qtconsult solution delete <target>           # 删除
 ```
 
-写操作先换 token：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），取不到直接报错。文件入参是位置参数（`-f` 已退役）；`create` 与 `update` 先过领域校验再发请求，`update` 文件 id 与目标不一致回校验错，缺 id 补目标 id；读不需要凭据。
+写操作先换 token：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），取不到直接报错；读命令不取 token。写命令拿到 token 后交给 `HttpSolutionRepository`，再由 `execute` 统一编排输入、应用、渲染与退出码。文件入参是位置参数（`-f` 已退役）；`create` 与 `update` 先过领域校验再发请求，`update` 文件 id 与目标不一致回校验错，缺 id 补目标 id。
 
 配置：数据面与身份云地址用 `--provider` / `--auth` 或 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`，默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`。旧 `QTCONSULT_API_BASE_URL` / `QTCONSULT_AUTH_BASE_URL` 不再用于 `solution`。
 
@@ -69,7 +69,7 @@ README 与 ROADMAP 不是提示词的复述，是验收依据：路线图要求�
 
 Rust，`edition = "2024"`，包名 `qtconsult-cli`，lib 名 `qtconsult`，bin 名 `qtconsult`。
 
-依赖：`clap` 4（derive、env 特性）、`quanttide-agent`、`quanttide-consult`（标准库，显式直接依赖）、`qtcloud-consult-cli`（git 依赖，pin 到 commit，用它的 `HttpSolutionRepository`）、`serde`、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent`；`ureq` 只用于身份云口令登录取 token；`solution` 的 HTTP 请求都经 qtcloud-consult 的仓储，不在本仓拼请求。
+依赖：`clap` 4（derive、env 特性）、`quanttide-agent`、`quanttide-consult`（标准库，显式直接依赖，启用 `serde` 与 `cli` feature）、`qtcloud-consult-cli`（git 依赖，pin 到 commit，用它的 `HttpSolutionRepository`）、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent`；`ureq` 只用于身份云口令登录取 token；`solution` 的 HTTP 请求都经 qtcloud-consult 的仓储，不在本仓拼请求。
 
 `Cargo.toml` 写 `quanttide-agent = "0.1.0"`，`Cargo.lock` 实际锁到 0.1.2。要升大版本时改 Cargo.toml 并重跑 `cargo build` 更新 lock，不要手改 lock。
 
