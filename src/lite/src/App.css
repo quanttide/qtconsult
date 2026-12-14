@@ -11,11 +11,29 @@
   flex-direction: column;
 }
 
-/* ---------- 底部双导航 ---------- */
+/* ---------- 顶栏与底部双导航 ---------- */
+
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ededed;
+  border-bottom: 1px solid #dcdcdc;
+}
+
+.topBarTitle {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+}
 
 .liteMain {
   flex: 1;
-  padding: 2.6rem 0 6rem;
+  padding: 1rem 0 6rem;
 }
 
 .tabBar {
@@ -77,7 +95,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
-  margin-top: 2.2rem;
+  margin-top: 0;
 }
 
 .card {
@@ -286,7 +304,7 @@
 
 .loginGate {
   max-width: 420px;
-  margin-top: 2.2rem;
+  margin-top: 0;
   padding: 24px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -351,7 +369,7 @@
   align-items: center;
   gap: 14px;
   max-width: 420px;
-  margin-top: 2.2rem;
+  margin-top: 0;
   padding: 18px;
   border-radius: 12px;
   border: 1px solid var(--line);

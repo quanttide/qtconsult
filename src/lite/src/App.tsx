@@ -69,6 +69,9 @@ function BottomNav() {
 export function AppShell() {
   return (
     <div className="liteApp">
+      <header className="topBar">
+        <span className="topBarTitle">量潮咨询</span>
+      </header>
       <main className="liteMain">
         <AppRoutes />
       </main>

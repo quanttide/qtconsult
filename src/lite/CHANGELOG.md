@@ -10,6 +10,7 @@
 
 ### 变更
 
+- 顶部改为居中标题「量潮咨询」；删掉首页「解决方案」大标题与说明文字、「我的」页标题与说明
 - 修复本地 dev 数据面与身份云基址未注入：`injectEnv` 改为 dev 与 build 都生效（原先只在 build 生效，dev 退回 `localhost:8080` 报 NetworkError）
 - 按 qtcloud-consult-lite 改底部双导航与卡片：**方案**公开看卡片清单与详情，**我的**登录后看账号；重新接入 `quanttide-auth` / `react-quanttide-auth` 0.1.1，构建注入 `QTCONSULT_AUTH_BASE_URL`
 - 方案数据源切到 qtcloud-consult 数据面：后端基址改用 `QTCLOUD_CONSULT_PROVIDER_URL`，`GET /solutions` 改读裸数组（原 provider 信封 `{solutions: [...]}` 不再使用）；部署工作流与测试同步

@@ -109,11 +109,12 @@ afterEach(() => {
 })
 
 describe('解决方案 lite', () => {
-  it('首页方案列表来自 provider 契约：标题 + 一句话描述，各自链到详情', async () => {
+  it('顶部只有居中标题「量潮咨询」，首页卡片来自 provider 契约并链到详情', async () => {
     stubApi()
     renderAt('/')
 
-    expect(await screen.findByRole('heading', { level: 1, name: '解决方案' })).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toHaveTextContent('量潮咨询')
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /AI 办公平台选择/ })).toHaveAttribute(
       'href',
       '/solutions/vibe-working',
@@ -138,7 +139,7 @@ describe('解决方案 lite', () => {
     stubApi()
     renderAt('/solutions/nope')
 
-    expect(await screen.findByRole('heading', { level: 1, name: '解决方案' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /AI 办公平台选择/ })).toBeInTheDocument()
   })
 
   it('详情页不摆表单：没有认领与企业接入的输入框和按钮', async () => {
@@ -175,7 +176,7 @@ describe('底部导航与我的', () => {
     stubApi()
     renderAt('/')
 
-    await screen.findByRole('heading', { level: 1, name: '解决方案' })
+    await screen.findByRole('link', { name: /AI 办公平台选择/ })
     const nav = screen.getByRole('navigation', { name: '底部导航' })
     expect(within(nav).getByRole('link', { name: '方案' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: '我的' })).toHaveAttribute('href', '/mine')

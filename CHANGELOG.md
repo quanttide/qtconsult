@@ -11,6 +11,7 @@
 
 ### 变更
 
+- **Lite 顶部改居中标题「量潮咨询」**：删掉方案页大标题与说明文字、「我的」页标题与说明
 - **Lite 修复本地 dev 基址注入**：`vite.config.ts` 的 `injectEnv` 去掉 `apply: 'build'`，本地 dev 也注入数据面与身份云基址
 - **Lite 改底部双导航与卡片**：按 qtcloud-consult-lite 的结构，方案页公开看卡片清单与详情，「我的」页才走身份云登录；重新接入 `quanttide-auth` / `react-quanttide-auth` 0.1.1，部署注入 `QTCONSULT_AUTH_BASE_URL`
 - **qtconsult Studio 方案模型接入标准库 `quanttide_consult`（0.1.0）**：删本地 `Solution` / `SolutionStatus` / `SolutionVersion` 与方案状态机、版本、步骤清单，方案统一用六字段契约（`id` / `name` / `parent` / `title` / `description` / `content`）；登记表单按契约字段并用 `validateForCreate` 校验，台账生成 UUID；方案详情展示正文与 `criteria` 提取的验收标准；Engagement 去掉 `solutionVersion`，方案作者改由显式指派维护；旧 `quanttide_tech` 依赖移除。依赖暂以 `hosted: https://pub.dev` 解析（国内镜像尚未同步 0.1.0）
