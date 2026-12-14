@@ -6,6 +6,26 @@ CLI 按咨询方法论的四阶段作业流组织：需求澄清 → 调研分�
 - CLI 解析 Markdown，提取结构化字段
 - 结构化文件供版本管理、状态流转、自动化校验
 
+## 安装
+
+### 方式一：从源码装
+
+```bash
+cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alpha.2 qtconsult-cli
+```
+
+### 方式二：下载预编译二进制
+
+从 [GitHub Releases](https://github.com/quanttide/qtconsult/releases) 下载对应平台的压缩包：
+
+| 平台 | 架构 | 文件 |
+|------|------|------|
+| Linux | x86_64 | `qtconsult-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux | ARM64 | `qtconsult-aarch64-unknown-linux-gnu.tar.gz` |
+| macOS | Intel | `qtconsult-x86_64-apple-darwin.tar.gz` |
+| macOS | Apple Silicon | `qtconsult-aarch64-apple-darwin.tar.gz` |
+| Windows | x86_64 | `qtconsult-x86_64-pc-windows-msvc.tar.gz` |
+
 ## 命令结构
 
 ```

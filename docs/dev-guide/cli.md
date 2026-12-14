@@ -77,11 +77,10 @@ Rust，`edition = "2024"`，包名 `qtconsult-cli`，lib 名 `qtconsult`，bin �
 
 ## 发布与安装
 
-tag 前缀 `cli/`，与本仓 `docs/` `lite/` `provider/` `site/` `studio/` 的 scope 前缀一致：
+标签前缀 `cli/`，与本仓 `docs/` `lite/` `provider/` `site/` `studio/` 的 scope 前缀一致。推送 tag 触发 `.github/workflows/release-cli.yml`：版本门禁与质量闸 → 三平台交叉编译 → 建 Release 并上传二进制；预发布自动标 prerelease。
 
 ```bash
-git tag cli/v0.1.0-alpha.1 && git push origin cli/v0.1.0-alpha.1
-gh release create cli/v0.1.0-alpha.1 --prerelease
+git tag cli/v0.1.0-alpha.2 && git push origin cli/v0.1.0-alpha.2
 ```
 
 版本号写在 `src/cli/Cargo.toml` 的 `version`，CHANGELOG 标题跟着走，两者一致才能发。预发布一律标 `--prerelease`。
