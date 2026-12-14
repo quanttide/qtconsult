@@ -3,6 +3,7 @@
 
 ### 变更
 
+- 新增 `src/cli/`：Rust 命令行工具 `qtconsult`，requirement / research / decision / execution 四子命令对应介绍页的四阶段作业流，读 Markdown 经 `quanttide-agent` 调 DeepSeek 转 JSON；随附 README、ROADMAP、CHANGELOG 与 `docs/dev-guide/cli.md`（四阶段对应、一次转换的路径、字段契约改三处、不带状态的取舍、命名与看板 `TaskTypes` 的冲突、发布与安装）。已发 `cli/v0.1.0-alpha.1`（预发布），安装走 `cargo install --git … --tag cli/v0.1.0-alpha.1 qtconsult-cli`，实测装得上、跑得通
 - 文档站上线 `https://docs.consult.quanttide.com`：桶 `<docs桶>`（公共读 + 静态网站托管 + 子目录首页）、CDN 域名 + acme.sh 单域名证书 + DNS CNAME，发布工作流 `deploy-docs.yml` 与 qtcloud-data 的只差桶名与域名；配置与踩坑记进 `docs/dev-guide/deployment.md`
 - `docs/CHANGELOG.md` 立段：文档站按 `docs/*` tag 发版
 - docs/ 新增两块：`user-guide/`（三个入口、读一个方案、认领与验收，按代码现状写：工作台只读我的认领，认领与判定只开接口）与 `api-references/`（端点清单、契约与认领记录结构、错误码、看板端点未上网关）；站点目录分「介绍 / 用户指南 / API参考 / 开发者指南」
