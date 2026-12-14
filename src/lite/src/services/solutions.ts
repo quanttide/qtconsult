@@ -1,4 +1,4 @@
-// 方案契约服务：标题、一句话描述与 markdown 正文由 provider 下发（改正文 = 传 OSS，不发版）。
+// 方案契约服务：标题、一句话描述与 markdown 正文由 qtcloud-consult 数据面下发（改正文 = 写数据面，不发版）。
 // 本端只渲染，不写死任何标准——写死一份，改一次就得发版。
 import { criteriaOf, type ConsultSolution } from 'quanttide-tech'
 import { API_BASE_URL } from './api'
@@ -22,11 +22,11 @@ export async function listSolutions(): Promise<Solution[]> {
   if (!resp.ok) {
     throw new SolutionError('方案清单拉不到，稍后再试', resp.status)
   }
-  const body = (await resp.json()) as { solutions?: Solution[] }
-  if (!Array.isArray(body.solutions)) {
+  const body = (await resp.json()) as unknown
+  if (!Array.isArray(body)) {
     throw new SolutionError('方案数据格式不对')
   }
-  return body.solutions
+  return body as Solution[]
 }
 
 // 验收段的渲染拆两半：验收段之前的正文照常渲染 markdown，验收标准交给判定列表。

@@ -4,7 +4,7 @@
 
 - **这里**：方案清单 + 方案文档（正文四段渲染，验收标准列成清单）
 - **不做**：认领、本企业接入填报、验收判定——那些在 Studio 里做；Lite 没有表单，也没有登录
-- **正本**：契约住 provider 桶 `<prefix>/solution/<name>.json`，形状见 `quanttide-tech-toolkit` 的 `ConsultSolution`
+- **正本**：方案契约住 qtcloud-consult 数据面（`GET /solutions` 裸数组），四字段形状见 `quanttide-tech-toolkit` 的 `ConsultSolution`
 
 ## 开发
 
@@ -12,7 +12,7 @@
 npm install
 npm test        # vitest
 npm run lint    # eslint
-npm run build   # tsc -b && vite build（正式构建必须给 QTCONSULT_API_BASE_URL）
+npm run build   # tsc -b && vite build（正式构建必须给 QTCLOUD_CONSULT_PROVIDER_URL）
 ```
 
 ## 排版口径

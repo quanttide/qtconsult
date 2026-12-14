@@ -4,6 +4,7 @@
 
 ### 新增
 
+- 方案契约读取拆出独立基址 `QTCLOUD_CONSULT_PROVIDER_URL`（`ProviderService.solutionsBaseUrl`）：方案走 qtcloud-consult 数据面并读裸数组，认领/反馈/看板仍走原 provider；环境配置、应用提示与测试同步
 - 登记认领入口：入口在「我的认领」页右下角的浮动按钮，新建成功后关表单、回到台账并刷新出刚登记那一条
   - 方案从 `GET /solutions` 拉下拉选择；清单取不到时降级为手填并提示
   - 方案与企业名必填，前端先挡并给字段级提示；提交中按钮禁用防重复

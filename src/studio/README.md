@@ -15,7 +15,7 @@
 | 方法 | 路径 | 用途 |
 |------|------|------|
 | GET | `/claims` | 本人认领 |
-| GET | `/solutions` | 方案契约（方案名与验收条数） |
+| GET | `/solutions` | 方案契约（方案名与验收条数）——走 qtcloud-consult 数据面，裸数组，独立基址 |
 | GET | `/workspaces` | 工作区清单（**裸数组**，与上面两条的带键对象分开读） |
 | GET | `/workspaces/{workspace_id}/projects` | 某工作区的项目清单（同上，裸数组） |
 
@@ -25,6 +25,7 @@
 
 ```bash
 QTCONSULT_PROVIDER_URL=https://<provider> \
+QTCLOUD_CONSULT_PROVIDER_URL=https://api.quanttide.com/qtcloud-consult \
 QTCONSULT_AUTH_BASE_URL=https://api.quanttide.com/qtcloud-auth \
 dart run environment_config:generate
 

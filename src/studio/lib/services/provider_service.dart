@@ -10,19 +10,30 @@ import '../models/workspace.dart';
 /// provider 的读入口：Studio 以登录用户的身份接入。
 ///
 /// 认领读 `GET /claims`（自己的，服务端按身份云回填的 owner 过滤）、
-/// 写 `POST /claims`，契约读 `GET /solutions`，咨询团队读 `GET /workspaces` 与
+/// 写 `POST /claims`，咨询团队读 `GET /workspaces` 与
 /// `GET /workspaces/{workspace_id}/projects`，实施反馈读 `GET /feedbacks`、
-/// 写 `POST /feedbacks`。判定归认领人自己，Studio 不提供复核。
+/// 写 `POST /feedbacks`；方案契约读 qtcloud-consult 数据面的 `GET /solutions`
+/// （裸数组，走独立基址）。判定归认领人自己，Studio 不提供复核。
 class ProviderService {
   /// 构造服务；默认取构建时注入的地址与令牌。
   ProviderService({
-    this.baseUrl = EnvironmentConfig.providerUrl,
+    String? baseUrl,
+    String? solutionsBaseUrl,
     this.token = '',
     http.Client? client,
-  }) : _client = client ?? http.Client();
+  }) : baseUrl = baseUrl ?? EnvironmentConfig.providerUrl,
+       solutionsBaseUrl =
+           solutionsBaseUrl ??
+           (EnvironmentConfig.solutionsUrl.isNotEmpty
+               ? EnvironmentConfig.solutionsUrl
+               : (baseUrl ?? EnvironmentConfig.providerUrl)),
+       _client = client ?? http.Client();
 
-  /// provider 基址。
+  /// 原 provider 基址（认领、反馈、看板）。
   final String baseUrl;
+
+  /// qtcloud-consult 数据面基址（方案契约）。
+  final String solutionsBaseUrl;
 
   /// 登录用户的 access_token（身份云签发）。
   final String token;
@@ -33,9 +44,9 @@ class ProviderService {
   bool get configured => baseUrl.isNotEmpty;
 
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+  };
 
   /// 拉自己认领的方案。
   Future<List<Claim>> fetchClaims() async {
@@ -83,15 +94,21 @@ class ProviderService {
     );
   }
 
-  /// 拉方案契约（台账要显示方案名与验收条数）。
+  /// 拉方案契约（台账要显示方案名与验收条数）；数据面下发裸数组。
   Future<List<Solution>> fetchSolutions() async {
-    final body = await _get('/solutions');
-    final rows = body['solutions'];
-    if (rows is! List) {
+    final resp = await _client.get(
+      _solutionsUri('/solutions'),
+      headers: _headers,
+    );
+    if (resp.statusCode >= 400) {
+      throw ProviderException(_messageOf(resp.statusCode), resp.statusCode);
+    }
+    final body = jsonDecode(resp.body);
+    if (body is! List) {
       throw ProviderException('方案数据格式不对');
     }
     return [
-      for (final row in rows)
+      for (final row in body)
         if (row is Map) Solution.fromJson(Map<String, dynamic>.from(row)),
     ];
   }
@@ -179,6 +196,8 @@ class ProviderService {
   }
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  Uri _solutionsUri(String path) => Uri.parse('$solutionsBaseUrl$path');
 
   Map<String, dynamic> _decode(http.Response resp) {
     if (resp.statusCode >= 400) {

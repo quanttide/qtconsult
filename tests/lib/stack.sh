@@ -169,7 +169,7 @@ lite_build() {
     (cd "$lite" && npm ci > "$E2E_WORK/logs/npm-ci.log" 2>&1)
   fi
   (cd "$lite" && \
-    QTCONSULT_API_BASE_URL="http://127.0.0.1:$E2E_PROV_PORT" \
+    QTCLOUD_CONSULT_PROVIDER_URL="http://127.0.0.1:$E2E_LITE_PORT" \
     npm run build > "$E2E_WORK/logs/lite-build.log" 2>&1)
 }
 

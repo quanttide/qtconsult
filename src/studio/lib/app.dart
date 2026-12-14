@@ -28,7 +28,10 @@ class _StudioAppState extends State<StudioApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: '量潮咨询 Studio',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF10356B), useMaterial3: true),
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF10356B),
+        useMaterial3: true,
+      ),
       home: _home(),
     );
   }
@@ -62,6 +65,7 @@ class _NotConfigured extends StatelessWidget {
           '未配置 provider 地址。\n\n'
           '构建前生成环境配置：\n'
           'QTCONSULT_PROVIDER_URL=https://<provider> \\\n'
+          'QTCLOUD_CONSULT_PROVIDER_URL=https://<data-plane> \\\n'
           'QTCONSULT_AUTH_BASE_URL=https://<identity>/qtcloud-auth \\\n'
           'dart run environment_config:generate',
         ),

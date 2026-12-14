@@ -35,8 +35,8 @@ jobs:
       - name: Build
         working-directory: src/site
         env:
-          # 与 Lite 同一口径：方案数据来自 provider 网关，缺地址时退回本地开发地址
-          QTCONSULT_API_BASE_URL: ${{ vars.QTCONSULT_API_BASE_URL || 'https://api.quanttide.com/qtconsult' }}
+          # 与 Lite 同一口径：方案数据来自 qtcloud-consult 数据面，缺地址时退回本地开发地址
+          QTCLOUD_CONSULT_PROVIDER_URL: ${{ vars.QTCLOUD_CONSULT_PROVIDER_URL || 'https://api.quanttide.com/qtcloud-consult' }}
         run: npm run build
 
       - name: Setup ossutil

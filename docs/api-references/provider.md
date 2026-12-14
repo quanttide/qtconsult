@@ -25,6 +25,8 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 
 ## 端点
 
+> 方案契约的读写已由 qtcloud-consult 数据面接管（`https://api.quanttide.com/qtcloud-consult`）；下列 `/solutions` 四支仅作迁移过渡，待数据迁移与验收完成后退役。认领、反馈与看板仍由本服务承载。
+
 | 方法 | 路径 | 鉴权 | 说明 |
 |:-----|:-----|:-----|:-----|
 | GET | `/healthz` | 匿名 | 存活探针 |

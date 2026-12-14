@@ -4,6 +4,7 @@
 
 ### 变更
 
+- 方案数据源切到 qtcloud-consult 数据面：后端基址改用 `QTCLOUD_CONSULT_PROVIDER_URL`，`GET /solutions` 改读裸数组；部署工作流与文档同步
 - 方案契约类型与验收标准提取改用 npm 包 `quanttide-tech@^0.1.0`，本仓不再自留一份
 
 ## [0.1.3] - 2026-12-10

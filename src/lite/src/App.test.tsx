@@ -6,7 +6,7 @@ import { AppRoutes } from './App'
 import { SolutionsProvider } from './components/SolutionsProvider'
 import { splitContent, type Solution } from './services/solutions'
 
-/** 契约样例：结构对齐 provider 下发的 solutions（正文含验收标准任务列表） */
+/** 契约样例：结构对齐 qtcloud-consult 数据面下发的方案（正文含验收标准任务列表） */
 const SOLUTIONS: Solution[] = [
   {
     name: 'vibe-working',
@@ -63,7 +63,7 @@ function stubApi() {
   const mock = vi.fn(async (url: string) => {
     const path = String(url)
     if (path.endsWith('/solutions')) {
-      return { ok: true, status: 200, json: async () => ({ solutions: SOLUTIONS }) }
+      return { ok: true, status: 200, json: async () => SOLUTIONS }
     }
     throw new Error(`未预期的请求：${path}`)
   })

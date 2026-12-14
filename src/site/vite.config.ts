@@ -10,8 +10,8 @@ function injectEnv() {
     config() {
       return {
         define: {
-          'import.meta.env.QTCONSULT_API_BASE_URL': JSON.stringify(
-            process.env.QTCONSULT_API_BASE_URL ?? '',
+          'import.meta.env.QTCLOUD_CONSULT_PROVIDER_URL': JSON.stringify(
+            process.env.QTCLOUD_CONSULT_PROVIDER_URL ?? '',
           ),
         },
       }

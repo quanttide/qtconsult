@@ -8,20 +8,23 @@ import 'package:http/testing.dart';
 import 'package:qtconsult_studio/screens/claims_screen.dart';
 import 'package:qtconsult_studio/services/provider_service.dart';
 
-http.Response _json(Object body, int status) =>
-    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+http.Response _json(Object body, int status) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
 
 Map<String, dynamic> _row(Map<String, dynamic> body) => {
-      'solution': body['solution'],
-      'org': body['org'],
-      'storage': body['storage'],
-      'compute': body['compute'],
-      'connector': body['connector'],
-      'owner': 'sub-1',
-      'username': '顾问甲',
-      'created_at': '2026-12-12T00:00:00Z',
-      'marks': <String, dynamic>{},
-    };
+  'solution': body['solution'],
+  'org': body['org'],
+  'storage': body['storage'],
+  'compute': body['compute'],
+  'connector': body['connector'],
+  'owner': 'sub-1',
+  'username': '顾问甲',
+  'created_at': '2026-12-12T00:00:00Z',
+  'marks': <String, dynamic>{},
+};
 
 /// 假 provider：`GET /solutions` 给一份方案清单，`POST /claims` 收下并回一条，
 /// `GET /claims` 返回当前台账（新建成功后台账会变长）。
@@ -32,13 +35,15 @@ class _FakeProvider {
     this.alreadyRegistered = false,
   }) {
     if (alreadyRegistered) {
-      rows.add(_row(const {
-        'solution': 'vibe-working',
-        'org': '量潮科技',
-        'storage': '飞书云文档',
-        'compute': 'WorkBuddy',
-        'connector': '飞书连接器',
-      }));
+      rows.add(
+        _row(const {
+          'solution': 'vibe-working',
+          'org': '量潮科技',
+          'storage': '飞书云文档',
+          'compute': 'WorkBuddy',
+          'connector': '飞书连接器',
+        }),
+      );
     }
   }
 
@@ -63,19 +68,26 @@ class _FakeProvider {
   late final http.Client client = MockClient((request) async {
     final path = request.url.path;
     if (request.method == 'GET' && path == '/solutions') {
-      if (solutionsStatus != 200) return _json({'error': 'boom'}, solutionsStatus);
-      return _json({
-        'solutions': [
-          {'name': 'vibe-working', 'title': '共鸣工作法', 'description': '', 'content': ''},
-        ],
-      }, 200);
+      if (solutionsStatus != 200) {
+        return _json({'error': 'boom'}, solutionsStatus);
+      }
+      return _json([
+        {
+          'name': 'vibe-working',
+          'title': '共鸣工作法',
+          'description': '',
+          'content': '',
+        },
+      ], 200);
     }
     if (request.method == 'POST' && path == '/claims') {
       final body = Map<String, dynamic>.from(jsonDecode(request.body) as Map);
       submitted.add(body);
       if (hold != null) await hold!.future;
       if (submitStatus != 201) return _json({'error': 'boom'}, submitStatus);
-      if (alreadyRegistered) return _json({'claim': rows.first, 'created': false}, 200);
+      if (alreadyRegistered) {
+        return _json({'claim': rows.first, 'created': false}, 200);
+      }
       final row = _row(body);
       rows.insert(0, row);
       return _json({'claim': row, 'created': true}, 201);
@@ -86,13 +98,18 @@ class _FakeProvider {
     return _json({'error': 'not found'}, 404);
   });
 
-  ProviderService get service =>
-      ProviderService(baseUrl: 'http://provider.test', token: 't', client: client);
+  ProviderService get service => ProviderService(
+    baseUrl: 'http://provider.test',
+    token: 't',
+    client: client,
+  );
 }
 
 /// 起台账页。
 Future<void> _openLedger(WidgetTester tester, _FakeProvider fake) async {
-  await tester.pumpWidget(MaterialApp(home: ClaimsScreen(service: fake.service)));
+  await tester.pumpWidget(
+    MaterialApp(home: ClaimsScreen(service: fake.service)),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -134,9 +151,18 @@ void main() {
 
     await _pickSolution(tester);
     await tester.enterText(find.widgetWithText(TextFormField, '企业名'), '量潮科技');
-    await tester.enterText(find.widgetWithText(TextFormField, '存储产品（选填）'), '飞书云文档');
-    await tester.enterText(find.widgetWithText(TextFormField, '算力产品（选填）'), 'WorkBuddy');
-    await tester.enterText(find.widgetWithText(TextFormField, '连接器（选填）'), '飞书连接器');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '存储产品（选填）'),
+      '飞书云文档',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '算力产品（选填）'),
+      'WorkBuddy',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '连接器（选填）'),
+      '飞书连接器',
+    );
     await tester.tap(find.widgetWithText(FilledButton, '提交'));
     await tester.pumpAndSettle();
 
@@ -178,7 +204,10 @@ void main() {
 
     await _pickSolution(tester);
     await tester.enterText(find.widgetWithText(TextFormField, '企业名'), '量潮科技');
-    await tester.enterText(find.widgetWithText(TextFormField, '存储产品（选填）'), '飞书云文档');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '存储产品（选填）'),
+      '飞书云文档',
+    );
     await tester.tap(find.widgetWithText(FilledButton, '提交'));
     await tester.pumpAndSettle();
 
@@ -186,8 +215,12 @@ void main() {
     expect(find.text('量潮科技'), findsOneWidget);
     expect(find.text('飞书云文档'), findsOneWidget);
     expect(find.text('共鸣工作法'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '提交')).onPressed,
-        isNotNull);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '提交'))
+          .onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('方案清单取不到时降级为手填并提示', (tester) async {
@@ -202,7 +235,10 @@ void main() {
     expect(find.text('请填方案名'), findsOneWidget);
     expect(fake.submitted, isEmpty);
 
-    await tester.enterText(find.widgetWithText(TextFormField, '方案'), 'vibe-working');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '方案'),
+      'vibe-working',
+    );
     await tester.enterText(find.widgetWithText(TextFormField, '企业名'), '量潮科技');
     fake.solutionsStatus = 200;
     await tester.tap(find.widgetWithText(FilledButton, '提交'));
@@ -224,7 +260,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('提交中…'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
 
     await tester.tap(find.text('提交中…'), warnIfMissed: false);
     await tester.pump();

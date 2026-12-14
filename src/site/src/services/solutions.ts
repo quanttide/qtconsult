@@ -1,7 +1,7 @@
 import type { ConsultSolution } from 'quanttide-tech'
 
-// 后端基址的唯一来源：provider 的网关地址，构建时注入（与 Lite 同一口径）
-const injected: string | undefined = import.meta.env.QTCONSULT_API_BASE_URL
+// 后端基址的唯一来源：qtcloud-consult 数据面地址，构建时注入（与 Lite 同一口径）
+const injected: string | undefined = import.meta.env.QTCLOUD_CONSULT_PROVIDER_URL
 
 // 空串与未设同义：缺配置时退回本地开发地址，而不是拼出相对路径
 export const API_BASE_URL: string =
@@ -16,6 +16,9 @@ export async function fetchSolutions(): Promise<Solution[]> {
   if (!res.ok) {
     throw new Error(`solutions ${res.status}`)
   }
-  const body = (await res.json()) as { solutions: Solution[] }
-  return body.solutions ?? []
+  const body = (await res.json()) as unknown
+  if (!Array.isArray(body)) {
+    throw new Error('solutions 数据格式不对')
+  }
+  return body as Solution[]
 }

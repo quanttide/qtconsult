@@ -9,3 +9,6 @@ environment_config:
     authBaseUrl:
       env_var: QTCONSULT_AUTH_BASE_URL
       default: ''
+    solutionsUrl:
+      env_var: QTCLOUD_CONSULT_PROVIDER_URL
+      default: ''

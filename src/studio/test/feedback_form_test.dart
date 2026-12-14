@@ -9,8 +9,11 @@ import 'package:http/testing.dart';
 import 'package:qtconsult_studio/screens/feedback_screen.dart';
 import 'package:qtconsult_studio/services/provider_service.dart';
 
-http.Response _json(Object body, int status) =>
-    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+http.Response _json(Object body, int status) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
 
 /// 假 provider：`GET /solutions` 给一份方案清单，`POST /feedbacks` 收下并回一条，
 /// `GET /feedbacks` 返回当前清单（提交成功后清单会变长）。
@@ -35,12 +38,17 @@ class _FakeProvider {
   late final http.Client client = MockClient((request) async {
     final path = request.url.path;
     if (request.method == 'GET' && path == '/solutions') {
-      if (solutionsStatus != 200) return _json({'error': 'boom'}, solutionsStatus);
-      return _json({
-        'solutions': [
-          {'name': 'vibe-working', 'title': '共鸣工作法', 'description': '', 'content': ''},
-        ],
-      }, 200);
+      if (solutionsStatus != 200) {
+        return _json({'error': 'boom'}, solutionsStatus);
+      }
+      return _json([
+        {
+          'name': 'vibe-working',
+          'title': '共鸣工作法',
+          'description': '',
+          'content': '',
+        },
+      ], 200);
     }
     if (request.method == 'POST' && path == '/feedbacks') {
       final body = Map<String, dynamic>.from(jsonDecode(request.body) as Map);
@@ -67,13 +75,18 @@ class _FakeProvider {
     return _json({'error': 'not found'}, 404);
   });
 
-  ProviderService get service =>
-      ProviderService(baseUrl: 'http://provider.test', token: 't', client: client);
+  ProviderService get service => ProviderService(
+    baseUrl: 'http://provider.test',
+    token: 't',
+    client: client,
+  );
 }
 
 /// 起列表页。
 Future<void> _openList(WidgetTester tester, _FakeProvider fake) async {
-  await tester.pumpWidget(MaterialApp(home: FeedbackScreen(service: fake.service)));
+  await tester.pumpWidget(
+    MaterialApp(home: FeedbackScreen(service: fake.service)),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -115,7 +128,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await _pickSolution(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, '企业（选填）'), '量潮科技');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '企业（选填）'),
+      '量潮科技',
+    );
     await tester.enterText(
       find.widgetWithText(TextFormField, '实际效果'),
       '文档读得到、写回刷新还在，换人也能跑通。',
@@ -131,7 +147,10 @@ void main() {
     expect(body['solution'], 'vibe-working');
     expect(body['enterprise'], '量潮科技');
     expect(body['effect'], '文档读得到、写回刷新还在，换人也能跑通。');
-    expect(body['artifacts'], ['https://example.test/1', 'https://example.test/2']);
+    expect(body['artifacts'], [
+      'https://example.test/1',
+      'https://example.test/2',
+    ]);
     expect(body.containsKey('submitted_by'), isFalse);
 
     expect(find.text('实施反馈'), findsOneWidget);
@@ -157,7 +176,12 @@ void main() {
     expect(find.text('效果原文'), findsOneWidget);
     expect(find.text('https://example.test/1'), findsOneWidget);
     expect(find.text('共鸣工作法'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '提交')).onPressed, isNotNull);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '提交'))
+          .onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('提交中按钮禁用，不重复发请求', (tester) async {
@@ -170,7 +194,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('提交中…'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
 
     await tester.tap(find.text('提交中…'), warnIfMissed: false);
     await tester.pump();
@@ -194,8 +221,14 @@ void main() {
     expect(find.text('请填方案名'), findsOneWidget);
     expect(fake.submitted, isEmpty);
 
-    await tester.enterText(find.widgetWithText(TextFormField, '方案'), 'vibe-working');
-    await tester.enterText(find.widgetWithText(TextFormField, '实际效果'), '手填也能提交');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '方案'),
+      'vibe-working',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '实际效果'),
+      '手填也能提交',
+    );
     await tester.tap(find.widgetWithText(FilledButton, '提交'));
     await tester.pumpAndSettle();
 

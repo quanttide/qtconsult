@@ -31,9 +31,14 @@ fi
 
 echo "── 05 浏览器渲染方案站（$SLUG）"
 
-lite_serve
-
 DIST="$QTCONSULT_ROOT/src/lite/dist"
+# Lite 读 qtcloud-consult 数据面的裸数组；本地用同源静态文件模拟数据面响应
+python3 - "$E2E_WORK/solutions.json" "$DIST/solutions" << 'PY'
+import json, pathlib, sys
+rows = json.load(open(sys.argv[1]))["solutions"]
+pathlib.Path(sys.argv[2]).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+PY
+lite_serve
 # 标题、描述与验收原文从 02 的产物现读，JS 字符串用 json.dumps 转义，不手拼
 python3 - "$E2E_WORK/solutions.json" "$E2E_WORK/criteria.json" "$SLUG" "$DIST" << 'PY'
 import json, pathlib, sys
@@ -79,7 +84,7 @@ document.getElementById('f').onload = () => setTimeout(() => {{
 (dist / "_e2e-home.html").write_text(home, encoding="utf-8")
 (dist / "_e2e-detail.html").write_text(detail, encoding="utf-8")
 PY
-trap 'rm -f "$DIST/_e2e-home.html" "$DIST/_e2e-detail.html"' EXIT
+trap 'rm -f "$DIST/_e2e-home.html" "$DIST/_e2e-detail.html" "$DIST/solutions"' EXIT
 
 HOME_TITLE="$("$CHROME" --headless=new --disable-gpu --no-sandbox --virtual-time-budget=25000 \
   --dump-dom "$LITE/_e2e-home.html" 2>/dev/null | grep -o '<title>[^<]*</title>' | head -1)"

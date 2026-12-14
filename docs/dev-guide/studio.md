@@ -20,12 +20,12 @@ Studio 是咨询团队的工作台，Flutter Web，落在 `studio.consult.quantt
 
 首页是「我的认领」，顶部图标进咨询团队与实施反馈，右下角浮动按钮登记认领；实施反馈页右下角浮动按钮提交反馈。
 
-- 我的认领：`GET /claims` 与 `GET /solutions` 拼成清单，显示方案、企业、三样产品、认领人与验收进度
+- 我的认领：原 provider 的 `GET /claims` 与 qtcloud-consult 数据面的 `GET /solutions` 拼成清单，显示方案、企业、三样产品、认领人与验收进度
 - 咨询团队：`GET /workspaces` 列工作区，点进去按 `GET /workspaces/{workspace_id}/projects` 列该工作区的项目
 - 实施反馈：`GET /feedbacks` 列方案、企业、提交时间与效果摘要，点开看效果全文、成果链接与问题反馈
 - 登记认领、提交反馈：提交成功后回到列表并刷新
 
-两个表单的方案下拉从 `GET /solutions` 来，清单取不到时降级为手填并在字段下提示；认领接口回 `created=false` 时提示已登记、本次未覆盖，台账不刷新。
+两个表单的方案下拉从 qtcloud-consult 数据面的 `GET /solutions` 来（裸数组，独立基址），清单取不到时降级为手填并在字段下提示；认领接口回 `created=false` 时提示已登记、本次未覆盖，台账不刷新。
 
 ## 数据契约
 
@@ -33,10 +33,11 @@ Studio 是咨询团队的工作台，Flutter Web，落在 `studio.consult.quantt
 
 ## 环境配置
 
-`environment_config.yaml` 声明 `providerUrl` 与 `authBaseUrl`，构建前生成并注入：
+`environment_config.yaml` 声明 `providerUrl`（认领、反馈、看板）、`solutionsUrl`（方案契约，qtcloud-consult 数据面）与 `authBaseUrl`，构建前生成并注入：
 
 ```bash
 QTCONSULT_PROVIDER_URL=https://api.quanttide.com/qtconsult \
+QTCLOUD_CONSULT_PROVIDER_URL=https://api.quanttide.com/qtcloud-consult \
 QTCONSULT_AUTH_BASE_URL=https://api.quanttide.com/qtcloud-auth \
 dart run environment_config:generate
 ```
@@ -49,7 +50,7 @@ dart run environment_config:generate
 - 证书：`acme.sh` 单域名签发（通配证书不覆盖两层子域），CDN 绑定 `cert_type=upload`；续期脚本已挂 `--reloadcmd`。
 - CDN 配置：`https_force=on`、`https_tls_version tls13=on`、`gzip=on`、SPA 回退（`/` 与未知路径均回 `index.html`）、`set_req_host_header` 指向 OSS 桶域。
 - 缓存：上传脚本按文件分流——`index.html`、`flutter_service_worker.js`、`version.json`、`manifest.json` 为 `no-cache`，其余 `max-age=31536000`。改版后必须刷新 CDN（`main.dart.js` 文件名不带 hash）。
-- 后端基址由 `dart run environment_config:generate` 注入，取仓库变量 `QTCONSULT_PROVIDER_URL`（现为 `https://api.quanttide.com/qtconsult`）。变量缺失时构建产物只显示「未配置 provider 地址」页——这是 studio 首屏空白的一个已发生成因。
+- 后端基址由 `dart run environment_config:generate` 注入：`QTCONSULT_PROVIDER_URL`（原 provider，`https://api.quanttide.com/qtconsult`）与 `QTCLOUD_CONSULT_PROVIDER_URL`（qtcloud-consult 数据面，`https://api.quanttide.com/qtcloud-consult`）。变量缺失时构建产物只显示「未配置 provider 地址」页——这是 studio 首屏空白的一个已发生成因。
 
 ## 测试
 

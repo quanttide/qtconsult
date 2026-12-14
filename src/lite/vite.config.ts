@@ -8,10 +8,10 @@ function requireApiBaseUrl() {
     name: 'require-api-base-url',
     apply: 'build' as const,
     configResolved(config: { mode: string }) {
-      const base = process.env.QTCONSULT_API_BASE_URL
+      const base = process.env.QTCLOUD_CONSULT_PROVIDER_URL
       if (!base || base.trim() === '') {
         throw new Error(
-          `缺 QTCONSULT_API_BASE_URL：正式构建必须给后端基址（如 https://api.quanttide.com/qtconsult），` +
+          `缺 QTCLOUD_CONSULT_PROVIDER_URL：正式构建必须给数据面基址（如 https://api.quanttide.com/qtcloud-consult），` +
             `否则产物会退回 localhost 兜底。当前 mode=${config.mode}`,
         )
       }
@@ -28,8 +28,8 @@ function injectEnv() {
     config() {
       return {
         define: {
-          'import.meta.env.QTCONSULT_API_BASE_URL': JSON.stringify(
-            process.env.QTCONSULT_API_BASE_URL ?? '',
+          'import.meta.env.QTCLOUD_CONSULT_PROVIDER_URL': JSON.stringify(
+            process.env.QTCLOUD_CONSULT_PROVIDER_URL ?? '',
           ),
         },
       }
