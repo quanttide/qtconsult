@@ -97,7 +97,7 @@ cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alph
 ## 已知边界
 
 - 没有 `workspace` 参数，输出路径全由 `--output` 指定；
-- 四阶段转换没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；`solution` 的命令形状有集成测试，HTTP 仓储与错误映射在 qtcloud-consult 的库里测；
+- 四阶段转换没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；`solution` 有命令形状测试（`tests/command.rs`）与 Adapter 契约测试（`tests/adapter.rs`：本地桩服务跑真实二进制，覆盖 HTTP 映射、令牌、校验前置与错误文案）；
 - `solution` 五个动词与 qtcloud-consult 命令行一致（`list` / `get` / `create` / `update` / `delete`）；`update` 整体替换不合并，`-f` 已改成位置参数；
 - 不认 CUE，只出 JSON——数据侧的 CLI 有 CUE 输出，咨询侧没有对应场景；
 - 顾问侧的批量入口还没有，CLI 目前只能一条一条转。

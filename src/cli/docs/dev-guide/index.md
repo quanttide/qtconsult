@@ -12,6 +12,7 @@ src/cli/
 ├── src/main.rs     二进制入口：四阶段转换（run_llm / md_to_file）与分发
 ├── Cargo.toml      依赖 clap、quanttide-agent、quanttide-consult、qtcloud-consult-cli、ureq 等
 ├── tests/command.rs 命令树形状测试
+├── tests/adapter.rs 本地桩服务上的 Adapter 契约测试
 ├── docs/dev-guide/ 本文
 ├── README.md       用法与命令结构
 └── CHANGELOG.md    变更记录
