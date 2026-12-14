@@ -17,8 +17,20 @@ bucket = oss2.Bucket(auth, "oss-cn-hangzhou.aliyuncs.com", "qtconsult-studio")
 local_dir = "build/web"
 
 # 缓存策略：入口文件必须每次回源，带 hash 的产物与 canvaskit 长缓存。
-# Flutter 的 main.dart.js 文件名不带 hash，靠 service worker 校验版本，故归入口文件一类。
-NO_CACHE = {"index.html", "flutter_service_worker.js", "version.json", "manifest.json"}
+# Flutter 的 main.dart.js 与 flutter_bootstrap.js 文件名不带 hash，故归入口文件一类；
+# 部署工作流会另生成带 commit hash 的入口文件，index.html 引用带 hash 的 bootstrap。
+NO_CACHE = {
+    "index.html",
+    "flutter_service_worker.js",
+    "version.json",
+    "manifest.json",
+    "main.dart.js",
+    "flutter_bootstrap.js",
+    "flutter.js",
+    "assets/AssetManifest.bin",
+    "assets/AssetManifest.bin.json",
+    "assets/FontManifest.json",
+}
 
 
 def cache_control(oss_path: str) -> str:
