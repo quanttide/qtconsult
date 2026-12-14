@@ -66,6 +66,24 @@ def make_handler(provider):
             solution = provider.create(body)
             self.send_json(201, solution)
 
+        def do_PUT(self):
+            path = urlparse(self.path).path
+            if not path.startswith("/solutions/") or urlparse(self.path).query:
+                self.send_json(404, {"error": {"code": "not_found", "message": "not found"}})
+                return
+            if self.headers.get("Authorization") != f"Bearer {TOKEN}":
+                self.send_json(401, {"error": {"code": "unauthorized", "message": "unauthorized"}})
+                return
+            solution_id = path.rsplit("/", 1)[-1]
+            length = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            provider.posts += 1
+            solution = provider.update(solution_id, body)
+            if solution is None:
+                self.send_json(404, {"error": {"code": "not_found", "message": "not found"}})
+                return
+            self.send_json(200, solution)
+
     return Handler
 
 
@@ -96,6 +114,17 @@ class Provider:
             solution[field] = body.get(field, "")
         self.solutions.append(solution)
         return solution
+
+    def update(self, solution_id: str, body: dict) -> dict | None:
+        for index, current in enumerate(self.solutions):
+            if current.get("id") != solution_id:
+                continue
+            solution = {"id": solution_id}
+            for field in FIELDS:
+                solution[field] = body.get(field, "")
+            self.solutions[index] = solution
+            return solution
+        return None
 
 
 class MigrateSolutionsTest(unittest.TestCase):
@@ -208,6 +237,28 @@ class MigrateSolutionsTest(unittest.TestCase):
             {"vibe-coding", "vibe-working"},
         )
         self.assertEqual(set(json.loads(mapping.read_text())), {"vibe-coding", "vibe-working"})
+
+    def test_overwrite_existing_replaces_stale_solution(self):
+        existing_id = str(uuid.uuid4())
+        self.new.solutions.append(
+            {
+                "id": existing_id,
+                "name": "vibe-coding",
+                "title": "旧标题",
+                "description": "不同摘要",
+                "content": "不同正文",
+            }
+        )
+        mapping, args = self.mapping_args()
+        result = self.run_script(*args, "--overwrite-existing")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("覆盖 1 条", result.stdout)
+        self.assertEqual(json.loads(mapping.read_text())["vibe-coding"], existing_id)
+        migrated = next(s for s in self.new.solutions if s["name"] == "vibe-coding")
+        self.assertEqual(migrated["id"], existing_id)
+        old = next(s for s in OLD_SOLUTIONS if s["name"] == "vibe-coding")
+        for field in FIELDS:
+            self.assertEqual(migrated[field], old[field])
 
     def test_missing_token_is_reported(self):
         _, args = self.mapping_args()

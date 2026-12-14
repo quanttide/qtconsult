@@ -13,8 +13,8 @@
 4. 对账：回读新数据面，按 name/title/description/content 逐条对拍，
    并确认每个 legacy_name 在新数据面只对应一条、parent 为空。
 
-重跑幂等：新数据面已有同名且四个字段一致时复用其 id，不一致直接报错并在任何
-写入之前中止。
+重跑幂等：新数据面已有同名且四个字段一致时复用其 id；同名但字段不一致默认报错
+并在任何写入之前中止，确认后用 `--overwrite-existing` 按旧数据整体覆盖并保留原 id。
 """
 
 from __future__ import annotations
@@ -152,6 +152,7 @@ def fields_equal(new: dict[str, Any], old: dict[str, str]) -> bool:
 def plan_migration(
     old: list[dict[str, str]],
     current: list[dict[str, Any]],
+    overwrite_existing: bool = False,
 ) -> list[tuple[str, dict[str, str], str | None]]:
     by_name: dict[str, list[dict[str, Any]]] = {}
     for solution in current:
@@ -170,14 +171,17 @@ def plan_migration(
         if len(existing) > 1:
             errors.append(f"新数据面已有多条同名方案：{name}（{len(existing)} 条）")
             continue
-        if not fields_equal(existing[0], solution):
-            errors.append(
-                f"新数据面已有同名方案但字段不一致：{name}（id={existing[0].get('id', '')}）"
-            )
-            continue
         solution_id = existing[0].get("id")
         if not isinstance(solution_id, str) or not solution_id:
             errors.append(f"新数据面已有同名方案但缺 id：{name}")
+            continue
+        if not fields_equal(existing[0], solution):
+            if overwrite_existing:
+                plan.append(("overwrite", solution, solution_id))
+                continue
+            errors.append(
+                f"新数据面已有同名方案但字段不一致：{name}（id={solution_id}）"
+            )
             continue
         plan.append(("reuse", solution, solution_id))
     if errors:
@@ -234,12 +238,14 @@ def migrate(
     mapping_path: Path,
     *,
     dry_run: bool = False,
+    overwrite_existing: bool = False,
 ) -> dict[str, int]:
     current = read_new_solutions(new_base)
-    plan = plan_migration(old_solutions, current)
+    plan = plan_migration(old_solutions, current, overwrite_existing)
 
     created = 0
     reused = 0
+    overwritten = 0
     mapping: dict[str, str] = {}
     base = new_base.rstrip("/")
 
@@ -248,10 +254,18 @@ def migrate(
             if action == "reuse":
                 reused += 1
                 print(f"[复用] {solution['name']} → {solution_id}")
+            elif action == "overwrite":
+                overwritten += 1
+                print(f"[覆盖] {solution['name']} → {solution_id}")
             else:
                 created += 1
                 print(f"[新建] {solution['name']}")
-        return {"exported": len(old_solutions), "created": created, "reused": reused}
+        return {
+            "exported": len(old_solutions),
+            "created": created,
+            "reused": reused,
+            "overwritten": overwritten,
+        }
 
     for action, solution, solution_id in plan:
         if action == "reuse":
@@ -261,25 +275,47 @@ def migrate(
             print(f"[复用] {solution['name']} → {solution_id}")
             continue
         payload = {field: solution[field] for field in FIELDS}
-        response = request_json("POST", f"{base}/solutions", token=token, payload=payload)
+        if action == "overwrite":
+            assert solution_id is not None
+            response = request_json(
+                "PUT",
+                f"{base}/solutions/{solution_id}",
+                token=token,
+                payload=payload,
+            )
+        else:
+            response = request_json("POST", f"{base}/solutions", token=token, payload=payload)
         if not isinstance(response, dict):
-            raise MigrationError(f"新建 {solution['name']} 后返回的不是对象")
+            raise MigrationError(f"写入 {solution['name']} 后返回的不是对象")
         new_id = response.get("id")
         if not isinstance(new_id, str) or not new_id:
-            raise MigrationError(f"新建 {solution['name']} 后没有返回 id")
+            raise MigrationError(f"写入 {solution['name']} 后没有返回 id")
         if response.get("name") != solution["name"]:
             raise MigrationError(
-                f"新建 {solution['name']} 后返回的 name 不一致：{response.get('name')}"
+                f"写入 {solution['name']} 后返回的 name 不一致：{response.get('name')}"
+            )
+        if action == "overwrite" and new_id != solution_id:
+            raise MigrationError(
+                f"覆盖 {solution['name']} 后 id 变了：{solution_id} → {new_id}"
             )
         mapping[solution["name"]] = new_id
         write_mapping(mapping_path, mapping)
-        created += 1
-        print(f"[新建] {solution['name']} → {new_id}")
+        if action == "overwrite":
+            overwritten += 1
+            print(f"[覆盖] {solution['name']} → {new_id}")
+        else:
+            created += 1
+            print(f"[新建] {solution['name']} → {new_id}")
 
     write_mapping(mapping_path, mapping)
     fresh = read_new_solutions(new_base)
     reconcile(old_solutions, fresh, mapping)
-    return {"exported": len(old_solutions), "created": created, "reused": reused}
+    return {
+        "exported": len(old_solutions),
+        "created": created,
+        "reused": reused,
+        "overwritten": overwritten,
+    }
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -296,6 +332,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--token", default=os.environ.get("QTCONSULT_TOKEN"), help="写令牌")
     parser.add_argument("--mapping", type=Path, default=Path(DEFAULT_MAPPING), help="映射文件路径")
     parser.add_argument("--dry-run", action="store_true", help="只读核对与列出计划，不写入")
+    parser.add_argument(
+        "--overwrite-existing",
+        action="store_true",
+        help="新数据面已有同名但字段不一致时用旧数据覆盖（保持原 id）",
+    )
     return parser.parse_args(argv)
 
 
@@ -311,13 +352,14 @@ def main(argv: list[str] | None = None) -> int:
             args.token or "",
             args.mapping,
             dry_run=args.dry_run,
+            overwrite_existing=args.overwrite_existing,
         )
     except MigrationError as err:
         print(f"错误：{err}", file=sys.stderr)
         return 1
     print(
         f"完成：导出 {stats['exported']} 条，新建 {stats['created']} 条，"
-        f"复用 {stats['reused']} 条"
+        f"复用 {stats['reused']} 条，覆盖 {stats['overwritten']} 条"
         + ("（dry-run，未写入）" if args.dry_run else f"；映射见 {args.mapping}")
     )
     return 0
