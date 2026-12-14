@@ -4,6 +4,8 @@
 //! feature；HTTP 仓储来自 `qtcloud-consult` 的库。应用只留全局参数、凭据与四个
 //! 转换命令（requirement / research / decision / execution）。
 
+mod credentials;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -120,14 +122,19 @@ fn env_var(key: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// 凭据换 token：优先现成的 QTCONSULT_TOKEN，否则走身份云口令模式。
+/// 凭据换 token：优先现成的 QTCONSULT_TOKEN，否则读身份云的共享登录凭据，再退回口令模式。
 fn access_token(issuer: &str) -> Result<String, String> {
     if let Some(token) = env_var("QTCONSULT_TOKEN") {
         return Ok(token);
     }
+    let credentials_error = match credentials::token(issuer) {
+        Ok(token) => return Ok(token),
+        Err(reason) => reason,
+    };
     let username = env_var("QTCONSULT_USERNAME").ok_or_else(|| {
-        "写方案要登录：设置 QTCONSULT_USERNAME 与 QTCONSULT_PASSWORD，或直接给 QTCONSULT_TOKEN"
-            .to_string()
+        format!(
+            "写方案要登录：{credentials_error}；或设置 QTCONSULT_TOKEN，或设置 QTCONSULT_USERNAME 与 QTCONSULT_PASSWORD"
+        )
     })?;
     let password =
         env_var("QTCONSULT_PASSWORD").ok_or_else(|| "QTCONSULT_PASSWORD 未设置".to_string())?;

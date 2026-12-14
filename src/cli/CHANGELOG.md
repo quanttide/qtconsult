@@ -13,6 +13,7 @@
 
 ### 新增
 
+- 写操作接入身份云共享登录状态：优先 `QTCONSULT_TOKEN`，否则按 `--auth` 地址读 `~/.config/quanttide/credentials.json`（`QTCLOUD_CREDENTIALS` 可改路径，与 `qtcloud-consult` 命令行共用），再退回 `QTCONSULT_USERNAME` / `QTCONSULT_PASSWORD` 口令模式；补共享凭据取 token 的 adapter 测试
 - 四个转换命令补 `--input` / `--output` 长参数（`-i` / `-o` 仍可用）——README 与两份 dev-guide 的示例本来就按长参数写，代码补上后文档与实现一致
 
 ## [v0.1.0-alpha.1] - 2026-12-14

@@ -36,7 +36,7 @@ qtconsult solution delete ai-coding                       # 下架
 qtconsult solution get ai-coding                          # 回读核对
 ```
 
-写操作要登录：设 `QTCONSULT_TOKEN`，或给 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式。`update` 是整条替换，不是打补丁：文件就是替换后的完整方案；文件里的 `id` 与目标不一致会直接报错，缺 `id` 时补目标 `id`。`delete` 只删这一条，子方案不跟着删。
+写操作要登录：有身份云共享登录状态就直接用（`~/.config/quanttide/credentials.json`，与 `qtcloud-consult` 命令行共用），否则设 `QTCONSULT_TOKEN`，或给 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式。`update` 是整条替换，不是打补丁：文件就是替换后的完整方案；文件里的 `id` 与目标不一致会直接报错，缺 `id` 时补目标 `id`。`delete` 只删这一条，子方案不跟着删。
 
 ## 走接口
 

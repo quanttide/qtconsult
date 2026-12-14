@@ -41,7 +41,7 @@ qtconsult solution update <target> <file>    # 整条替换
 qtconsult solution delete <target>           # 删除
 ```
 
-写操作先换 token：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），取不到直接报错；读命令不取 token。写命令拿到 token 后交给 `HttpSolutionRepository`，再由 `execute` 统一编排输入、应用、渲染与退出码。文件入参是位置参数（`-f` 已退役）；`create` 与 `update` 先过领域校验再发请求，`update` 文件 id 与目标不一致回校验错，缺 id 补目标 id。
+写操作先换 token：设了 `QTCONSULT_TOKEN` 直接用；否则读身份云的共享登录凭据 `~/.config/quanttide/credentials.json`（`QTCLOUD_CREDENTIALS` 可改路径，按 `--auth` 地址取对应的 token，与 `qtcloud-consult` 命令行共用）；再退回 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），取不到直接报错；读命令不取 token。写命令拿到 token 后交给 `HttpSolutionRepository`，再由 `execute` 统一编排输入、应用、渲染与退出码。文件入参是位置参数（`-f` 已退役）；`create` 与 `update` 先过领域校验再发请求，`update` 文件 id 与目标不一致回校验错，缺 id 补目标 id。
 
 配置：数据面与身份云地址用 `--provider` / `--auth` 或 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`，默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`。旧 `QTCONSULT_API_BASE_URL` / `QTCONSULT_AUTH_BASE_URL` 不再用于 `solution`。
 

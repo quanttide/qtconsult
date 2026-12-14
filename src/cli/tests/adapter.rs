@@ -189,6 +189,10 @@ fn run_cli_at(base: &str, args: &[&str], envs: &[(&str, &str)]) -> Output {
     ] {
         cmd.env_remove(key);
     }
+    cmd.env(
+        "QTCLOUD_CREDENTIALS",
+        std::env::temp_dir().join("qtconsult-missing-credentials.json"),
+    );
     for (key, value) in envs {
         cmd.env(key, value);
     }
@@ -498,6 +502,44 @@ fn write_commands_use_token_and_validate_before_request() {
         server.count("POST", "/solutions"),
         1,
         "没有令牌不应发出 POST"
+    );
+}
+
+#[test]
+fn write_commands_read_token_from_shared_credentials() {
+    let server = StubServer::start(|req| match (req.method.as_str(), req.target.as_str()) {
+        ("POST", "/solutions") => (
+            201,
+            "Created",
+            solution_json(ID_NEW, "shared-credential", None, "共享凭据"),
+        ),
+        _ => (
+            404,
+            "Not Found",
+            r#"{"error":{"code":"not_found","message":"方案不存在"}}"#.to_string(),
+        ),
+    });
+    let credentials_file = write_file(&format!(
+        r#"{{"https://api.quanttide.com/qtcloud-auth":{{"token":"{TOKEN}"}}}}"#
+    ));
+    let file = write_file(
+        r#"{"name":"shared-credential","title":"共享凭据","description":"摘要","content":"正文"}"#,
+    );
+    let output = run_cli(
+        &server,
+        &["solution", "create", file.to_str().unwrap()],
+        &[("QTCLOUD_CREDENTIALS", credentials_file.to_str().unwrap())],
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    let posts = server
+        .requests()
+        .into_iter()
+        .filter(|req| req.method == "POST" && req.target == "/solutions")
+        .collect::<Vec<_>>();
+    assert_eq!(posts.len(), 1);
+    assert_eq!(
+        posts[0].headers.get("authorization").map(String::as_str),
+        Some(&format!("Bearer {TOKEN}")[..])
     );
 }
 

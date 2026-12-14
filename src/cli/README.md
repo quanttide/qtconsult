@@ -36,7 +36,7 @@ qtconsult solution delete ai-coding
 
 四个转换子命令的调用方式一致：`-i` 指定 Markdown 输入，`-o` 指定输出文件，父目录不存在时自动创建。转换由 LLM 完成，需要设置 `DEEPSEEK_API_KEY`。
 
-方案子命令指向 qtcloud-consult 数据面，与 `qtcloud-consult` 命令行同一套命令形状、定位与错误语义：`--provider` / `--auth` 或 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL` 配数据面与身份云地址，默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`。读公开，写要登录凭据：`QTCONSULT_TOKEN` 直接给 token，或 `QTCONSULT_USERNAME` 加 `QTCONSULT_PASSWORD` 走身份云口令模式。`update` 整体替换不合并，文件里的 `id` 与目标不一致直接报错；`create` 的 `id` 可省，服务端生成。
+方案子命令指向 qtcloud-consult 数据面，与 `qtcloud-consult` 命令行同一套命令形状、定位与错误语义：`--provider` / `--auth` 或 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL` 配数据面与身份云地址，默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`。读公开，写要登录凭据：优先 `QTCONSULT_TOKEN`，否则读身份云的共享登录状态 `~/.config/quanttide/credentials.json`（`QTCLOUD_CREDENTIALS` 可改路径，与 `qtcloud-consult` 命令行共用），再退回 `QTCONSULT_USERNAME` 加 `QTCONSULT_PASSWORD` 口令模式。`update` 整体替换不合并，文件里的 `id` 与目标不一致直接报错；`create` 的 `id` 可省，服务端生成。
 
 ## 开发
 
