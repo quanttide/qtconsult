@@ -4,7 +4,7 @@
 
 ### 变更
 
-- 方案模型接入标准库 `quanttide_consult` 0.1.0-alpha.2：删本地 `Solution` / `SolutionStatus` / `SolutionVersion`、方案状态机与步骤清单，改用六字段契约（`id` / `name` / `parent` / `title` / `description` / `content`）；登记表单按契约字段并用 `validateForCreate` 校验，台账生成 UUID；方案详情展示正文与 `criteria` 提取的验收标准；Engagement 去掉 `solutionVersion`，方案作者改由显式指派维护；旧 `quanttide_tech` 依赖移除。
+- 方案模型接入标准库 `quanttide_consult` 0.1.0：删本地 `Solution` / `SolutionStatus` / `SolutionVersion`、方案状态机与步骤清单，改用六字段契约（`id` / `name` / `parent` / `title` / `description` / `content`）；登记表单按契约字段并用 `validateForCreate` 校验，台账生成 UUID；方案详情展示正文与 `criteria` 提取的验收标准；Engagement 去掉 `solutionVersion`，方案作者改由显式指派维护；旧 `quanttide_tech` 依赖移除。
 
 ## [0.5.0-alpha.2] - 2026-12-14
 
