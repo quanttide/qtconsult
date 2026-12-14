@@ -26,6 +26,7 @@ Studio 是咨询团队的工作空间，Flutter Web，落在 `studio.consult.qua
 
 ## 部署
 
+- 触发：推送 `studio/*` tag 才构建并部署（`.github/workflows/deploy.yml`）；main 分支推送只进代码，不直接上线。
 - 桶 `<studio桶>`，CDN 域名 `studio.consult.quanttide.com`（2026-12-09 前直挂 OSS，无 TLS）。
 - 证书：`acme.sh` 单域名签发（通配证书不覆盖两层子域），CDN 绑定 `cert_type=upload`；续期脚本已挂 `--reloadcmd`。
 - CDN 配置：`https_force=on`、`https_tls_version tls13=on`、`gzip=on`、SPA 回退（`/` 与未知路径均回 `index.html`）、`set_req_host_header` 指向 OSS 桶域；回退白名单必须包含 `main.dart.js`、`main.<hash>.js`、`flutter_bootstrap.js`、`flutter_bootstrap.<hash>.js`、`flutter.js` 等入口文件，否则带 hash 的入口会被改写成 `index.html`。

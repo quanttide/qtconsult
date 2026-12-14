@@ -1,10 +1,16 @@
-name: Deploy to OSS
+# 发布 Studio：推送 studio/* tag 时构建 Flutter Web 静态站，上传 OSS 桶并刷新 CDN。
+# main 分支推送只进代码，不直接部署上线。
+
+name: Deploy Studio
 
 on:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+    tags:
+      - 'studio/**'
+
+concurrency:
+  group: deploy-studio
+  cancel-in-progress: true
 
 env:
   FLUTTER_VERSION: "3.44.9"
@@ -59,7 +65,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: startsWith(github.ref, 'refs/tags/studio/')
 
     steps:
       - name: Checkout
