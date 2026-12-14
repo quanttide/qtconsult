@@ -10,6 +10,7 @@ project:
     - title: 用户指南
       children:
         - file: user-guide/index.md
+        - file: user-guide/solution.md
     - title: API参考
       children:
         - file: api-references/provider.md

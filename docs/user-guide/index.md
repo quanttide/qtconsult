@@ -10,7 +10,7 @@
 | 工作台（Studio） | <https://studio.consult.quanttide.com> | 登录后读自己的认领、看咨询团队的工作区与项目、查与提交实施反馈 |
 | 官网 | <https://consult.quanttide.com> | 对外介绍：方案清单、做法与验收 |
 
-程序读写契约、认领与反馈走接口，端点见[API参考](../api-references/provider.md)。
+程序读写契约、认领与反馈走接口，端点见[API参考](../api-references/provider.md)；新增或更换方案的操作见[上传新方案](solution.md)。
 
 ## 谁能看到什么
 
