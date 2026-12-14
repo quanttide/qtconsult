@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../stores/engagement_store.dart';
 import '../models/engagement.dart';
+import '../stores/workbench_store.dart';
+import 'solution_detail_screen.dart';
 
 const _deliverableTypes = ['文档', '仓库', '配置', '录屏', '报价单'];
 
@@ -14,8 +15,8 @@ class EngagementDetailScreen extends StatelessWidget {
     required this.engagementId,
   });
 
-  /// Engagement 台账。
-  final EngagementStore store;
+  /// 工作台台账。
+  final WorkbenchStore store;
 
   /// 当前 Engagement 标识。
   final String engagementId;
@@ -40,6 +41,8 @@ class EngagementDetailScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               _StageBar(current: engagement.stage),
+              const SizedBox(height: 8),
+              _solutionMeta(context, engagement),
               const SizedBox(height: 20),
               _stageActions(context, engagement),
               const SizedBox(height: 24),
@@ -59,6 +62,34 @@ class EngagementDetailScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _solutionMeta(BuildContext context, Engagement engagement) {
+    final solution = store.solutionByName(engagement.solution);
+    final current = solution?.currentVersion.version;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Chip(label: Text('方案版本 ${engagement.solutionVersion}')),
+        if (current != null && current != engagement.solutionVersion)
+          Chip(label: Text('当前已发 $current')),
+        TextButton(
+          onPressed: solution == null
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SolutionDetailScreen(
+                      store: store,
+                      solutionName: engagement.solution,
+                    ),
+                  ),
+                ),
+          child: const Text('查看方案'),
+        ),
+      ],
     );
   }
 

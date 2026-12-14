@@ -1,20 +1,22 @@
 # Studio
 
-Studio 是咨询团队的工作台，Flutter Web，落在 `studio.consult.quanttide.com`。当前按实验室的 Engagement 主线重写：首页按阶段分组，详情页推进阶段、勾选步骤、挂载交付物、填写验收与实施反馈；筛选、跳过、回退、需求单版本、步骤差异导出等次要细节暂不做。
+Studio 是咨询团队的工作台，Flutter Web，落在 `studio.consult.quanttide.com`。当前按实验室原型 v0.2 重写：首页两个页签——工作台按阶段推进 Engagement，方案管理管方案状态机与版本；筛选、跳过、回退、需求单版本、步骤差异导出、管理日志等次要细节暂不做。
 
 ## 页面结构
 
-只有一个 `MaterialApp` 和一层 `home`：`EngagementListScreen` 进 `EngagementDetailScreen`，用 `Navigator.push` 跳转，没有路由表。
+只有一个 `MaterialApp` 和一层 `home`：`HomeScreen` 用 `TabBar` 切工作台与方案管理；列表进详情用 `Navigator.push` 跳转，没有路由表。
 
-- `lib/models/engagement.dart`：阶段、步骤、交付物、验收、反馈与 Engagement；阶段硬门槛在 `advanceBlock` 里校验。
-- `lib/stores/engagement_store.dart`：内存台账与样例数据，`ChangeNotifier` 通知界面刷新；provider 加 engagement 资源后换成接口读取。
-- `lib/screens/`：列表页与详情页，详情页的推进、挂载交付物、验收、提交反馈都用弹窗收必填字段。
+- `lib/models/engagement.dart`：阶段、步骤、交付物、验收、反馈与 Engagement；阶段硬门槛在 `advanceBlock` 里校验，`solutionVersion` 记录立项锁定的版本。
+- `lib/models/solution.dart`：方案、状态机、版本与步骤清单；版本只增不改。
+- `lib/stores/workbench_store.dart`：方案与 Engagement 共用的内存台账与样例数据，`ChangeNotifier` 通知界面刷新；provider 加 solution 与 engagement 资源后换成接口读取。
+- `lib/screens/`：工作台列表/详情、方案列表/详情；推进、挂载交付物、验收、反馈、方案管理动作都用弹窗收必填字段。
 
 ## 主线规则
 
 - 阶段六段：方案匹配 → 报价签约 → 实施 → 验收 → 反馈 → 沉淀。
 - 报价签约退出前须挂类型为「报价单」的交付物；实施退出前须有交付物；验收通过后才出现反馈入口；反馈提交后才能进沉淀。
 - 推进必须写说明；验收结论与反馈追加不覆盖；时间只显示还剩几天或已逾期几天。
+- 方案状态机：草稿 → 待评审 → 已上架，可下架、重新上架、废弃；无来源不能提交评审；已上架只能发布新版本并写变更说明；Engagement 立项锁定版本，方案改版不影响在跑项目。
 
 ## 环境配置
 

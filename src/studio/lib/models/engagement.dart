@@ -99,6 +99,7 @@ class Engagement {
   Engagement({
     required this.id,
     required this.solution,
+    required this.solutionVersion,
     required this.client,
     required this.owner,
     required this.dueAt,
@@ -117,6 +118,9 @@ class Engagement {
 
   /// 方案名。
   final String solution;
+
+  /// 立项时锁定的方案版本。
+  final String solutionVersion;
 
   /// 客户名。
   final String client;

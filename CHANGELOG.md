@@ -4,6 +4,7 @@
 ### 新增
 
 - Studio 重写为简化版 Engagement 工作台：首页按阶段分组，详情页只保留阶段推进、步骤勾选、交付物挂载、验收与实施反馈五件事，带阶段硬门槛与必填校验；数据暂用内存样例，去掉登录、认领、咨询团队与独立反馈页
+- Studio 对齐实验室原型 v0.2：新增「方案管理」页签，方案状态机（草稿 → 待评审 → 已上架，可下架/重上架/废弃）、来源必填、版本只增不改与发布新版本；Engagement 增加立项锁定的方案版本，详情可跳转方案；方案详情聚合在用项目与实施反馈
 - 新增 `scripts/migrate_solutions.py` 与 `tests/test_migrate_solutions.py`：把旧 provider `/solutions` 的方案迁到 qtcloud-consult 数据面——从端点或本地导出目录读取（跳过 `claims/`），逐条 `POST` 新数据面由服务端发 UUID，落 `legacy_name → id` 映射文件并回读逐字段对账；支持 `--dry-run` 与幂等重跑，冲突在写入前中止。
 
 ### 变更
