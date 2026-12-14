@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4", features = ["derive", "env"] }
 quanttide-agent = "0.1.0"
-quanttide-consult = { version = "0.1.0-alpha.2", features = ["serde", "cli"] }
+quanttide-consult = { version = "0.1.1", features = ["serde", "cli"] }
 qtcloud-consult-cli = { git = "https://github.com/quanttide/qtcloud-consult", rev = "d9166fd2a29f236f1b05bb263a54cfb262768dc8" }
 serde_json = "1"
 ureq = "2"

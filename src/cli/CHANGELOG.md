@@ -4,7 +4,7 @@
 
 ### 变更（破坏性）
 
-- 消费标准库 `quanttide-consult` 0.1.0-alpha.2 的 `serde` 与 `cli` feature：删本地 `SolutionCommand`、`execute` 编排、渲染、校验与私有报文 DTO，命令形状与终端行为统一由标准库提供；`lib.rs` 只留全局参数、凭据与 `solution` 入口
+- 消费标准库 `quanttide-consult` 0.1.1 的 `serde` 与 `cli` feature：删本地 `SolutionCommand`、`execute` 编排、渲染、校验与私有报文 DTO，命令形状与终端行为统一由标准库提供；`lib.rs` 只留全局参数、凭据与 `solution` 入口
 - `solution` 子命令改走 qtcloud-consult 数据面，接入标准库 `quanttide-consult` 与 `qtcloud-consult` 的 `HttpSolutionRepository`；删本地 HTTP 实现、错误类型与基址派生；补 lib target（`qtconsult`），命令树移入 `src/lib.rs`，新增 `tests/command.rs`
 - `solution` 补齐 `create`，五动词与 qtcloud-consult 一致（`list` / `get` / `create` / `update` / `delete`）；目标支持 id 或 name（UUID 形状按 id、否则按 name，撞名报错）
 - 文件入参改为位置参数：`update <target> -f <file>` → `update <target> <file>`；旧 `--file` / `-f` 不再接受
