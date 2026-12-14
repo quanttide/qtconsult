@@ -29,6 +29,8 @@ type Options struct {
 	FixturesDir string
 	// AuthBase 身份云基址（qtcloud-auth）；为空则认领接口一律报上游不可用。
 	AuthBase string
+	// SolutionsBase 方案数据面基址（qtcloud-consult provider）；/solutions 兼容壳经它读写。
+	SolutionsBase string
 }
 
 // Server 持有看板内存状态与存储句柄。
@@ -138,11 +140,6 @@ func (s *Server) Seed() error {
 	s.mu.Lock()
 	s.workspaces = loaded
 	s.mu.Unlock()
-
-	// 方案契约同样以样例打底：桶里还没有的补写一份，之后改契约走 PUT 或直接传 OSS。
-	if err := s.seedSolutions(); err != nil {
-		return err
-	}
 
 	// 样例里还没有落存储的项目补写一份，重启后不必再从样例导入。
 	for wid, projects := range loaded {
@@ -549,49 +546,6 @@ func cloneProject(project *model.Project) (*model.Project, error) {
 		return nil, err
 	}
 	return &out, nil
-}
-
-// seedSolutions 把样例目录里的方案契约补写进存储（已存在的跳过，不覆盖线上改动）。
-func (s *Server) seedSolutions() error {
-	if s.opts.FixturesDir == "" {
-		return nil
-	}
-	dir := filepath.Join(s.opts.FixturesDir, "solutions")
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
-	}
-
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
-			continue
-		}
-		name := strings.TrimSuffix(entry.Name(), ".json")
-		if _, err := s.store.LoadSolution(name); err == nil {
-			continue
-		} else if !errors.Is(err, store.ErrNotFound) {
-			return err
-		}
-
-		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
-		if err != nil {
-			return err
-		}
-		var solution model.Solution
-		if err := json.Unmarshal(data, &solution); err != nil {
-			return err
-		}
-		if solution.Name == "" {
-			solution.Name = name
-		}
-		if err := s.store.SaveSolution(&solution); err != nil {
-			slog.Warn("seed: persist solution fixture failed", "solution", name, "error", err)
-		}
-	}
-	return nil
 }
 
 // requireUser 要求请求带有效身份云凭据：写操作对登录用户开放，不再有共享写令牌。

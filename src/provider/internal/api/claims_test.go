@@ -14,6 +14,13 @@ import (
 // newClaimsServer 起一个 provider，身份云用假上游（/userinfo 回固定账号）。
 func newClaimsServer(t *testing.T, authStatus int, authBody string) http.Handler {
 	t.Helper()
+	h, _ := newClaimsServerWithDataPlane(t, authStatus, authBody)
+	return h
+}
+
+// newClaimsServerWithDataPlane 同 newClaimsServer，另外返回方案数据面桩用于断言转发与写入。
+func newClaimsServerWithDataPlane(t *testing.T, authStatus int, authBody string) (http.Handler, *fakeDataPlane) {
+	t.Helper()
 
 	auth := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/userinfo" {
@@ -32,7 +39,17 @@ func newClaimsServer(t *testing.T, authStatus int, authBody string) http.Handler
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	return api.New(st, api.Options{AuthBase: auth.URL}).Router()
+	dpSrv, dp := newFakeDataPlane(t)
+	return api.New(st, api.Options{AuthBase: auth.URL, SolutionsBase: dpSrv.URL}).Router(), dp
+}
+
+func newTestStore(t *testing.T) store.Store {
+	t.Helper()
+	st, err := store.New(store.Config{Driver: "file", Path: t.TempDir()})
+	if err != nil {
+		t.Fatalf("store: %v", err)
+	}
+	return st
 }
 
 const okUser = `{"sub":"sub-1","username":"顾问甲"}`

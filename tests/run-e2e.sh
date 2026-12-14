@@ -78,10 +78,12 @@ echo ""
 echo "── 起栈"
 echo "  构建身份云…"; auth_build
 echo "  构建网关与静态站…"; gateway_build
+echo "  构建方案数据面…"; dataplane_build
 echo "  构建 provider…"; provider_build
 auth_start;  echo "  身份云   :$E2E_AUTH_PORT"
 gateway_start; echo "  网关     :$E2E_GW_PORT（/qtcloud-auth → 身份云）"
-provider_start; echo "  provider :$E2E_PROV_PORT（上游 = 网关）"
+dataplane_start; echo "  数据面   :$E2E_DATA_PORT（qtcloud-consult provider）"
+provider_start; echo "  provider :$E2E_PROV_PORT（上游 = 网关，方案数据面 = :$E2E_DATA_PORT）"
 
 # lite 只在浏览器场景里构建与起站，省一次 npm build
 if wanted "05-lite-render.sh"; then

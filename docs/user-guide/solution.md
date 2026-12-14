@@ -68,4 +68,4 @@ qtconsult solution get ai-coding                          # 回读核对
 
 1. 回读一次：`qtconsult solution get ai-coding`，字段都在。
 2. 打开方案站首页刷新，列表多出一行；点进去四段齐全，验收清单一条一句。
-3. 需要批量迁移旧 provider 存量方案时，按接入指南的六步走：导出 → 逐条 `POST` 新数据面 → 落 `legacy_name → id` 映射 → 回读对账 → 切读写 → 退役旧 `/solutions` 路由。
+3. 需要批量迁移旧 provider 存量方案时，按接入指南的六步走：导出 → 逐条 `POST` 新数据面 → 落 `legacy_name → id` 映射 → 回读对账 → 切读写 → 旧 `/solutions` 路由保留为兼容壳（转给数据面）。

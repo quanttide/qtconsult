@@ -1,9 +1,9 @@
-// Package store 承载业务数据的持久化：看板与方案认领两块，都按业务域分组落键。
+// Package store 承载业务数据的持久化：看板、方案认领与实施反馈，都按业务域分组落键。
 //
+// 方案契约不在本桶，读写由 qtconsult 的 /solutions 兼容壳转给 qtcloud-consult 数据面。
 // 桶布局与 qtclass provider 同一惯例（桶名 <应用>-provider，桶内按业务域分组）：
 //
 //	<prefix>/board/<workspace>/<project>.json         交付看板
-//	<prefix>/solution/<name>.json                     方案契约（标题/描述/正文四段）
 //	<prefix>/solution/claims/<owner>/<solution>.json   方案认领与判定
 //	<prefix>/feedback/<id>.json                      实施反馈（效果/成果/问题）
 //
@@ -57,14 +57,7 @@ type Store interface {
 	ListClaims(owner string) ([]*model.Claim, error)
 	// ListAllClaims 列出全部认领记录（管理面用），按 owner、方案名排序。
 	ListAllClaims() ([]*model.Claim, error)
-	// LoadSolution 读取一个方案契约；不存在时返回 ErrNotFound。
-	LoadSolution(name string) (*model.Solution, error)
-	// SaveSolution 写入一个方案契约，整体覆盖。
-	SaveSolution(solution *model.Solution) error
-	// DeleteSolution 删除一个方案契约；不存在时返回 ErrNotFound。
-	DeleteSolution(name string) error
-	// ListSolutions 列出全部方案契约，按 name 排序。
-	ListSolutions() ([]*model.Solution, error)
+
 	// SaveFeedback 写入一条实施反馈，整体覆盖。
 	SaveFeedback(feedback *model.Feedback) error
 	// LoadFeedback 读取一条实施反馈；不存在时返回 ErrNotFound。

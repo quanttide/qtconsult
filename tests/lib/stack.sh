@@ -12,8 +12,10 @@
 #   E2E_AUTH_PORT    身份云端口，默认 18290
 #   E2E_GW_PORT      本地网关端口，默认 18280
 #   E2E_PROV_PORT    provider 端口，默认 18281
+#   E2E_DATA_PORT    方案数据面端口，默认 18282
 #   E2E_LITE_PORT    lite 静态站端口，默认 18296
 #   QTCLOUD_AUTH_SRC 身份云 provider 源码目录（默认按单仓路径推断）
+#   QTCLOUD_CONSULT_SRC qtcloud-consult provider 源码目录（默认取同级仓 apps/qtcloud-consult）
 
 TESTS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 QTCONSULT_ROOT="$(cd "$TESTS_ROOT/.." && pwd)"
@@ -22,10 +24,11 @@ QTCONSULT_ROOT="$(cd "$TESTS_ROOT/.." && pwd)"
 : "${E2E_AUTH_PORT:=18290}"
 : "${E2E_GW_PORT:=18280}"
 : "${E2E_PROV_PORT:=18281}"
+: "${E2E_DATA_PORT:=18282}"
 : "${E2E_LITE_PORT:=18296}"
 
 export E2E_WORK TESTS_ROOT QTCONSULT_ROOT
-export E2E_AUTH_PORT E2E_GW_PORT E2E_PROV_PORT E2E_LITE_PORT
+export E2E_AUTH_PORT E2E_GW_PORT E2E_PROV_PORT E2E_DATA_PORT E2E_LITE_PORT
 
 mkdir -p "$E2E_WORK/pids" "$E2E_WORK/logs" "$E2E_WORK/bin"
 
@@ -119,22 +122,74 @@ gateway_start() {
   fi
 }
 
+# ── 方案数据面（qtcloud-consult provider）──
+
+dataplane_src() {
+	if [ -n "${QTCLOUD_CONSULT_SRC:-}" ]; then
+		echo "$QTCLOUD_CONSULT_SRC"; return
+	fi
+	echo "$QTCONSULT_ROOT/../qtcloud-consult/src/provider"
+}
+
+dataplane_build() {
+	local src; src="$(dataplane_src)"
+	if [ ! -f "$src/go.mod" ]; then
+		echo "找不到 qtcloud-consult provider 源码：$src" >&2
+		echo "用 QTCLOUD_CONSULT_SRC=/path/to/qtcloud-consult/src/provider 指定。" >&2
+		echo "为什么必须真数据面：旧 /solutions 兼容壳经它读写方案。" >&2
+		exit 1
+	fi
+	(cd "$src" && go build -o "$E2E_WORK/bin/qtcloud-consult-provider" ./cmd/server)
+}
+
+dataplane_seed() {
+	mkdir -p "$E2E_WORK/dataplane"
+	python3 - "$QTCONSULT_ROOT/assets/fixtures/solutions" "$E2E_WORK/dataplane/solutions.json" << 'PY'
+import json, pathlib, sys, uuid
+src = pathlib.Path(sys.argv[1])
+rows = []
+for path in sorted(src.glob("*.json")):
+    sol = json.loads(path.read_text(encoding="utf-8"))
+    sol["id"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "qtconsult-e2e/" + sol["name"]))
+    rows.append(sol)
+pathlib.Path(sys.argv[2]).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+PY
+}
+
+dataplane_start() {
+	require_free_port "$E2E_DATA_PORT" qtcloud-consult-数据面
+	dataplane_seed
+	QTCLOUD_CONSULT_ADDR="127.0.0.1:$E2E_DATA_PORT" \
+	QTCLOUD_CONSULT_API_BASE_URL="http://127.0.0.1:$E2E_GW_PORT" \
+	QTCLOUD_CONSULT_STORE_DRIVER=file \
+	QTCLOUD_CONSULT_STORE_PATH="$E2E_WORK/dataplane/solutions.json" \
+	nohup "$E2E_WORK/bin/qtcloud-consult-provider" > "$E2E_WORK/logs/dataplane.log" 2>&1 &
+	echo $! > "$E2E_WORK/pids/dataplane.pid"
+
+	if ! wait_http "http://127.0.0.1:$E2E_DATA_PORT/healthz"; then
+		echo "方案数据面没起来，日志：$E2E_WORK/logs/dataplane.log" >&2
+		tail -5 "$E2E_WORK/logs/dataplane.log" >&2 || true
+		exit 1
+	fi
+}
+
 # ── provider ──
 
 provider_build() {
-  (cd "$QTCONSULT_ROOT/src/provider" && go build -o "$E2E_WORK/bin/qtconsult-provider" ./cmd/server)
+	(cd "$QTCONSULT_ROOT/src/provider" && go build -o "$E2E_WORK/bin/qtconsult-provider" ./cmd/server)
 }
 
 provider_start() {
-  require_free_port "$E2E_PROV_PORT" qtconsult-provider
-  mkdir -p "$E2E_WORK/store"
-  QTCONSULT_ADDR="127.0.0.1:$E2E_PROV_PORT" \
-  QTCONSULT_API_BASE_URL="http://127.0.0.1:$E2E_GW_PORT" \
-  QTCONSULT_STORAGE=local \
-  QTCONSULT_DATA_DIR="$E2E_WORK/store" \
-  QTCONSULT_FIXTURES_DIR="$QTCONSULT_ROOT/assets/fixtures" \
-  nohup "$E2E_WORK/bin/qtconsult-provider" > "$E2E_WORK/logs/provider.log" 2>&1 &
-  echo $! > "$E2E_WORK/pids/provider.pid"
+	require_free_port "$E2E_PROV_PORT" qtconsult-provider
+	mkdir -p "$E2E_WORK/store"
+	QTCONSULT_ADDR="127.0.0.1:$E2E_PROV_PORT" \
+	QTCONSULT_API_BASE_URL="http://127.0.0.1:$E2E_GW_PORT" \
+	QTCONSULT_SOLUTIONS_BASE_URL="http://127.0.0.1:$E2E_DATA_PORT" \
+	QTCONSULT_STORAGE=local \
+	QTCONSULT_DATA_DIR="$E2E_WORK/store" \
+	QTCONSULT_FIXTURES_DIR="$QTCONSULT_ROOT/assets/fixtures" \
+	nohup "$E2E_WORK/bin/qtconsult-provider" > "$E2E_WORK/logs/provider.log" 2>&1 &
+	echo $! > "$E2E_WORK/pids/provider.pid"
 
   if ! wait_http "http://127.0.0.1:$E2E_PROV_PORT/healthz"; then
     echo "provider 没起来，日志：$E2E_WORK/logs/provider.log" >&2
@@ -190,7 +245,7 @@ lite_serve() {
 # ── 停全部 ──
 
 stack_stop() {
-  for name in static provider gateway auth; do
+  	for name in static provider dataplane gateway auth; do
     local pidfile="$E2E_WORK/pids/$name.pid"
     [ -f "$pidfile" ] || continue
     local pid; pid="$(cat "$pidfile")"
@@ -202,7 +257,7 @@ stack_stop() {
 }
 
 stack_status() {
-  for name in auth gateway provider static; do
+  	for name in auth gateway dataplane provider static; do
     local pidfile="$E2E_WORK/pids/$name.pid"
     if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
       echo "$name: 在跑（pid $(cat "$pidfile")）"

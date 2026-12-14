@@ -18,10 +18,13 @@ type ErrorDetail struct {
 
 // 错误码。
 const (
-	CodeNotFound   = "not_found"
-	CodeValidation = "validation_error"
-	CodeBadRequest = "bad_request"
-	CodeInternal   = "internal_error"
+	CodeNotFound            = "not_found"
+	CodeValidation          = "validation_error"
+	CodeBadRequest          = "bad_request"
+	CodeInternal            = "internal_error"
+	CodeConflict            = "conflict"
+	CodeUnauthorized        = "unauthorized"
+	CodeUpstreamUnavailable = "upstream_unavailable"
 )
 
 // WriteJSON 输出 JSON 响应。

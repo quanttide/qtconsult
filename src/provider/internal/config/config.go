@@ -35,6 +35,8 @@ type Config struct {
 	LogFormat string
 	// APIBaseURL API 网关基址，派生认领接口唯一的身份上游：身份云 = <base>/qtcloud-auth。
 	APIBaseURL string
+	// SolutionsBaseURL 方案数据面基址（qtcloud-consult provider）；空则派生 <APIBaseURL>/qtcloud-consult。
+	SolutionsBaseURL string
 }
 
 // Load 从环境变量加载配置，缺失时使用默认值。
@@ -53,11 +55,20 @@ func Load() *Config {
 		LogLevel:          getEnv("QTCONSULT_LOG_LEVEL", "info"),
 		LogFormat:         getEnv("QTCONSULT_LOG_FORMAT", "text"),
 		APIBaseURL:        getEnv("QTCONSULT_API_BASE_URL", "https://api.quanttide.com"),
+		SolutionsBaseURL:  getEnv("QTCONSULT_SOLUTIONS_BASE_URL", ""),
 	}
 }
 
 // AuthBase 身份云基址（qtcloud-auth）；认领与验收判定一律回查它，不本地判定身份。
 func (c *Config) AuthBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-auth" }
+
+// SolutionsBase 方案数据面基址：显式配置优先，空则按 API 网关基址派生。
+func (c *Config) SolutionsBase() string {
+	if base := strings.TrimRight(c.SolutionsBaseURL, "/"); base != "" {
+		return base
+	}
+	return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-consult"
+}
 
 // StoreConfig 把服务配置映射成存储驱动配置：local 用数据目录，s3 用桶名。
 func (c *Config) StoreConfig() store.Config {

@@ -20,12 +20,14 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 | `validation_error` | 400 | 契约缺字段、`name` 与路径不一致、`criterion` 为空、反馈缺 `solution` 或 `effect` |
 | `bad_request` | 400 | 请求体不是合法 JSON |
 | `unauthorized` | 401 | 没带 token，或 token 已失效 |
+| `conflict` | 409 | 方案名对上了多条（数据面重名）或方案 id 冲突 |
 | `identity_unavailable` | 502 | 身份云不可用，接口不自行放行 |
+| `upstream_unavailable` | 502 | 方案数据面不可用或响应读不了 |
 | `internal_error` | 500 | 存储读写失败 |
 
 ## 端点
 
-> 方案契约的读写已由 qtcloud-consult 数据面接管（`https://api.quanttide.com/qtcloud-consult`）；下列 `/solutions` 四支仅作迁移过渡，待数据迁移与验收完成后退役。认领、反馈与看板仍由本服务承载。
+> 下列 `/solutions` 四支是保留旧契约（name 寻址、四字段、信封响应）的兼容壳：读写转给 qtcloud-consult 数据面，写操作把 Bearer 透传给数据面验证。认领、反馈与看板由本服务承载。
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |:-----|:-----|:-----|:-----|
@@ -45,7 +47,7 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 
 ### GET /solutions
 
-按 `name` 排序返回全部契约。单条契约解析失败时跳过，不中断整页。
+按 `name` 排序返回全部契约（数据面清单读不到回 502 `upstream_unavailable`，不做半截渲染）。
 
 ```bash
 curl https://api.quanttide.com/qtconsult/solutions
@@ -87,7 +89,7 @@ curl https://api.quanttide.com/qtconsult/solutions/vibe-coding
 
 ### PUT /solutions/{name}
 
-整体覆盖，不合并。请求体省略 `name` 时按路径补；给了但与路径不一致返回 400。`name`、`title`、`content` 三者必填。
+有则替换、无则新建，不合并字段。请求体省略 `name` 时按路径补；给了但与路径不一致返回 400。`name`、`title`、`content` 三者必填，校验在本服务完成后转给数据面（新建缺省 id 由数据面生成）。
 
 ```bash
 curl -X PUT https://api.quanttide.com/qtconsult/solutions/vibe-coding \
@@ -95,7 +97,7 @@ curl -X PUT https://api.quanttide.com/qtconsult/solutions/vibe-coding \
   -d @vibe-coding.json
 ```
 
-成功返回写入后的契约（200）。改正文通常不走接口：直接覆盖 OSS 对象 `solution/<name>.json` 更快。
+成功返回写入后的契约（200，四字段兼容形状）。改正文按新接口口径走数据面或 `qtconsult solution`；本服务的旧接口只做兼容。
 
 ### DELETE /solutions/{name}
 
@@ -106,7 +108,7 @@ curl -X DELETE https://api.quanttide.com/qtconsult/solutions/ai-coding \
 
 成功返回 `{"deleted": "ai-coding"}`（200）。未知 `name` 返回 404 `not_found`，没带或已失效的 token 返回 401。只删契约对象——认领与实施反馈是独立记录，不随之删。
 
-样例方案（代码包 `fixtures/` 里的）删掉后，provider 下次冷启动会按样例补回：正式删除要同步重打代码包。
+方案数据在 qtcloud-consult 数据面，删除后不回补；本服务不再本地存方案对象。
 
 ## 认领与判定
 

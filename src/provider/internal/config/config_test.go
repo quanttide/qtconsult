@@ -18,6 +18,9 @@ func TestDefaults(t *testing.T) {
 	if cfg.LogLevel != "info" || cfg.LogFormat != "text" {
 		t.Fatalf("默认日志配置不对：%q %q", cfg.LogLevel, cfg.LogFormat)
 	}
+	if got := cfg.SolutionsBase(); got != "https://api.quanttide.com/qtcloud-consult" {
+		t.Fatalf("默认数据面应由网关基址派生：%q", got)
+	}
 }
 
 func TestEnvOverride(t *testing.T) {
@@ -27,6 +30,7 @@ func TestEnvOverride(t *testing.T) {
 	t.Setenv("QTCONSULT_S3_BUCKET", "qtconsult-provider")
 	t.Setenv("QTCONSULT_S3_PREFIX", "platform")
 	t.Setenv("QTCONSULT_LOG_FORMAT", "json")
+	t.Setenv("QTCONSULT_SOLUTIONS_BASE_URL", "http://127.0.0.1:18282/")
 
 	cfg := Load()
 	if cfg.Addr != ":9000" || cfg.WorkspaceID != "workspace1" {
@@ -34,6 +38,9 @@ func TestEnvOverride(t *testing.T) {
 	}
 	if cfg.Storage != "s3" || cfg.LogFormat != "json" {
 		t.Fatalf("存储与日志环境变量未生效：%+v", cfg)
+	}
+	if got := cfg.SolutionsBase(); got != "http://127.0.0.1:18282" {
+		t.Fatalf("显式数据面基址应覆盖派生：%q", got)
 	}
 }
 

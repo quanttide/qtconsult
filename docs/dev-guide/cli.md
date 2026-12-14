@@ -45,7 +45,7 @@ qtconsult solution delete <target>           # 删除
 
 配置：数据面与身份云地址用 `--provider` / `--auth` 或 `QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL`，默认 `https://api.quanttide.com/qtcloud-consult` 与 `https://api.quanttide.com/qtcloud-auth`。旧 `QTCONSULT_API_BASE_URL` / `QTCONSULT_AUTH_BASE_URL` 不再用于 `solution`。
 
-方案管理的旧 `/solutions` 四支路由还在 qtconsult provider 上，等数据迁移与验收完成后再退役；看板、认领与实施反馈仍走原 provider。
+方案管理的旧 `/solutions` 四支路由保留在 qtconsult provider 上做兼容壳，内部转给 qtcloud-consult 数据面；看板、认领与实施反馈仍走原 provider。
 
 ## 为什么不带状态
 

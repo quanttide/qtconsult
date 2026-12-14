@@ -5,7 +5,7 @@ go 1.26.4
 require (
 	github.com/aliyun/aliyun-oss-go-sdk v2.2.9+incompatible
 	github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.0-alpha.2
-	github.com/quanttide/quanttide-tech-toolkit/packages/go v0.1.0
+	github.com/quanttide/quanttide-consult-toolkit/packages/go v0.1.0-rc.1
 )
 
 require (

@@ -37,9 +37,10 @@ func main() {
 	}
 
 	srv := api.New(st, api.Options{
-		WorkspaceID: cfg.WorkspaceID,
-		FixturesDir: cfg.FixturesDir,
-		AuthBase:    cfg.AuthBase(),
+		WorkspaceID:   cfg.WorkspaceID,
+		FixturesDir:   cfg.FixturesDir,
+		AuthBase:      cfg.AuthBase(),
+		SolutionsBase: cfg.SolutionsBase(),
 	})
 	if err := srv.Seed(); err != nil {
 		slog.Error("seed failed", "error", err)

@@ -1,12 +1,12 @@
 # Provider
 
-provider 是 qtconsult 的数据面：Go 标准库单二进制，部署到函数计算，数据落 OSS 桶。对外三组接口——方案契约、认领与验收判定、实施反馈。
+provider 是 qtconsult 的数据面：Go 标准库单二进制，部署到函数计算，数据落 OSS 桶。对外三组接口——方案契约（兼容壳，转 qtcloud-consult 数据面）、认领与验收判定、实施反馈。
 
 ## 身份
 
 客户端带身份云 `access_token`，provider 回查 `qtcloud-auth/userinfo` 认人。认领人 `owner`、判定人 `by`、反馈提交人 `submitted_by` 与提交时间 `submitted_at` 由服务端盖章，请求体只能填内容。provider 不签发令牌，认证一律走身份云。
 
-权限目前只有两档：登录与未登录。顾问、合作者、客户的角色模型没有落地，凡登录用户都能读全部反馈与全部工作区；按工作区或按人限权要等角色模型。
+权限目前只有两档：登录与未登录。顾问、合作者、客户的角色模型没有落地，凡登录用户都能读全部反馈与全部工作区；按工作区或按人限权要等角色模型。方案契约的写权限不在本服务本地：写 `/solutions` 时把调用方 Bearer 透传给 qtcloud-consult 数据面，由数据面回查身份云；本服务不再持有方案桶的写权限。
 
 ## 数据落桶
 
@@ -14,12 +14,11 @@ provider 是 qtconsult 的数据面：Go 标准库单二进制，部署到函数
 
 ```text
 board/<workspace>/<project>.json         看板（工作区 / 项目 / 任务卡）
-solution/<name>.json                     方案契约（标题 / 描述 / 正文四段）
 solution/claims/<owner>/<solution>.json  认领与验收判定
 feedback/<id>.json                       实施反馈（效果 / 成果 / 问题）
 ```
 
-一级目录按业务域分，看板给看板客户端，契约给 Lite 与 Site，认领与反馈给 Studio。分组成型之前的老键 `<prefix>/<workspace>/<project>.json` 仍可读，写入一律落新键，桶里已有对象不搬家。
+方案契约不在本桶：`/solutions` 兼容壳经 `internal/solutionrepo` 转给 qtcloud-consult 数据面（标准库 `quanttide-consult-toolkit` 的 Go 包提供领域校验、定位与错误语义）。一级目录按业务域分，看板给看板客户端，认领与反馈给 Studio。分组成型之前的老键 `<prefix>/<workspace>/<project>.json` 仍可读，写入一律落新键，桶里已有对象不搬家。
 
 `internal/store` 只暴露一个 `Store` 接口，`file`（开发与测试）与 `oss`（生产）两个实现同构；新增一类资源要同时落两边。读方法返回 error：对象存储会失联，读不到与读到空在接口层分开表达，读不到回 500。`oss` 驱动的测试用内存假桶跑，不连真桶。
 
