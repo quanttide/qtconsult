@@ -8,18 +8,14 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-14
+
 ### 变更
 
-- UI 参考 lite.class 统一顶部与底部：顶栏 appBar（居中标题、详情返回、右侧登录/头像），底栏 tabBar（白底、蓝色激活态），卡片与登录样式对齐
-- 顶部改为居中标题「量潮咨询」；删掉首页「解决方案」大标题与说明文字、「我的」页标题与说明
+- UI 参考 lite.class 统一顶部与底部：顶栏 appBar（居中标题「量潮咨询」、详情返回、右侧登录/头像），底栏 tabBar（白底、蓝色激活态），卡片与登录样式对齐
+- 改底部双导航与卡片：**方案**公开看卡片清单与详情（无认领、无本企业接入表单），**我的**登录后看账号；重新接入 `quanttide-auth` / `react-quanttide-auth` 0.1.1，构建注入 `QTCONSULT_AUTH_BASE_URL`
 - 修复本地 dev 数据面与身份云基址未注入：`injectEnv` 改为 dev 与 build 都生效（原先只在 build 生效，dev 退回 `localhost:8080` 报 NetworkError）
-- 按 qtcloud-consult-lite 改底部双导航与卡片：**方案**公开看卡片清单与详情，**我的**登录后看账号；重新接入 `quanttide-auth` / `react-quanttide-auth` 0.1.1，构建注入 `QTCONSULT_AUTH_BASE_URL`
-- 方案数据源切到 qtcloud-consult 数据面：后端基址改用 `QTCLOUD_CONSULT_PROVIDER_URL`，`GET /solutions` 改读裸数组（原 provider 信封 `{solutions: [...]}` 不再使用）；部署工作流与测试同步
-- 取消 Lite 的认领表单：删「本企业接入」四项输入与「登录后认领」，连带删「我的」页、登录弹窗、认领服务与 `react-quanttide-auth` / `quanttide-auth` 依赖——Lite 只读，认领与判定在 Studio
-- 排版与信息展示重整：正文 16px / 行高 1.95 / 列宽 600px；节标题与正文同号加粗 + 上方细线分段（原小号字距标签改掉）；验收标准由勾选框改列清单；去掉路由编号小字与 `未认领 / 待验 n/N` 徽标；首页一句话改成「要解决什么、怎么做、怎么算做完」，`index.html` 的 description 同步
-- 部署不再注入身份云基址（Lite 不登录），`vite.config.ts` 去掉对应 define
-
-- 方案契约类型与验收标准提取改用 npm 包 `quanttide-consult@0.1.0`（标准库的 `Solution` / `criteriaOf`），本仓不再自留一份；正文四段同步为困境、原因、处方、反馈，`splitContent` 按 `## 反馈` 拆分
+- 方案数据源切到 qtcloud-consult 数据面：后端基址改用 `QTCLOUD_CONSULT_PROVIDER_URL`，`GET /solutions` 改读裸数组（原 provider 信封 `{solutions: [...]}` 不再使用）；方案契约类型与验收标准提取改用 `quanttide-consult@0.1.0`，正文四段为困境、原因、处方、反馈，`splitContent` 按 `## 反馈` 拆分；部署工作流与测试同步
 
 ## [0.2.1] - 2026-12-10
 
