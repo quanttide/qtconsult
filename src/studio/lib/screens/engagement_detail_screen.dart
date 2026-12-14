@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../interaction/engagement_work_context.dart';
 import '../models/engagement.dart';
+import '../models/solution.dart';
 import '../stores/workbench_store.dart';
+import '../widgets/engagement_action_runner.dart';
+import '../widgets/risk_badge.dart';
+import '../widgets/work_item_dialogs.dart';
 import 'solution_detail_screen.dart';
 
-const _deliverableTypes = ['文档', '仓库', '配置', '录屏', '报价单'];
-
-/// 一条 Engagement 的主线详情：阶段推进、步骤、交付物、验收、反馈。
+/// Engagement 工作上下文：当前工作、工作记录与方案依据。
 class EngagementDetailScreen extends StatelessWidget {
   /// 构造详情页。
   const EngagementDetailScreen({
     super.key,
     required this.store,
     required this.engagementId,
+    this.actor = '林实施',
+    this.evaluatedAt,
   });
 
   /// 工作台台账。
@@ -20,6 +25,12 @@ class EngagementDetailScreen extends StatelessWidget {
 
   /// 当前 Engagement 标识。
   final String engagementId;
+
+  /// 当前身份。
+  final String actor;
+
+  /// 投影计算时间；不传时取当前时间。
+  final DateTime? evaluatedAt;
 
   @override
   Widget build(BuildContext context) {
@@ -33,31 +44,46 @@ class EngagementDetailScreen extends StatelessWidget {
             body: const Center(child: Text('这条实施不存在了')),
           );
         }
+        final solution = store.solutionByName(engagement.solution);
+        final now = evaluatedAt ?? DateTime.now();
+        final work = buildEngagementWorkContext(
+          engagement: engagement,
+          solution: solution,
+          actor: actor,
+          evaluatedAt: now,
+        );
+        final currentActionType = work.item?.action.type;
         return Scaffold(
           appBar: AppBar(
             title: Text('${engagement.solution} · ${engagement.client}'),
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              _StageBar(current: engagement.stage),
-              const SizedBox(height: 8),
-              _solutionMeta(context, engagement),
-              const SizedBox(height: 20),
-              _stageActions(context, engagement),
-              const SizedBox(height: 24),
+              _currentWorkCard(context, engagement, work, now),
+              const SizedBox(height: 16),
+              _overview(context, engagement, work, now),
+              const SizedBox(height: 28),
+              _sectionTitle(context, '工作记录'),
+              const SizedBox(height: 12),
               _stepsSection(engagement),
-              const SizedBox(height: 24),
-              _deliverablesSection(context, engagement),
+              const SizedBox(height: 20),
+              _deliverablesSection(context, engagement, currentActionType),
               if (engagement.stage.index >=
                   EngagementStage.acceptance.index) ...[
-                const SizedBox(height: 24),
-                _acceptanceSection(context, engagement),
+                const SizedBox(height: 20),
+                _acceptanceSection(context, engagement, currentActionType),
               ],
               if (engagement.accepted) ...[
-                const SizedBox(height: 24),
-                _feedbackSection(context, engagement),
+                const SizedBox(height: 20),
+                _feedbackSection(context, engagement, currentActionType),
               ],
+              const SizedBox(height: 28),
+              _sectionTitle(context, '方案依据'),
+              const SizedBox(height: 12),
+              _solutionBasis(context, engagement, solution),
+              const SizedBox(height: 28),
+              _managementSection(context, engagement, work),
             ],
           ),
         );
@@ -65,59 +91,142 @@ class EngagementDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _solutionMeta(BuildContext context, Engagement engagement) {
-    final solution = store.solutionByName(engagement.solution);
-    final current = solution?.currentVersion.version;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Chip(label: Text('方案版本 ${engagement.solutionVersion}')),
-        if (current != null && current != engagement.solutionVersion)
-          Chip(label: Text('当前已发 $current')),
-        TextButton(
-          onPressed: solution == null
-              ? null
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SolutionDetailScreen(
-                      store: store,
-                      solutionName: engagement.solution,
-                    ),
+  Widget _currentWorkCard(
+    BuildContext context,
+    Engagement engagement,
+    EngagementWorkContext work,
+    DateTime now,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final item = work.item;
+    final responsibility = item?.responsibility;
+    final primaryRisk = item?.primaryRisk;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '当前工作',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-          child: const Text('查看方案'),
+                const Spacer(),
+                Text(
+                  '$actor · ${work.role.label}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    work.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                if (primaryRisk != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: RiskBadge(risk: primaryRisk),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(work.description),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                if (responsibility != null)
+                  Text(
+                    responsibility.assignee == null
+                        ? '负责人：未指派'
+                        : '负责人：${responsibility.assignee}',
+                  ),
+                if (responsibility?.waitingOn != null)
+                  Text('等待：${responsibility!.waitingOn}'),
+                if (responsibility != null &&
+                    responsibility.participants.isNotEmpty)
+                  Text('参与：${responsibility.participants.join('、')}'),
+                if (item?.deadline != null)
+                  Text('截止：${_deadlineText(item!.deadline!, now)}'),
+              ],
+            ),
+            if (work.completion != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                '完成条件：${work.completion}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (item != null && item.action.blockedBy.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '阻塞：${item.action.blockedBy.join('；')}',
+                style: TextStyle(color: scheme.error),
+              ),
+            ],
+            if (work.actionLabel != null) ...[
+              const SizedBox(height: 14),
+              FilledButton(
+                onPressed: work.canAct
+                    ? () => _runPrimaryAction(context, engagement, work)
+                    : null,
+                child: Text(work.actionLabel!),
+              ),
+            ],
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _overview(
+    BuildContext context,
+    Engagement engagement,
+    EngagementWorkContext work,
+    DateTime now,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text('当前阶段：${engagement.stage.label}'),
+            if (work.item == null) Text('负责人：${engagement.owner ?? '未指派'}'),
+            if (work.item == null) Text('截止：${engagement.dueText(now)}'),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _StageBar(current: engagement.stage),
       ],
     );
   }
 
-  Widget _stageActions(BuildContext context, Engagement engagement) {
-    final next = engagement.stage.next;
-    final block = engagement.advanceBlock;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '当前阶段：${engagement.stage.label}',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: engagement.canAdvance
-              ? () => _advance(context, engagement)
-              : null,
-          child: Text(next == null ? '已到最终阶段' : '推进到「${next.label}」'),
-        ),
-        if (block != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            block,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ],
-      ],
+  Widget _sectionTitle(BuildContext context, String title) {
+    return Text(
+      title,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 
@@ -125,9 +234,22 @@ class EngagementDetailScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '步骤 ${engagement.doneSteps}/${engagement.steps.length}',
-          style: const TextStyle(fontWeight: FontWeight.w600),
+        Row(
+          children: [
+            Text(
+              '实施步骤 ${engagement.doneSteps}/${engagement.steps.length}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            if (engagement.steps.isNotEmpty) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: engagement.doneSteps / engagement.steps.length,
+                  minHeight: 6,
+                ),
+              ),
+            ],
+          ],
         ),
         if (engagement.steps.isEmpty)
           const Padding(
@@ -147,7 +269,14 @@ class EngagementDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _deliverablesSection(BuildContext context, Engagement engagement) {
+  Widget _deliverablesSection(
+    BuildContext context,
+    Engagement engagement,
+    String? currentActionType,
+  ) {
+    final canAdd =
+        currentActionType != 'add_deliverable' &&
+        currentActionType != 'add_quote_deliverable';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -155,11 +284,12 @@ class EngagementDetailScreen extends StatelessWidget {
           children: [
             const Text('交付物', style: TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
-            TextButton.icon(
-              onPressed: () => _addDeliverable(context, engagement),
-              icon: const Icon(Icons.add),
-              label: const Text('挂载'),
-            ),
+            if (canAdd)
+              TextButton.icon(
+                onPressed: () => _addDeliverable(context, engagement),
+                icon: const Icon(Icons.add),
+                label: const Text('挂载'),
+              ),
           ],
         ),
         if (engagement.deliverables.isEmpty)
@@ -178,11 +308,16 @@ class EngagementDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _acceptanceSection(BuildContext context, Engagement engagement) {
+  Widget _acceptanceSection(
+    BuildContext context,
+    Engagement engagement,
+    String? currentActionType,
+  ) {
     final latest = engagement.acceptances.isEmpty
         ? null
         : engagement.acceptances.last;
     final hasDeliverables = engagement.deliverables.isNotEmpty;
+    final canFill = hasDeliverables && currentActionType != 'fill_acceptance';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -190,13 +325,12 @@ class EngagementDetailScreen extends StatelessWidget {
           children: [
             const Text('验收', style: TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
-            TextButton.icon(
-              onPressed: hasDeliverables
-                  ? () => _addAcceptance(context, engagement)
-                  : null,
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('填写验收'),
-            ),
+            if (canFill)
+              TextButton.icon(
+                onPressed: () => _addAcceptance(context, engagement),
+                icon: const Icon(Icons.fact_check_outlined),
+                label: const Text('填写验收'),
+              ),
           ],
         ),
         if (!hasDeliverables)
@@ -204,34 +338,45 @@ class EngagementDetailScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text('先挂载交付物，才能验收'),
           ),
-        if (latest != null)
-          Card(
-            margin: const EdgeInsets.only(top: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    latest.passed ? '通过' : '未通过',
-                    style: TextStyle(
-                      color: latest.passed
-                          ? Colors.green[700]
-                          : Theme.of(context).colorScheme.error,
-                      fontWeight: FontWeight.w600,
+        if (latest == null)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('还没有验收记录'),
+          )
+        else
+          for (final acceptance in engagement.acceptances.reversed)
+            Card(
+              margin: const EdgeInsets.only(top: 8),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      acceptance.passed ? '通过' : '未通过',
+                      style: TextStyle(
+                        color: acceptance.passed
+                            ? Colors.green[700]
+                            : Theme.of(context).colorScheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(latest.conclusion),
-                ],
+                    const SizedBox(height: 4),
+                    Text(acceptance.conclusion),
+                  ],
+                ),
               ),
             ),
-          ),
       ],
     );
   }
 
-  Widget _feedbackSection(BuildContext context, Engagement engagement) {
+  Widget _feedbackSection(
+    BuildContext context,
+    Engagement engagement,
+    String? currentActionType,
+  ) {
+    final canSubmit = currentActionType != 'submit_feedback';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -239,11 +384,12 @@ class EngagementDetailScreen extends StatelessWidget {
           children: [
             const Text('实施反馈', style: TextStyle(fontWeight: FontWeight.w600)),
             const Spacer(),
-            TextButton.icon(
-              onPressed: () => _addFeedback(context, engagement),
-              icon: const Icon(Icons.add_comment_outlined),
-              label: const Text('提交反馈'),
-            ),
+            if (canSubmit)
+              TextButton.icon(
+                onPressed: () => _addFeedback(context, engagement),
+                icon: const Icon(Icons.add_comment_outlined),
+                label: const Text('提交反馈'),
+              ),
           ],
         ),
         if (engagement.feedbacks.isEmpty)
@@ -275,17 +421,136 @@ class EngagementDetailScreen extends StatelessWidget {
     );
   }
 
+  Widget _solutionBasis(
+    BuildContext context,
+    Engagement engagement,
+    Solution? solution,
+  ) {
+    if (solution == null) {
+      return Text(
+        '找不到方案「${engagement.solution}」',
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      );
+    }
+    final locked = solution.versionOf(engagement.solutionVersion);
+    final current = solution.currentVersion.version;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Chip(label: Text(solution.name)),
+            Chip(label: Text('方案版本 ${engagement.solutionVersion}')),
+            if (current != engagement.solutionVersion)
+              Chip(label: Text('当前已发 $current')),
+            TextButton(
+              onPressed: () => _openSolution(context, solution.name),
+              child: const Text('查看方案'),
+            ),
+          ],
+        ),
+        if (locked.note.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            '版本说明：${locked.note}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        if (solution.summary.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(solution.summary),
+        ],
+        if (locked.steps.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text('方案步骤', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          for (var i = 0; i < locked.steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('${i + 1}. ${locked.steps[i]}'),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _managementSection(
+    BuildContext context,
+    Engagement engagement,
+    EngagementWorkContext work,
+  ) {
+    if (work.role != EngagementViewerRole.fde &&
+        work.role != EngagementViewerRole.unassigned) {
+      return const SizedBox.shrink();
+    }
+    final next = engagement.stage.next;
+    final block = engagement.advanceBlock;
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
+      title: const Text('阶段管理'),
+      subtitle: Text(next == null ? '当前已是最终阶段' : '手动推进到「${next.label}」'),
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            onPressed: engagement.canAdvance
+                ? () => _advance(context, engagement)
+                : null,
+            child: Text(next == null ? '已到最终阶段' : '推进到「${next.label}」'),
+          ),
+        ),
+        if (block != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              block,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _runPrimaryAction(
+    BuildContext context,
+    Engagement engagement,
+    EngagementWorkContext work,
+  ) async {
+    if (!work.canAct) return;
+    if (work.actionKind == EngagementContextAction.openSolution) {
+      await _openSolution(context, engagement.solution);
+      return;
+    }
+    final item = work.item;
+    if (item == null) return;
+    await runEngagementWorkAction(
+      context,
+      store: store,
+      engagement: engagement,
+      item: item,
+    );
+  }
+
+  Future<void> _openSolution(BuildContext context, String name) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SolutionDetailScreen(
+          store: store,
+          solutionName: name,
+          actor: actor,
+        ),
+      ),
+    );
+  }
+
   Future<void> _advance(BuildContext context, Engagement engagement) async {
     final next = engagement.stage.next;
     if (next == null) return;
-    final note = await showDialog<String>(
-      context: context,
-      builder: (_) => _TextDialog(
-        title: '推进到「${next.label}」',
-        label: '本阶段产出或推进说明',
-        actionText: '推进',
-      ),
-    );
+    final note = await showAdvanceDialog(context, nextStageLabel: next.label);
     if (note == null) return;
     store.advance(engagement.id, note: note);
   }
@@ -294,10 +559,7 @@ class EngagementDetailScreen extends StatelessWidget {
     BuildContext context,
     Engagement engagement,
   ) async {
-    final result = await showDialog<({String name, String type, String url})>(
-      context: context,
-      builder: (_) => const _DeliverableDialog(),
-    );
+    final result = await showDeliverableDialog(context);
     if (result == null) return;
     store.addDeliverable(
       engagement.id,
@@ -311,10 +573,7 @@ class EngagementDetailScreen extends StatelessWidget {
     BuildContext context,
     Engagement engagement,
   ) async {
-    final result = await showDialog<({bool passed, String conclusion})>(
-      context: context,
-      builder: (_) => const _AcceptanceDialog(),
-    );
+    final result = await showAcceptanceDialog(context);
     if (result == null) return;
     store.submitAcceptance(
       engagement.id,
@@ -324,10 +583,7 @@ class EngagementDetailScreen extends StatelessWidget {
   }
 
   Future<void> _addFeedback(BuildContext context, Engagement engagement) async {
-    final result = await showDialog<({String effect, String issues})>(
-      context: context,
-      builder: (_) => const _FeedbackDialog(),
-    );
+    final result = await showFeedbackDialog(context);
     if (result == null) return;
     store.submitFeedback(
       engagement.id,
@@ -376,286 +632,9 @@ class _StageBar extends StatelessWidget {
   }
 }
 
-class _TextDialog extends StatefulWidget {
-  const _TextDialog({
-    required this.title,
-    required this.label,
-    required this.actionText,
-  });
-
-  final String title;
-  final String label;
-  final String actionText;
-
-  @override
-  State<_TextDialog> createState() => _TextDialogState();
-}
-
-class _TextDialogState extends State<_TextDialog> {
-  final _controller = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) {
-      setState(() => _error = '请填写${widget.label}');
-      return;
-    }
-    Navigator.of(context).pop(text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        minLines: 3,
-        maxLines: 5,
-        decoration: InputDecoration(
-          labelText: widget.label,
-          errorText: _error,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: Text(widget.actionText)),
-      ],
-    );
-  }
-}
-
-class _DeliverableDialog extends StatefulWidget {
-  const _DeliverableDialog();
-
-  @override
-  State<_DeliverableDialog> createState() => _DeliverableDialogState();
-}
-
-class _DeliverableDialogState extends State<_DeliverableDialog> {
-  final _name = TextEditingController();
-  final _url = TextEditingController();
-  String _type = _deliverableTypes.first;
-  String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _url.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = '请填写交付物名称');
-      return;
-    }
-    Navigator.of(context).pop((name: name, type: _type, url: _url.text.trim()));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('挂载交付物'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _name,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: '名称',
-                errorText: _error,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _type,
-              decoration: const InputDecoration(
-                labelText: '类型',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final type in _deliverableTypes)
-                  DropdownMenuItem(value: type, child: Text(type)),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _type = value);
-              },
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _url,
-              decoration: const InputDecoration(
-                labelText: '链接',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('挂载')),
-      ],
-    );
-  }
-}
-
-class _AcceptanceDialog extends StatefulWidget {
-  const _AcceptanceDialog();
-
-  @override
-  State<_AcceptanceDialog> createState() => _AcceptanceDialogState();
-}
-
-class _AcceptanceDialogState extends State<_AcceptanceDialog> {
-  final _conclusion = TextEditingController();
-  bool _passed = true;
-  String? _error;
-
-  @override
-  void dispose() {
-    _conclusion.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final conclusion = _conclusion.text.trim();
-    if (conclusion.isEmpty) {
-      setState(() => _error = '请填写验收结论');
-      return;
-    }
-    Navigator.of(context).pop((passed: _passed, conclusion: conclusion));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('填写验收'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: true, label: Text('通过')),
-                ButtonSegment(value: false, label: Text('未通过')),
-              ],
-              selected: {_passed},
-              onSelectionChanged: (selection) =>
-                  setState(() => _passed = selection.first),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _conclusion,
-              minLines: 3,
-              maxLines: 5,
-              decoration: InputDecoration(
-                labelText: '验收结论',
-                errorText: _error,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('提交')),
-      ],
-    );
-  }
-}
-
-class _FeedbackDialog extends StatefulWidget {
-  const _FeedbackDialog();
-
-  @override
-  State<_FeedbackDialog> createState() => _FeedbackDialogState();
-}
-
-class _FeedbackDialogState extends State<_FeedbackDialog> {
-  final _effect = TextEditingController();
-  final _issues = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _effect.dispose();
-    _issues.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final effect = _effect.text.trim();
-    if (effect.isEmpty) {
-      setState(() => _error = '请填写实际效果');
-      return;
-    }
-    Navigator.of(context).pop((effect: effect, issues: _issues.text.trim()));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('提交实施反馈'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _effect,
-              autofocus: true,
-              minLines: 3,
-              maxLines: 5,
-              decoration: InputDecoration(
-                labelText: '实际效果',
-                errorText: _error,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _issues,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: '问题反馈（选填）',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('提交')),
-      ],
-    );
-  }
+String _deadlineText(DateTime deadline, DateTime now) {
+  final days = (deadline.difference(now).inHours / 24).ceil();
+  if (days > 0) return '还剩 $days 天';
+  if (days == 0) return '今天到期';
+  return '已逾期 ${-days} 天';
 }

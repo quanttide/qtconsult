@@ -4,6 +4,7 @@ import '../models/engagement.dart';
 import '../models/solution.dart';
 import '../stores/workbench_store.dart';
 import '../widgets/solution_form_dialog.dart';
+import '../widgets/work_item_dialogs.dart';
 import 'engagement_detail_screen.dart';
 
 /// 方案详情：内容、版本历史、管理动作、在用项目与实施反馈。
@@ -13,6 +14,7 @@ class SolutionDetailScreen extends StatelessWidget {
     super.key,
     required this.store,
     required this.solutionName,
+    this.actor = '林实施',
   });
 
   /// 工作台台账。
@@ -20,6 +22,9 @@ class SolutionDetailScreen extends StatelessWidget {
 
   /// 方案名称。
   final String solutionName;
+
+  /// 当前身份。
+  final String actor;
 
   @override
   Widget build(BuildContext context) {
@@ -267,6 +272,7 @@ class SolutionDetailScreen extends StatelessWidget {
                 builder: (_) => EngagementDetailScreen(
                   store: store,
                   engagementId: engagement.id,
+                  actor: actor,
                 ),
               ),
             ),
@@ -342,156 +348,18 @@ class SolutionDetailScreen extends StatelessWidget {
   }
 
   Future<void> _approve(BuildContext context, Solution solution) async {
-    final reviewer = await showDialog<String>(
-      context: context,
-      builder: (_) => const _ReviewDialog(),
-    );
+    final reviewer = await showReviewerDialog(context);
     if (reviewer == null) return;
     store.approveSolution(solution.name, reviewer: reviewer);
   }
 
   Future<void> _publishVersion(BuildContext context, Solution solution) async {
-    final result = await showDialog<({String note, List<String> steps})>(
-      context: context,
-      builder: (_) => _PublishVersionDialog(
-        nextVersion: solution.nextVersion,
-        initialSteps: solution.currentVersion.steps,
-      ),
+    final result = await showPublishVersionDialog(
+      context,
+      nextVersion: solution.nextVersion,
+      initialSteps: solution.currentVersion.steps,
     );
     if (result == null) return;
     store.publishVersion(solution.name, note: result.note, steps: result.steps);
-  }
-}
-
-class _ReviewDialog extends StatefulWidget {
-  const _ReviewDialog();
-
-  @override
-  State<_ReviewDialog> createState() => _ReviewDialogState();
-}
-
-class _ReviewDialogState extends State<_ReviewDialog> {
-  final _reviewer = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _reviewer.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final reviewer = _reviewer.text.trim();
-    if (reviewer.isEmpty) {
-      setState(() => _error = '请填写评审人');
-      return;
-    }
-    Navigator.of(context).pop(reviewer);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('评审通过并上架'),
-      content: TextField(
-        controller: _reviewer,
-        autofocus: true,
-        decoration: InputDecoration(
-          labelText: '评审人',
-          errorText: _error,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('通过并上架')),
-      ],
-    );
-  }
-}
-
-class _PublishVersionDialog extends StatefulWidget {
-  const _PublishVersionDialog({
-    required this.nextVersion,
-    required this.initialSteps,
-  });
-
-  final String nextVersion;
-  final List<String> initialSteps;
-
-  @override
-  State<_PublishVersionDialog> createState() => _PublishVersionDialogState();
-}
-
-class _PublishVersionDialogState extends State<_PublishVersionDialog> {
-  final _note = TextEditingController();
-  late final _steps = TextEditingController(
-    text: widget.initialSteps.join('\n'),
-  );
-  String? _error;
-
-  @override
-  void dispose() {
-    _note.dispose();
-    _steps.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final note = _note.text.trim();
-    if (note.isEmpty) {
-      setState(() => _error = '请填写变更说明');
-      return;
-    }
-    final steps = [
-      for (final line in _steps.text.split('\n'))
-        if (line.trim().isNotEmpty) line.trim(),
-    ];
-    Navigator.of(context).pop((note: note, steps: steps));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('发布新版本 ${widget.nextVersion}'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _note,
-              autofocus: true,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: '变更说明',
-                errorText: _error,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _steps,
-              minLines: 4,
-              maxLines: 8,
-              decoration: const InputDecoration(
-                labelText: '步骤清单（每行一条）',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('发布')),
-      ],
-    );
   }
 }
