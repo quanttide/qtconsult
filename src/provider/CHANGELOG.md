@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0-alpha.1] - 2026-12-14
+
 ### 新增
 
 - `DELETE /solutions/{name}` 路由（登录守卫）：删掉一个方案契约，返回 `{"deleted": name}`，未知 name 404；只删契约对象，认领与反馈是独立记录不动。`Store` 接口补 `DeleteSolution`（file 删文件，oss 先探测再 `DeleteObject`），样例方案冷启动仍会被种子补回
@@ -11,7 +13,8 @@
 
 ### 变更
 
-- 方案契约类型改用 `quanttide-tech-toolkit` 的 `ConsultSolution`（Go 模块 `packages/go@v0.1.0`）：`model.Solution` 成类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」
+- 方案契约改为兼容壳：`/solutions` 四支保留旧四字段与 name 寻址，内部改用 `quanttide-consult-toolkit` Go 包的 `Resolve` / `Create` / `Update` / `Delete`，经 `internal/solutionrepo` 转给 qtcloud-consult 数据面；写操作把调用方 Bearer 透传给数据面，provider 不再存方案对象、不再持有方案桶写权限（删 `internal/store/solutionstore.go`、本地方案种子与 `Store` 方案读写方法）；新增 `QTCONSULT_SOLUTIONS_BASE_URL`（空则派生 `<API_BASE_URL>/qtcloud-consult`）
+- 方案契约模型改用 `quanttide-consult-toolkit` Go 包（`v0.1.0-rc.1`）的 `Solution` 与领域/应用操作，provider 只在工具包校验外多一条「name 不能与认领目录重名」
 
 ### 移除
 
