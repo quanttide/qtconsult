@@ -40,8 +40,8 @@ class ProviderService {
 
   final http.Client _client;
 
-  /// 是否已配置 provider 地址。
-  bool get configured => baseUrl.isNotEmpty;
+  /// 是否已配置原 provider 与数据面地址。
+  bool get configured => baseUrl.isNotEmpty && solutionsBaseUrl.isNotEmpty;
 
   Map<String, String> get _headers => {
     'Content-Type': 'application/json',

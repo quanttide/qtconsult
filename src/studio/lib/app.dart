@@ -9,13 +9,21 @@ import 'services/provider_service.dart';
 /// 判定归认领人自己，Studio 只读，不提供复核，也没有共享写令牌。
 class StudioApp extends StatefulWidget {
   /// 构造 Studio 外壳。
-  const StudioApp({super.key, required this.auth, required this.providerUrl});
+  const StudioApp({
+    super.key,
+    required this.auth,
+    required this.providerUrl,
+    required this.solutionsUrl,
+  });
 
   /// 身份云登录入口。
   final AuthService auth;
 
-  /// provider 基址。
+  /// provider 基址（认领、反馈、看板）。
   final String providerUrl;
+
+  /// qtcloud-consult 数据面基址（方案契约）。
+  final String solutionsUrl;
 
   @override
   State<StudioApp> createState() => _StudioAppState();
@@ -37,7 +45,9 @@ class _StudioAppState extends State<StudioApp> {
   }
 
   Widget _home() {
-    if (widget.providerUrl.isEmpty) return const _NotConfigured();
+    if (widget.providerUrl.isEmpty || widget.solutionsUrl.isEmpty) {
+      return const _NotConfigured();
+    }
     final token = _token;
     if (token == null) {
       return LoginScreen(
@@ -46,7 +56,11 @@ class _StudioAppState extends State<StudioApp> {
       );
     }
     return ClaimsScreen(
-      service: ProviderService(baseUrl: widget.providerUrl, token: token),
+      service: ProviderService(
+        baseUrl: widget.providerUrl,
+        solutionsBaseUrl: widget.solutionsUrl,
+        token: token,
+      ),
       onLogout: () => setState(() => _token = null),
     );
   }

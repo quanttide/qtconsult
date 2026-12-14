@@ -5,8 +5,11 @@ import 'environment_config.dart';
 import 'services/auth_service.dart';
 
 void main() {
-  runApp(StudioApp(
-    auth: AuthService(baseUrl: EnvironmentConfig.authBaseUrl),
-    providerUrl: EnvironmentConfig.providerUrl,
-  ));
+  runApp(
+    StudioApp(
+      auth: AuthService(baseUrl: EnvironmentConfig.authBaseUrl),
+      providerUrl: EnvironmentConfig.providerUrl,
+      solutionsUrl: EnvironmentConfig.solutionsUrl,
+    ),
+  );
 }
