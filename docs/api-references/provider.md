@@ -31,6 +31,7 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 | GET | `/solutions` | 匿名 | 契约列表（方案站首页） |
 | GET | `/solutions/{name}` | 匿名 | 单个契约（方案站详情） |
 | PUT | `/solutions/{name}` | Bearer | 整体覆盖一个契约 |
+| DELETE | `/solutions/{name}` | Bearer | 删除一个契约 |
 | POST | `/claims` | Bearer | 认领一个方案，幂等 |
 | GET | `/claims` | Bearer | 当前登录人的认领列表 |
 | PUT | `/claims/{solution}/acceptance` | Bearer | 给一条验收标准落结论 |
@@ -93,6 +94,17 @@ curl -X PUT https://api.quanttide.com/qtconsult/solutions/vibe-coding \
 ```
 
 成功返回写入后的契约（200）。改正文通常不走接口：直接覆盖 OSS 对象 `solution/<name>.json` 更快。
+
+### DELETE /solutions/{name}
+
+```bash
+curl -X DELETE https://api.quanttide.com/qtconsult/solutions/ai-coding \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+成功返回 `{"deleted": "ai-coding"}`（200）。未知 `name` 返回 404 `not_found`，没带或已失效的 token 返回 401。只删契约对象——认领与实施反馈是独立记录，不随之删。
+
+样例方案（代码包 `fixtures/` 里的）删掉后，provider 下次冷启动会按样例补回：正式删除要同步重打代码包。线上网关的 DELETE 路由尚未配置（见仓内 `docs/dev-guide/deployment.md` 的待补），补上之前线上返回 404。
 
 ## 认领与判定
 

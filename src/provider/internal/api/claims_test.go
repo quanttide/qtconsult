@@ -223,6 +223,42 @@ func TestSolutionsContractRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDeleteSolutionRequiresAuthAndRemovesContract(t *testing.T) {
+	h := newClaimsServer(t, http.StatusOK, okUser)
+
+	body := `{"name":"temp-solution","title":"临时方案","description":"删掉用。","content":"## 验收\n\n- [ ] 用完即删。"}`
+	if rec := do(t, h, http.MethodPut, "/solutions/temp-solution", body, "Bearer good-token"); rec.Code != http.StatusOK {
+		t.Fatalf("先建契约，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 删也要登录：没有共享写令牌了
+	rec := do(t, h, http.MethodDelete, "/solutions/temp-solution", "", "")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("无凭据删契约应 401，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodDelete, "/solutions/temp-solution", "", "Bearer good-token")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"deleted":"temp-solution"`) {
+		t.Fatalf("登录用户应能删契约，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions/temp-solution", "", "")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("删后取应 404，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions", "", "")
+	if strings.Contains(rec.Body.String(), "temp-solution") {
+		t.Fatalf("删后列表不应再有该方案：%s", rec.Body.String())
+	}
+
+	// 幂等探测：再删一次 404
+	rec = do(t, h, http.MethodDelete, "/solutions/temp-solution", "", "Bearer good-token")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("重复删除应 404，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestMarkKeepsHistory(t *testing.T) {
 	h := newClaimsServer(t, http.StatusOK, okUser)
 

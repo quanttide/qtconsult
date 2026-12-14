@@ -39,6 +39,11 @@ func (f *fakeBucket) PutObject(key string, data []byte) error {
 	return nil
 }
 
+func (f *fakeBucket) DeleteObject(key string) error {
+	delete(f.objects, key)
+	return nil
+}
+
 func (f *fakeBucket) ListCommonPrefixes(prefix string) ([]string, error) {
 	seen := make(map[string]bool)
 	for key := range f.objects {

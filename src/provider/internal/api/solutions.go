@@ -3,10 +3,11 @@ package api
 // 方案契约：标题、一句话描述与 markdown 正文的读写。契约住 provider 的桶里，
 // Lite 与 Site 每次读——改正文 = 传 OSS，不发版。
 //
-// 三个端点：
-//   - GET  /solutions            契约列表（Lite 首页）
-//   - GET  /solutions/{name}     单个契约（Lite 详情）
-//   - PUT  /solutions/{name}     写入契约（过登录守卫）
+// 四个端点：
+//   - GET    /solutions            契约列表（Lite 首页）
+//   - GET    /solutions/{name}     单个契约（Lite 详情）
+//   - PUT    /solutions/{name}     写入契约（过登录守卫）
+//   - DELETE /solutions/{name}     删除契约（过登录守卫）
 
 import (
 	"encoding/json"
@@ -78,4 +79,19 @@ func (s *Server) putSolution(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	WriteJSON(w, solutionResponse{Solution: &solution}, http.StatusOK)
+}
+
+// DeleteSolution DELETE /solutions/{name}：删掉一个契约；认领与反馈是独立记录，不动。
+func (s *Server) deleteSolution(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+
+	if err := s.store.DeleteSolution(name); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			WriteError(w, CodeNotFound, "solution not found", http.StatusNotFound)
+			return
+		}
+		WriteError(w, CodeInternal, "solution not deleted", http.StatusInternalServerError)
+		return
+	}
+	WriteJSON(w, map[string]string{"deleted": name}, http.StatusOK)
 }

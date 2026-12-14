@@ -30,6 +30,8 @@ type objectStore interface {
 	GetObject(key string) (io.ReadCloser, error)
 	// PutObject 整体覆盖写入对象。
 	PutObject(key string, data []byte) error
+	// DeleteObject 删除对象；OSS 删除幂等，对象不存在也返回成功，存在性由调用方先探测。
+	DeleteObject(key string) error
 	// ListCommonPrefixes 列出 prefix 下的一级「目录」（带尾部 "/"）。
 	ListCommonPrefixes(prefix string) ([]string, error)
 	// ListKeys 列出 prefix 下的全部对象键。
@@ -221,6 +223,8 @@ func (b *ossBucket) GetObject(key string) (io.ReadCloser, error) { return b.buck
 func (b *ossBucket) PutObject(key string, data []byte) error {
 	return b.bucket.PutObject(key, bytes.NewReader(data))
 }
+
+func (b *ossBucket) DeleteObject(key string) error { return b.bucket.DeleteObject(key) }
 
 func (b *ossBucket) ListCommonPrefixes(prefix string) ([]string, error) {
 	var out []string

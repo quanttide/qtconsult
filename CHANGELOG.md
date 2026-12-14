@@ -11,7 +11,8 @@
 - Lite 取消认领表单与登录（连带「我的」页、认领/判定交互全删），改成只读方案文档站：首页目录 + 方案页；验收标准由勾选框改列清单。排版重整：正文 16px / 行高 1.95 / 列宽 600px，节标题与正文同号加粗、上方细线分段，去掉路由编号与状态徽标
 - 四端改用 `quanttide-tech-toolkit` 的 `ConsultSolution`，本仓不再各存一份契约形状：provider 走 Go 模块 `packages/go@v0.1.0`（`model.Solution` 变类型别名，provider 只在工具包校验外多一条「name 不能与认领目录重名」）；Lite / Site 走 npm `quanttide-tech@^0.1.0`（类型与验收标准提取都取包里的）；Studio 走 git 依赖（`packages/dart`，pin 到 commit）
 - `docs/dev-guide/deployment.md` 按 scope 分解：函数计算配置与 API 网关路由并入 `provider.md`，CDN 与缓存并入 `studio.md`，新增 `lite.md`、`site.md`、`docs.md` 三页；`deployment.md` 只留跨端拓扑与待补，dev-guide 目录、API 参考与用户指南里的路径引用同步更新
-- cli 新增 `solution` 子命令对接 provider `/solutions`（`list` / `get` / `put`）：匿名读、凭据写、服务端校验错误原样转印；HTTP 补直接依赖 `ureq`（已在依赖树，lock 零新增包），写入通路经本地栈验过注册 → 口令登录 → PUT → 回读
+- cli 新增 `solution` 子命令对接 provider `/solutions`（`list` / `get` / `update` / `delete`）：匿名读、凭据写、服务端校验错误原样转印；HTTP 补直接依赖 `ureq`（已在依赖树，lock 零新增包），写入通路经本地栈验过注册 → 口令登录 → PUT → 回读
+- 方案契约补删除接口：provider 加 `DELETE /solutions/{name}`（登录守卫，返回 `{"deleted": name}`，只删契约对象，认领与反馈不动），CLI `solution` 命令面定为 `list / get / update / delete`；线上网关 DELETE 路由待控制台配置（dev-guide 待补已记），增删查改回环经本地栈验过
 
 ## [0.3.2] - 2026-12-10
 

@@ -61,6 +61,8 @@ type Store interface {
 	LoadSolution(name string) (*model.Solution, error)
 	// SaveSolution 写入一个方案契约，整体覆盖。
 	SaveSolution(solution *model.Solution) error
+	// DeleteSolution 删除一个方案契约；不存在时返回 ErrNotFound。
+	DeleteSolution(name string) error
 	// ListSolutions 列出全部方案契约，按 name 排序。
 	ListSolutions() ([]*model.Solution, error)
 	// SaveFeedback 写入一条实施反馈，整体覆盖。

@@ -111,6 +111,24 @@ func (fs *fileStore) ListSolutions() ([]*model.Solution, error) {
 	return solutions, nil
 }
 
+// DeleteSolution 删除一个方案契约；不存在时返回 ErrNotFound。
+func (fs *fileStore) DeleteSolution(name string) error {
+	if err := validSolution(name); err != nil {
+		return err
+	}
+
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+
+	if err := os.Remove(fs.solutionPath(name)); err != nil {
+		if os.IsNotExist(err) {
+			return fmt.Errorf("store: solution %s: %w", name, ErrNotFound)
+		}
+		return fmt.Errorf("store: delete solution %s: %w", name, err)
+	}
+	return nil
+}
+
 // ---------- oss 驱动 ----------
 
 func (s *ossStore) solutionPrefix() string {
@@ -192,4 +210,24 @@ func (s *ossStore) ListSolutions() ([]*model.Solution, error) {
 	}
 	sort.Slice(solutions, func(i, j int) bool { return solutions[i].Name < solutions[j].Name })
 	return solutions, nil
+}
+
+// DeleteSolution 删除一个方案对象；不存在时返回 ErrNotFound。
+func (s *ossStore) DeleteSolution(name string) error {
+	if err := validSolution(name); err != nil {
+		return err
+	}
+
+	key := s.solutionKey(name)
+	exists, err := s.client.IsObjectExist(key)
+	if err != nil {
+		return fmt.Errorf("store: 探测 %s: %w", key, err)
+	}
+	if !exists {
+		return fmt.Errorf("store: solution %s: %w", name, ErrNotFound)
+	}
+	if err := s.client.DeleteObject(key); err != nil {
+		return fmt.Errorf("store: 删除 %s: %w", key, err)
+	}
+	return nil
 }

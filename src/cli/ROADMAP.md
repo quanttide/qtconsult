@@ -6,7 +6,7 @@
 
 与目标结构的两处差距：输出路径由调用方显式给出，未落 `data/consult/<client>/` 结构；`workspace` 参数与默认值尚不存在。
 
-方案维护已实现：`solution list|get|put` 对接 provider `/solutions`（读匿名、写凭据），契约的事实源在 provider 桶里，不落本地结构。
+方案维护已实现：`solution list|get|update|delete` 对接 provider `/solutions`（读匿名、写凭据），契约的事实源在 provider 桶里，不落本地结构。
 
 ## 待办
 

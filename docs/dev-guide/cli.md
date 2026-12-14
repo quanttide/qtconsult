@@ -32,14 +32,17 @@ clap 解析出子命令 → `md_to_file` 读入 Markdown → `run_llm` 以「将
 ## 方案维护怎么走
 
 ```bash
-qtconsult solution list                 # GET /solutions，匿名
-qtconsult solution get vibe-coding      # GET /solutions/{name}，匿名
-qtconsult solution put ai-coding --file ai-coding.json
+qtconsult solution list                       # GET /solutions，匿名
+qtconsult solution get vibe-coding            # GET /solutions/{name}，匿名
+qtconsult solution update ai-coding --file ai-coding.json
+qtconsult solution delete ai-coding
 ```
 
-`put` 先换 token 再写：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），再 `PUT /solutions/{name}` 整体覆盖——不合并。字段必填与 `name` 一致性由服务端校验，CLI 只把服务端的 `error.message` 原样转印；读不需要凭据。
+`update` 与 `delete` 先换 token 再发：设了 `QTCONSULT_TOKEN` 直接用，否则拿 `QTCONSULT_USERNAME` 与 `QTCONSULT_PASSWORD` 走身份云口令模式（`POST {auth}/oauth/token`，与 Studio 登录同一条路），再 `PUT /solutions/{name}` 整体覆盖或 `DELETE /solutions/{name}` 删除——都不合并。字段必填与 `name` 一致性由服务端校验，CLI 只把服务端的 `error.message` 原样转印；读不需要凭据。
 
-基址：`QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`（与 API 参考的基址一致）；身份云基址默认取它的源拼 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖——本地起栈时两个都要指到本地端口。失败先看回显的状态码：401 是凭据问题，404 是 `name` 或基址不对。
+删除只动契约对象，认领与实施反馈是独立记录，不随之删。样例方案（代码包 `fixtures/` 里的）删掉后冷启动会被种子补回，正式删除要同步重打代码包——与改名同一规矩。
+
+基址：`QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`（与 API 参考的基址一致）；身份云基址默认取它的源拼 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖——本地起栈时两个都要指到本地端口。失败先看回显的状态码：401 是凭据问题，404 是 `name`、基址或网关路由不对（线上 DELETE 路由还没配，见 [部署](./deployment.md) 的待补）。
 
 方案没有删除与改名的接口：删方案、改 `name` 要直传 OSS 删或搬对象并重打代码包，见 [Provider](./provider.md) 的部署节。
 
@@ -94,7 +97,7 @@ cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alph
 
 - 没有 `workspace` 参数，输出路径全由 `--output` 指定；
 - 四阶段转换没有测试，只有手工验证：拿一份真实 Markdown 跑一遍，看字段是否落全；`solution` 的基址派生有单元测试，写入通路靠本地栈手工验（注册 → 口令登录 → PUT → 回读）；
-- `solution` 只有 `list` / `get` / `put`：没有删除与改名（provider 无接口），`put` 整体覆盖不合并；
+- `solution` 是 `list` / `get` / `update` / `delete`：没有改名接口——改名 = 新 `name` `update` 一份再 `delete` 旧的，且样例方案要重打代码包；`update` 整体覆盖不合并；
 - 不认 CUE，只出 JSON——数据侧的 CLI 有 CUE 输出，咨询侧没有对应场景；
 - 顾问侧的批量入口还没有，CLI 目前只能一条一条转。
 

@@ -88,6 +88,7 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("GET /solutions", s.listSolutions)
 	mux.HandleFunc("GET /solutions/{name}", s.getSolution)
 	mux.Handle("PUT /solutions/{name}", s.requireUser(http.HandlerFunc(s.putSolution)))
+	mux.Handle("DELETE /solutions/{name}", s.requireUser(http.HandlerFunc(s.deleteSolution)))
 
 	return mux
 }

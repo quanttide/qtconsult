@@ -18,7 +18,8 @@ qtconsult
 └── solution                    # 方案契约：对接 provider /solutions
     ├── list                    # 列全部契约（匿名）
     ├── get <name>              # 取单个契约（匿名）
-    └── put <name> -f <file>    # 整体写入，不合并（需登录凭据）
+    ├── update <name> -f <file> # 整体写入，不合并（需登录凭据）
+    └── delete <name>           # 删除契约（需登录凭据）
 ```
 
 ## 用法
@@ -27,12 +28,13 @@ qtconsult
 qtconsult requirement -i <记录.md> -o <requirement.json>
 qtconsult solution list
 qtconsult solution get vibe-coding
-qtconsult solution put ai-coding --file ai-coding.json
+qtconsult solution update ai-coding --file ai-coding.json
+qtconsult solution delete ai-coding
 ```
 
 四个转换子命令的调用方式一致：`-i` 指定 Markdown 输入，`-o` 指定输出文件，父目录不存在时自动创建。转换由 LLM 完成，需要设置 `DEEPSEEK_API_KEY`。
 
-方案契约的读走匿名接口，写要登录凭据：`QTCONSULT_TOKEN` 直接给 token，或 `QTCONSULT_USERNAME` 加 `QTCONSULT_PASSWORD` 走身份云口令模式。基址 `QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`，身份云基址默认由它派生 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖。`put` 整体覆盖不合并，字段必填与 `name` 一致性由服务端校验。
+方案契约的读走匿名接口，写要登录凭据：`QTCONSULT_TOKEN` 直接给 token，或 `QTCONSULT_USERNAME` 加 `QTCONSULT_PASSWORD` 走身份云口令模式。基址 `QTCONSULT_API_BASE_URL` 默认 `https://api.quanttide.com/qtconsult`，身份云基址默认由它派生 `/qtcloud-auth`，`QTCONSULT_AUTH_BASE_URL` 可覆盖。`update` 整体覆盖不合并，`delete` 只删契约对象（认领与反馈不动）；字段必填与 `name` 一致性由服务端校验。样例方案删掉后冷启动会被种子补回，正式删要重打代码包。
 
 ## 开发
 

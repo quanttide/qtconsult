@@ -55,11 +55,16 @@ enum SolutionCommands {
         name: String,
     },
     /// 整体写入一个方案契约（不合并，需登录凭据）
-    Put {
+    Update {
         name: String,
         /// 契约 JSON 文件
         #[arg(short, long)]
         file: PathBuf,
+    },
+    /// 删除一个方案契约（需登录凭据）
+    Delete {
+        /// 方案 name
+        name: String,
     },
 }
 
@@ -189,7 +194,7 @@ fn access_token() -> Result<String, String> {
 }
 
 /// PUT /solutions/{name}：整体覆盖，不合并；字段与 name 一致性由服务端校验，CLI 原样转印错误。
-fn put_solution(name: &str, file: &Path) -> Result<(), String> {
+fn update_solution(name: &str, file: &Path) -> Result<(), String> {
     let body = fs::read_to_string(file).map_err(|e| format!("read: {e}"))?;
     let token = access_token()?;
     let path = format!("/solutions/{name}");
@@ -200,6 +205,24 @@ fn put_solution(name: &str, file: &Path) -> Result<(), String> {
         .set("Content-Type", "application/json")
         .send_string(&body)
         .map_err(|e| http_error("写入方案", e))?;
+    let out = resp
+        .into_string()
+        .map_err(|e| format!("读取响应失败：{e}"))?;
+    println!("{out}");
+    Ok(())
+}
+
+/// DELETE /solutions/{name}：只删契约对象，认领与反馈记录不动；
+/// fixtures 里的样例方案冷启动会被种子补回，正式删要重打代码包。
+fn delete_solution(name: &str) -> Result<(), String> {
+    let token = access_token()?;
+    let path = format!("/solutions/{name}");
+    let url = format!("{}{path}", api_base());
+    let resp = ureq::delete(&url)
+        .timeout(Duration::from_secs(30))
+        .set("Authorization", &format!("Bearer {token}"))
+        .call()
+        .map_err(|e| http_error("删除方案", e))?;
     let out = resp
         .into_string()
         .map_err(|e| format!("读取响应失败：{e}"))?;
@@ -234,7 +257,8 @@ fn main() -> Result<(), String> {
             SolutionCommands::Get { name } => {
                 get(&format!("/solutions/{name}")).map(|out| println!("{out}"))
             }
-            SolutionCommands::Put { name, file } => put_solution(&name, &file),
+            SolutionCommands::Update { name, file } => update_solution(&name, &file),
+            SolutionCommands::Delete { name } => delete_solution(&name),
         },
     }
 }
