@@ -195,10 +195,7 @@ mod tests {
 
     #[test]
     fn provider_and_auth_default_to_production_endpoints() {
-        assert_eq!(
-            provider_url(None),
-            "https://api.quanttide.com/qtconsult"
-        );
+        assert_eq!(provider_url(None), "https://api.quanttide.com/qtconsult");
         assert_eq!(auth_url(None), "https://api.quanttide.com/qtcloud-auth");
         assert_eq!(
             provider_url(Some("http://localhost:8080/")),
