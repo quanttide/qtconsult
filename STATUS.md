@@ -3,7 +3,7 @@
 qtconsult 各 scope 的当前状态快照（2026-12-15）。版本事实源在各 scope 的 tag 与 CHANGELOG；本文件只做快照，过时即刷新。
 
 > 最新提交：`2a7aebf` feat(provider)!: /solutions 改五动词 id 寻址契约（0.5.0-alpha.3）
-> 工作区：`ROADMAP.md` 1 处未提交改动
+> 工作区：干净
 
 ## 各 scope
 
