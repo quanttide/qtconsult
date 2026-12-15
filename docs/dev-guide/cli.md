@@ -77,7 +77,7 @@ Rust，`edition = "2024"`，包名 `qtconsult-cli`，lib 名 `qtconsult`，bin �
 
 ## 发布与安装
 
-标签前缀 `cli/`，与本仓 `docs/` `lite/` `provider/` `site/` `studio/` 的 scope 前缀一致。推送 tag 触发 `.github/workflows/release-cli.yml`：版本门禁与质量闸 → 三平台交叉编译 → 建 Release 并上传二进制；预发布自动标 prerelease。
+标签前缀 `cli/`，与本仓 `docs/` `lite/` `provider/` `site/` `studio/` 的 scope 前缀一致。推送 tag 触发 `.github/workflows/release-cli.yml`：版本门禁与质量闸（含 crates.io 打包校验）→ publish 到 crates.io → 三平台交叉编译 → 建 Release 并上传二进制；预发布自动标 prerelease。也可 `workflow_dispatch` 指定 tag 补跑。
 
 ```bash
 git tag cli/v0.1.0-alpha.2 && git push origin cli/v0.1.0-alpha.2
@@ -85,13 +85,13 @@ git tag cli/v0.1.0-alpha.2 && git push origin cli/v0.1.0-alpha.2
 
 版本号写在 `src/cli/Cargo.toml` 的 `version`，CHANGELOG 标题跟着走，两者一致才能发。预发布一律标 `--prerelease`。
 
-**不发 crates.io**，只发 GitHub tag。原因是安装方式已经够用：cargo 会扫描仓库子目录找目标包，仓库根没有 `Cargo.toml` 也能装。
+**发 crates.io**：publish job 随 tag 把本包发到 crates.io（凭据 `CRATES_API_TOKEN`，与标准库同一枚）——依赖必须走 crate、禁止 git 依赖，本包作为被依赖方同样走 crate 分发。预发布版要显式版本安装，裸 `cargo install qtconsult-cli` 不选 prerelease：
 
 ```bash
-cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alpha.1 qtconsult-cli
+cargo install qtconsult-cli --version 0.1.0-alpha.3
 ```
 
-发版后按这条命令实装一次再宣布完事——`--tag` 指错、版本没升、编译不过，都只有实装才暴露。装上后跑 `qtconsult --help` 确认命令树在。
+发版后按安装命令实装一次再宣布完事——tag 指错、版本没升、编译不过，都只有实装才暴露。装上后跑 `qtconsult --help` 确认命令树在。
 
 ## 已知边界
 

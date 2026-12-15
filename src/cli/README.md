@@ -8,13 +8,21 @@ CLI 按咨询方法论的四阶段作业流组织：需求澄清 → 调研分�
 
 ## 安装
 
-### 方式一：从源码装
+### 方式一：从 crates.io 装
 
 ```bash
-cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alpha.2 qtconsult-cli
+cargo install qtconsult-cli --version 0.1.0-alpha.3
 ```
 
-### 方式二：下载预编译二进制
+预发布版不会被裸 `cargo install qtconsult-cli` 选中（版本匹配跳过 prerelease），要显式给 `--version`；正式版发布后裸命令即可。
+
+### 方式二：从源码装
+
+```bash
+cargo install --git https://github.com/quanttide/qtconsult --tag cli/v0.1.0-alpha.3 qtconsult-cli
+```
+
+### 方式三：下载预编译二进制
 
 从 [GitHub Releases](https://github.com/quanttide/qtconsult/releases) 下载对应平台的压缩包：
 
