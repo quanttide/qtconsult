@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.0-alpha.3] - 2026-12-15
+
+### Changed
+- 依赖 `qtcloud-consult-cli` 改为从 crates.io 获取，禁止使用 git 依赖
+
 ## [0.1.0-alpha.2] - 2026-12-14
 
 ### 变更（破坏性）
