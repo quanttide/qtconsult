@@ -11,6 +11,7 @@
 
 ### 变更
 
+- **`qtconsult-cli` 对 `qtcloud-consult-cli` 的依赖从 git pin 改为 crates.io 版本依赖 `0.1.0`**：依赖必须走 crate、禁止 git 依赖；`qtcloud-consult-cli` 随 `cli/v0.1.0` 发布到 crates.io（release-cli.yml 新增 publish job，凭据 `CRATES_API_TOKEN`），`Cargo.lock` 同步切到 registry 源
 - **Lite 统一手机版顶栏与底栏**：参考 lite.class.quanttide.com，顶栏 appBar 居中标题 + 详情返回 + 右侧登录/头像，底栏白底蓝激活；卡片与登录样式对齐
 - **Lite 顶部改居中标题「量潮咨询」**：删掉方案页大标题与说明文字、「我的」页标题与说明
 - **Lite 修复本地 dev 基址注入**：`vite.config.ts` 的 `injectEnv` 去掉 `apply: 'build'`，本地 dev 也注入数据面与身份云基址

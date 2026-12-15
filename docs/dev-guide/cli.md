@@ -69,7 +69,7 @@ README 与 ROADMAP 不是提示词的复述，是验收依据：路线图要求�
 
 Rust，`edition = "2024"`，包名 `qtconsult-cli`，lib 名 `qtconsult`，bin 名 `qtconsult`。
 
-依赖：`clap` 4（derive、env 特性）、`quanttide-agent`、`quanttide-consult`（标准库，显式直接依赖，启用 `serde` 与 `cli` feature）、`qtcloud-consult-cli`（git 依赖，pin 到 commit，用它的 `HttpSolutionRepository`）、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent`；`ureq` 只用于身份云口令登录取 token；`solution` 的 HTTP 请求都经 qtcloud-consult 的仓储，不在本仓拼请求。
+依赖：`clap` 4（derive、env 特性）、`quanttide-agent`、`quanttide-consult`（标准库，显式直接依赖，启用 `serde` 与 `cli` feature）、`qtcloud-consult-cli`（crates.io 版本依赖 `0.1.0`，用它的 `HttpSolutionRepository`；不走 git 依赖）、`serde_json`、`ureq` 2。LLM 客户端走 `quanttide-agent`；`ureq` 只用于身份云口令登录取 token；`solution` 的 HTTP 请求都经 qtcloud-consult 的仓储，不在本仓拼请求。
 
 `Cargo.toml` 写 `quanttide-agent = "0.1.0"`，`Cargo.lock` 实际锁到 0.1.2。要升大版本时改 Cargo.toml 并重跑 `cargo build` 更新 lock，不要手改 lock。
 
