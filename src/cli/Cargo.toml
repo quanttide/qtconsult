@@ -2,6 +2,10 @@
 name = "qtconsult-cli"
 version = "0.1.0-alpha.3"
 edition = "2024"
+description = "量潮咨询命令行工具"
+authors = ["QuantTide <opensource@quanttide.com>"]
+license = "Apache-2.0"
+repository = "https://github.com/quanttide/qtconsult"
 
 [lib]
 name = "qtconsult"
