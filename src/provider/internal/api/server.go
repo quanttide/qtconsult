@@ -29,7 +29,7 @@ type Options struct {
 	FixturesDir string
 	// AuthBase 身份云基址（qtcloud-auth）；为空则认领接口一律报上游不可用。
 	AuthBase string
-	// SolutionsBase 方案数据面基址（qtcloud-consult provider）；/solutions 兼容壳经它读写。
+	// SolutionsBase 方案数据面基址（qtcloud-consult provider）；/solutions 五动词契约经它读写。
 	SolutionsBase string
 }
 
@@ -86,11 +86,12 @@ func (s *Server) Router() http.Handler {
 	mux.HandleFunc("GET /feedbacks", s.feedbacks.List)
 	mux.HandleFunc("GET /feedbacks/{id}", s.feedbacks.Get)
 
-	// 方案契约：读公开（Lite 直接读），写走写令牌守卫
+	// 方案契约：五动词 id 寻址的裸 JSON 契约（与数据面同形），读公开、写过登录守卫
 	mux.HandleFunc("GET /solutions", s.listSolutions)
-	mux.HandleFunc("GET /solutions/{name}", s.getSolution)
-	mux.Handle("PUT /solutions/{name}", s.requireUser(http.HandlerFunc(s.putSolution)))
-	mux.Handle("DELETE /solutions/{name}", s.requireUser(http.HandlerFunc(s.deleteSolution)))
+	mux.HandleFunc("GET /solutions/{id}", s.getSolution)
+	mux.Handle("POST /solutions", s.requireUser(http.HandlerFunc(s.createSolution)))
+	mux.Handle("PUT /solutions/{id}", s.requireUser(http.HandlerFunc(s.updateSolution)))
+	mux.Handle("DELETE /solutions/{id}", s.requireUser(http.HandlerFunc(s.deleteSolution)))
 
 	return mux
 }

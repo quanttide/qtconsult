@@ -25,7 +25,7 @@ type recordedWrite struct {
 }
 
 // fakeDataPlane 是 qtcloud-consult provider 的内存桩：五支接口与真实数据面同形，
-// 写操作要求 Bearer good-token，用来验证旧接口的令牌透传。
+// 写操作要求 Bearer good-token，用来验证透传与请求形状。
 type fakeDataPlane struct {
 	mu     sync.Mutex
 	items  map[string]consult.Solution
@@ -64,9 +64,13 @@ func (dp *fakeDataPlane) authorized(w http.ResponseWriter, r *http.Request) bool
 func (dp *fakeDataPlane) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/solutions":
+		parent := r.URL.Query().Get("parent")
 		dp.mu.Lock()
 		rows := make([]consult.Solution, 0, len(dp.items))
 		for _, item := range dp.items {
+			if parent != "" && item.Parent != parent {
+				continue
+			}
 			rows = append(rows, item)
 		}
 		dp.mu.Unlock()
@@ -163,74 +167,141 @@ func (dp *fakeDataPlane) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func TestSolutionsFacadeUpsertsThroughDataPlane(t *testing.T) {
+func TestSolutionsListAndGetArePublic(t *testing.T) {
 	h, dp := newClaimsServerWithDataPlane(t, http.StatusOK, okUser)
 
 	body := `{"name":"vibe-working","title":"AI 办公","description":"员工自己让 AI 读写文档。","content":"## 验收\n\n- [ ] 读得到自己的文档。\n"}`
-	rec := do(t, h, http.MethodPut, "/solutions/vibe-working", body, "Bearer good-token")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("首次写入应 200，实际 %d: %s", rec.Code, rec.Body.String())
+	rec := do(t, h, http.MethodPost, "/solutions", body, "Bearer good-token")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("新建应 201，实际 %d: %s", rec.Code, rec.Body.String())
 	}
-	if strings.Contains(rec.Body.String(), `"id"`) {
-		t.Fatalf("旧接口响应仍应是四字段，不带 id：%s", rec.Body.String())
+	var created consult.Solution
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
+		t.Fatalf("新建响应应是裸方案 JSON：%v，%s", err, rec.Body.String())
+	}
+	if created.ID == "" || created.Name != "vibe-working" {
+		t.Fatalf("响应应含数据面生成的 id：%+v", created)
 	}
 
 	dp.mu.Lock()
-	if len(dp.writes) != 1 || dp.writes[0].method != http.MethodPost || dp.writes[0].authorization != dataPlaneAuth {
-		dp.mu.Unlock()
-		t.Fatalf("首次写入应 POST 到数据面并透传 Authorization：%+v", dp.writes)
-	}
-	if dp.writes[0].body.ID != "" || dp.writes[0].body.Name != "vibe-working" {
-		dp.mu.Unlock()
-		t.Fatalf("旧接口提交的应是无 id 的方案：%+v", dp.writes[0].body)
-	}
-	var created consult.Solution
-	for _, item := range dp.items {
-		created = item
-	}
+	writes := append([]recordedWrite(nil), dp.writes...)
 	dp.mu.Unlock()
-
-	updated := `{"name":"vibe-working","title":"AI 办公","description":"员工自己让 AI 读写文档。","content":"## 验收\n\n- [ ] 改写写回文档后刷新还在。\n"}`
-	rec = do(t, h, http.MethodPut, "/solutions/vibe-working", updated, "Bearer good-token")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("同名再写入应整条替换，实际 %d: %s", rec.Code, rec.Body.String())
+	if len(writes) != 1 || writes[0].method != http.MethodPost || writes[0].authorization != dataPlaneAuth {
+		t.Fatalf("新建应 POST 到数据面并透传 Authorization：%+v", writes)
 	}
-	if !strings.Contains(rec.Body.String(), "改写写回文档后刷新还在。") {
-		t.Fatalf("更新后的内容应回显：%s", rec.Body.String())
+	if writes[0].body.ID != "" || writes[0].body.Name != "vibe-working" {
+		t.Fatalf("新建请求体的 id 应可省（空）：%+v", writes[0].body)
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("匿名读清单应 200：%d %s", rec.Code, rec.Body.String())
+	}
+	var list []consult.Solution
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || len(list) != 1 || list[0].ID != created.ID {
+		t.Fatalf("清单应是裸数组且含刚建的方案：%v %s", err, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions/"+created.ID, "", "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"name":"vibe-working"`) {
+		t.Fatalf("按 id 取单条应 200：%d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions/00000000-0000-4000-8000-999999999999", "", "")
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "not_found") {
+		t.Fatalf("未知 id 应 404 not_found：%d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSolutionsUpdateAndDeleteUseId(t *testing.T) {
+	h, dp := newClaimsServerWithDataPlane(t, http.StatusOK, okUser)
+
+	body := `{"name":"vibe-working","title":"AI 办公","description":"员工自己让 AI 读写文档。","content":"## 验收\n\n- [ ] 读得到自己的文档。\n"}`
+	rec := do(t, h, http.MethodPost, "/solutions", body, "Bearer good-token")
+	var created consult.Solution
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
+		t.Fatalf("新建响应解析失败：%v", err)
+	}
+	if rec.Code != http.StatusCreated || created.ID == "" {
+		t.Fatalf("新建应 201 并带 id：%d %s", rec.Code, rec.Body.String())
+	}
+
+	updated := `{"name":"vibe-working","title":"AI 办公","description":"改一句话。","content":"## 验收\n\n- [ ] 改写写回文档后刷新还在。\n"}`
+	rec = do(t, h, http.MethodPut, "/solutions/"+created.ID, updated, "Bearer good-token")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "改写写回文档后刷新还在。") {
+		t.Fatalf("整条替换应 200 并回显新正文：%d %s", rec.Code, rec.Body.String())
+	}
+
+	dp.mu.Lock()
+	writes := append([]recordedWrite(nil), dp.writes...)
+	dp.mu.Unlock()
+	if len(writes) != 2 || writes[1].method != http.MethodPut || writes[1].path != "/solutions/"+created.ID {
+		t.Fatalf("替换应按原 id PUT：%+v", writes)
+	}
+	if writes[1].authorization != dataPlaneAuth || writes[1].body.ID != created.ID {
+		t.Fatalf("替换请求应带 Bearer 且 body.id 与路径一致：%+v", writes[1])
+	}
+
+	rec = do(t, h, http.MethodDelete, "/solutions/"+created.ID, "", "Bearer good-token")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"deleted":"`+created.ID+`"`) {
+		t.Fatalf("删除应 200 并回报 id：%d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodGet, "/solutions/"+created.ID, "", "")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("删后取不到应 404：%d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodDelete, "/solutions/"+created.ID, "", "Bearer good-token")
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("重复删除应 404：%d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSolutionsWritesRequireLogin(t *testing.T) {
+	h, dp := newClaimsServerWithDataPlane(t, http.StatusUnauthorized, `{"error":{"code":"authorization_required","message":"authorization required"}}`)
+
+	body := `{"name":"vibe-working","title":"AI 办公","content":"正文"}`
+	id := "00000000-0000-4000-8000-000000000001"
+	cases := []struct{ method, path string }{
+		{http.MethodPost, "/solutions"},
+		{http.MethodPut, "/solutions/" + id},
+		{http.MethodDelete, "/solutions/" + id},
+	}
+	for _, tc := range cases {
+		rec := do(t, h, tc.method, tc.path, body, "Bearer bad-token")
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("%s 未登录应 401：%d %s", tc.method, rec.Code, rec.Body.String())
+		}
 	}
 
 	dp.mu.Lock()
 	defer dp.mu.Unlock()
-	if len(dp.writes) != 2 || dp.writes[1].method != http.MethodPut || dp.writes[1].path != "/solutions/"+created.ID {
-		t.Fatalf("同名再写入应按原 id PUT：%+v", dp.writes)
-	}
-	if dp.writes[1].authorization != dataPlaneAuth {
-		t.Fatalf("写请求应透传承载方 Bearer：%+v", dp.writes[1])
-	}
-	if len(dp.items) != 1 {
-		t.Fatalf("替换语义不应新增第二条：%+v", dp.items)
+	if len(dp.writes) != 0 {
+		t.Fatalf("未登录的写不应到达数据面：%+v", dp.writes)
 	}
 }
 
-func TestSolutionsFacadeRejectsInvalidBeforeDataPlane(t *testing.T) {
+func TestSolutionsValidationRejectsBeforeDataPlane(t *testing.T) {
 	h, dp := newClaimsServerWithDataPlane(t, http.StatusOK, okUser)
 
-	rec := do(t, h, http.MethodPut, "/solutions/vibe-working",
-		`{"name":"another-name","title":"标题","content":"正文"}`, "Bearer good-token")
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "name 与路径不一致") {
-		t.Fatalf("name 与路径不一致应 400：%d %s", rec.Code, rec.Body.String())
-	}
-
-	rec = do(t, h, http.MethodPut, "/solutions/vibe-working",
+	rec := do(t, h, http.MethodPost, "/solutions",
 		`{"name":"vibe-working","title":"","content":"正文"}`, "Bearer good-token")
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("缺 title 应 400：%d %s", rec.Code, rec.Body.String())
 	}
 
-	rec = do(t, h, http.MethodPut, "/solutions/claims",
+	rec = do(t, h, http.MethodPost, "/solutions",
 		`{"name":"claims","title":"标题","content":"正文"}`, "Bearer good-token")
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "认领目录") {
 		t.Fatalf("保留旧规矩：name 不能与认领目录重名：%d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = do(t, h, http.MethodPut, "/solutions/00000000-0000-4000-8000-000000000001",
+		`{"id":"857b440a-6949-40b3-955c-c9ded90be30c","name":"vibe-working","title":"标题","content":"正文"}`,
+		"Bearer good-token")
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "不一致") {
+		t.Fatalf("path 与 body 的 id 不一致应 400：%d %s", rec.Code, rec.Body.String())
 	}
 
 	dp.mu.Lock()
@@ -240,7 +311,7 @@ func TestSolutionsFacadeRejectsInvalidBeforeDataPlane(t *testing.T) {
 	}
 }
 
-func TestSolutionsFacadeMapsDataPlaneFailure(t *testing.T) {
+func TestSolutionsMapsDataPlaneFailure(t *testing.T) {
 	dp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		writeDPError(w, http.StatusBadGateway, "auth_upstream_unavailable", "身份云不可用")
 	}))

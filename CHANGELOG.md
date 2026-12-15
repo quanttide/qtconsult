@@ -11,6 +11,7 @@
 
 ### 变更
 
+- **provider `/solutions` 换成五动词 id 寻址契约（`0.5.0-alpha.3`）**：旧 name 寻址四字段信封壳退役，改成与 qtcloud-consult 数据面同形的 `GET /solutions`（裸数组）/ `POST /solutions` / `GET|PUT|DELETE /solutions/{id}`；写操作仍过登录守卫并透传 Bearer 到数据面；e2e 02/03/04/05/06 与文档同步
 - **qtconsult-cli 解除对 qtcloud-consult-cli 的依赖（`0.1.0-alpha.4`）**：HTTP 仓储改用 toolkit `quanttide-consult` 0.1.2 的 `http` feature，默认 provider 改为自己的 provider `https://api.quanttide.com/qtconsult`，环境变量改名 `QTCONSULT_PROVIDER_URL` / `QTCONSULT_AUTH_URL`（共享凭据路径 `QTCLOUD_CREDENTIALS` 不变）
 - **qtconsult-cli 发布到 crates.io**：`src/cli/Cargo.toml` 补 `description` / `license` / `repository` 发布元数据，`release-cli.yml` 接入 publish job（凭据 `CRATES_API_TOKEN`，支持 `workflow_dispatch` 补跑）；已发 `0.1.0-alpha.3`，预发布版安装需显式 `--version`
 - **`qtconsult-cli` 对 `qtcloud-consult-cli` 的依赖从 git pin 改为 crates.io 版本依赖 `0.1.0`**：依赖必须走 crate、禁止 git 依赖；`qtcloud-consult-cli` 随 `cli/v0.1.0` 发布到 crates.io（release-cli.yml 新增 publish job，凭据 `CRATES_API_TOKEN`），`Cargo.lock` 同步切到 registry 源

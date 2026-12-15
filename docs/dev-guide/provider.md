@@ -1,6 +1,6 @@
 # Provider
 
-provider 是 qtconsult 的数据面：Go 标准库单二进制，部署到函数计算，数据落 OSS 桶。对外三组接口——方案契约（兼容壳，转 qtcloud-consult 数据面）、认领与验收判定、实施反馈。
+provider 是 qtconsult 的数据面：Go 标准库单二进制，部署到函数计算，数据落 OSS 桶。对外三组接口——方案契约（五动词 id 寻址裸 JSON，与数据面同形，转给 qtcloud-consult 数据面）、认领与验收判定、实施反馈。
 
 ## 身份
 
@@ -18,7 +18,7 @@ solution/claims/<owner>/<solution>.json  认领与验收判定
 feedback/<id>.json                       实施反馈（效果 / 成果 / 问题）
 ```
 
-方案契约不在本桶：`/solutions` 兼容壳经 `internal/solutionrepo` 转给 qtcloud-consult 数据面（标准库 `quanttide-consult-toolkit` 的 Go 包提供领域校验、定位与错误语义）。一级目录按业务域分，看板给看板客户端，认领与反馈给 Studio。分组成型之前的老键 `<prefix>/<workspace>/<project>.json` 仍可读，写入一律落新键，桶里已有对象不搬家。
+方案契约不在本桶：`/solutions` 五动词契约经 `internal/solutionrepo` 转给 qtcloud-consult 数据面（标准库 `quanttide-consult-toolkit` 的 Go 包提供领域校验、定位与错误语义）。一级目录按业务域分，看板给看板客户端，认领与反馈给 Studio。分组成型之前的老键 `<prefix>/<workspace>/<project>.json` 仍可读，写入一律落新键，桶里已有对象不搬家。
 
 `internal/store` 只暴露一个 `Store` 接口，`file`（开发与测试）与 `oss`（生产）两个实现同构；新增一类资源要同时落两边。读方法返回 error：对象存储会失联，读不到与读到空在接口层分开表达，读不到回 500。`oss` 驱动的测试用内存假桶跑，不连真桶。
 
@@ -125,9 +125,10 @@ resource "alicloud_oss_bucket" "archive" {
 | `/qtconsult/healthz` | GET | `/healthz` |
 | `/qtconsult/version` | GET | `/version` |
 | `/qtconsult/solutions` | GET | `/solutions` |
-| `/qtconsult/solutions/{slug}` | GET | `/solutions/{slug}` |
-| `/qtconsult/solutions/{slug}` | PUT | `/solutions/{slug}` |
-| `/qtconsult/solutions/{slug}` | DELETE | `/solutions/{slug}` |
+| `/qtconsult/solutions` | POST | `/solutions` |
+| `/qtconsult/solutions/{id}` | GET | `/solutions/{id}` |
+| `/qtconsult/solutions/{id}` | PUT | `/solutions/{id}` |
+| `/qtconsult/solutions/{id}` | DELETE | `/solutions/{id}` |
 | `/qtconsult/claims` | GET | `/claims` |
 | `/qtconsult/claims` | POST | `/claims` |
 | `/qtconsult/claims/{solution}/acceptance` | PUT | `/claims/{solution}/acceptance` |

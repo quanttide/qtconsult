@@ -1,13 +1,15 @@
 package api
 
-// 方案契约：旧接口保留兼容壳，语义复用标准库的 Application 操作，数据落在
-// qtcloud-consult 数据面。本服务不再存方案对象，也不再持有方案桶的写权限。
+// 方案契约：五动词 id 寻址的裸 JSON 契约，与 qtcloud-consult 数据面同形；
+// 语义复用标准库的 Application 操作，数据落在 qtcloud-consult 数据面。
+// 本服务不再存方案对象，也不再持有方案桶的写权限。
 //
-// 四个端点（契约形状不变：name 寻址、四字段、信封响应）：
-//   - GET    /solutions            契约列表（读公开）
-//   - GET    /solutions/{name}     单个契约（读公开）
-//   - PUT    /solutions/{name}     有则替换、无则新建（过登录守卫，Bearer 透传给数据面）
-//   - DELETE /solutions/{name}     删除契约（过登录守卫，Bearer 透传给数据面）
+// 五个端点：
+//   - GET    /solutions?parent=   列表，裸数组（读公开）
+//   - POST   /solutions           新建，id 可省由数据面生成（过登录守卫，Bearer 透传给数据面）
+//   - GET    /solutions/{id}      单个，裸对象（读公开）
+//   - PUT    /solutions/{id}      整条替换，id 以路径为准（过登录守卫，Bearer 透传给数据面）
+//   - DELETE /solutions/{id}      删除（过登录守卫，Bearer 透传给数据面）
 
 import (
 	"encoding/json"
@@ -20,43 +22,18 @@ import (
 	"github.com/quanttide/qtconsult-provider/internal/solutionrepo"
 )
 
-// solutionView 是旧 /solutions 契约的四字段形状；id/parent 是数据面的内部标识，不出现在旧接口里。
-type solutionView struct {
-	Name        string `json:"name"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Content     string `json:"content"`
-}
-
-func viewOf(solution consult.Solution) solutionView {
-	return solutionView{
-		Name:        solution.Name,
-		Title:       solution.Title,
-		Description: solution.Description,
-		Content:     solution.Content,
-	}
-}
-
-type solutionListResponse struct {
-	Solutions []solutionView `json:"solutions"`
-}
-
-type solutionResponse struct {
-	Solution solutionView `json:"solution"`
-}
-
 func (s *Server) solutionRepository(r *http.Request) *solutionrepo.HTTPSolutionRepository {
 	return solutionrepo.NewHTTP(s.opts.SolutionsBase, r.Header.Get("Authorization"), nil)
 }
 
-// writeSolutionsError 把 ApplicationError 映射回旧接口的 HTTP 错误体。
+// writeSolutionsError 把 ApplicationError 映射成 provider 的统一错误体。
 func writeSolutionsError(w http.ResponseWriter, err consult.ApplicationError) {
 	if err == nil {
 		return
 	}
 	switch e := err.(type) {
 	case *consult.NotFoundError:
-		WriteError(w, CodeNotFound, "solution not found", http.StatusNotFound)
+		WriteError(w, CodeNotFound, "方案不存在", http.StatusNotFound)
 	case *consult.AmbiguousError:
 		WriteError(w, CodeConflict, e.Error(), http.StatusConflict)
 	case *consult.ValidationFailure:
@@ -75,7 +52,7 @@ func writeSolutionsError(w http.ResponseWriter, err consult.ApplicationError) {
 func writeRepositoryFailure(w http.ResponseWriter, err consult.RepositoryError) {
 	switch e := err.(type) {
 	case *consult.RepositoryNotFoundError:
-		WriteError(w, CodeNotFound, "solution not found", http.StatusNotFound)
+		WriteError(w, CodeNotFound, "方案不存在", http.StatusNotFound)
 	case *consult.RepositoryRejectedError:
 		status := e.Status
 		message := e.Message
@@ -89,7 +66,7 @@ func writeRepositoryFailure(w http.ResponseWriter, err consult.RepositoryError) 
 		case status == http.StatusUnauthorized || status == http.StatusForbidden:
 			WriteError(w, CodeUnauthorized, message, http.StatusUnauthorized)
 		case status == http.StatusNotFound:
-			WriteError(w, CodeNotFound, "solution not found", http.StatusNotFound)
+			WriteError(w, CodeNotFound, "方案不存在", http.StatusNotFound)
 		case status == http.StatusConflict:
 			WriteError(w, CodeConflict, message, http.StatusConflict)
 		case status >= 500:
@@ -104,108 +81,91 @@ func writeRepositoryFailure(w http.ResponseWriter, err consult.RepositoryError) 
 	}
 }
 
-// ListSolutions GET /solutions：读出数据面全部方案，按旧四字段信封返回。
+// listSolutions GET /solutions?parent=：裸数组返回，按 name 排序（同名按 id 兜底）。
 func (s *Server) listSolutions(w http.ResponseWriter, r *http.Request) {
-	solutions, repoErr := s.solutionRepository(r).List(r.Context(), "")
+	parent := r.URL.Query().Get("parent")
+	solutions, repoErr := s.solutionRepository(r).List(r.Context(), parent)
 	if repoErr != nil {
 		writeSolutionsError(w, consult.ConvertRepositoryError(repoErr))
 		return
 	}
-	views := make([]solutionView, 0, len(solutions))
-	for _, solution := range solutions {
-		views = append(views, viewOf(solution))
+	if solutions == nil {
+		solutions = []consult.Solution{}
 	}
-	sort.Slice(views, func(i, j int) bool { return views[i].Name < views[j].Name })
-	WriteJSON(w, solutionListResponse{Solutions: views}, http.StatusOK)
+	sort.Slice(solutions, func(i, j int) bool {
+		if solutions[i].Name != solutions[j].Name {
+			return solutions[i].Name < solutions[j].Name
+		}
+		return solutions[i].ID < solutions[j].ID
+	})
+	WriteJSON(w, solutions, http.StatusOK)
 }
 
-// GetSolution GET /solutions/{name}：按 name 定位，只认 name 语义。
+// getSolution GET /solutions/{id}：按 id 取单条，不存在回 404。
 func (s *Server) getSolution(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	solution, appErr := consult.Resolve(
-		r.Context(),
-		s.solutionRepository(r),
-		consult.Target{Kind: consult.TargetName, Value: name},
-	)
-	if appErr != nil {
-		writeSolutionsError(w, appErr)
+	id := r.PathValue("id")
+	solution, repoErr := s.solutionRepository(r).Get(r.Context(), id)
+	if repoErr != nil {
+		writeSolutionsError(w, consult.ConvertRepositoryError(repoErr))
 		return
 	}
-	WriteJSON(w, solutionResponse{Solution: viewOf(solution)}, http.StatusOK)
+	if solution == nil {
+		WriteError(w, CodeNotFound, "方案不存在", http.StatusNotFound)
+		return
+	}
+	WriteJSON(w, *solution, http.StatusOK)
 }
 
-// PutSolution PUT /solutions/{name}：有则替换、无则新建；校验在本服务完成，写入转给数据面。
-func (s *Server) putSolution(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-
+// createSolution POST /solutions：新建；id 可省，由数据面生成。
+func (s *Server) createSolution(w http.ResponseWriter, r *http.Request) {
 	var solution consult.Solution
 	if err := json.NewDecoder(r.Body).Decode(&solution); err != nil {
 		WriteError(w, CodeBadRequest, "invalid body", http.StatusBadRequest)
-		return
-	}
-	if solution.Name == "" {
-		solution.Name = name
-	}
-	if solution.Name != name {
-		WriteError(w, CodeValidation, "name 与路径不一致", http.StatusBadRequest)
 		return
 	}
 	if err := model.ValidateName(solution.Name); err != nil {
 		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
 		return
 	}
-	// 旧接口的契约没有 id：清掉请求体里可能混入的 id，字段先过领域校验再发请求。
-	solution.ID = ""
-	if err := solution.ValidateForCreate(); err != nil {
-		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	repo := s.solutionRepository(r)
-	existing, appErr := consult.Resolve(
-		r.Context(),
-		repo,
-		consult.Target{Kind: consult.TargetName, Value: name},
-	)
-	if appErr != nil {
-		if _, ok := appErr.(*consult.NotFoundError); !ok {
-			writeSolutionsError(w, appErr)
-			return
-		}
-		created, createErr := consult.Create(r.Context(), repo, solution)
-		if createErr != nil {
-			writeSolutionsError(w, createErr)
-			return
-		}
-		WriteJSON(w, solutionResponse{Solution: viewOf(created)}, http.StatusOK)
-		return
-	}
-
-	updated, updateErr := consult.Update(r.Context(), repo, existing.ID, solution)
-	if updateErr != nil {
-		writeSolutionsError(w, updateErr)
-		return
-	}
-	WriteJSON(w, solutionResponse{Solution: viewOf(updated)}, http.StatusOK)
-}
-
-// DeleteSolution DELETE /solutions/{name}：解析出 id 后删除这一条；认领与反馈是独立记录，不动。
-func (s *Server) deleteSolution(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	repo := s.solutionRepository(r)
-
-	existing, appErr := consult.Resolve(
-		r.Context(),
-		repo,
-		consult.Target{Kind: consult.TargetName, Value: name},
-	)
+	created, appErr := consult.Create(r.Context(), s.solutionRepository(r), solution)
 	if appErr != nil {
 		writeSolutionsError(w, appErr)
 		return
 	}
-	if err := consult.Delete(r.Context(), repo, existing.ID); err != nil {
-		writeSolutionsError(w, err)
+	WriteJSON(w, created, http.StatusCreated)
+}
+
+// updateSolution PUT /solutions/{id}：整条替换，id 以路径为准。
+func (s *Server) updateSolution(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var solution consult.Solution
+	if err := json.NewDecoder(r.Body).Decode(&solution); err != nil {
+		WriteError(w, CodeBadRequest, "invalid body", http.StatusBadRequest)
 		return
 	}
-	WriteJSON(w, map[string]string{"deleted": name}, http.StatusOK)
+	// 路径是 id 的唯一来源：body 里的 id 与路径不一致就拒绝。
+	if solution.ID != "" && solution.ID != id {
+		WriteError(w, CodeBadRequest, "路径里的 id 与请求体里的 id 不一致", http.StatusBadRequest)
+		return
+	}
+	if err := model.ValidateName(solution.Name); err != nil {
+		WriteError(w, CodeValidation, err.Error(), http.StatusBadRequest)
+		return
+	}
+	updated, appErr := consult.Update(r.Context(), s.solutionRepository(r), id, solution)
+	if appErr != nil {
+		writeSolutionsError(w, appErr)
+		return
+	}
+	WriteJSON(w, updated, http.StatusOK)
+}
+
+// deleteSolution DELETE /solutions/{id}：删除这一条；认领与反馈是独立记录，不动。
+func (s *Server) deleteSolution(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if appErr := consult.Delete(r.Context(), s.solutionRepository(r), id); appErr != nil {
+		writeSolutionsError(w, appErr)
+		return
+	}
+	WriteJSON(w, map[string]string{"deleted": id}, http.StatusOK)
 }

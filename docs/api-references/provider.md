@@ -17,8 +17,8 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 | code | HTTP | 场景 |
 |:-----|:-----|:-----|
 | `not_found` | 404 | 方案、认领记录或反馈不存在 |
-| `validation_error` | 400 | 契约缺字段、`name` 与路径不一致、`criterion` 为空、反馈缺 `solution` 或 `effect` |
-| `bad_request` | 400 | 请求体不是合法 JSON |
+| `validation_error` | 400 | 契约缺字段、`name` 与认领目录冲突、`criterion` 为空、反馈缺 `solution` 或 `effect` |
+| `bad_request` | 400 | 请求体不是合法 JSON、路径 id 与请求体 id 不一致 |
 | `unauthorized` | 401 | 没带 token，或 token 已失效 |
 | `conflict` | 409 | 方案名对上了多条（数据面重名）或方案 id 冲突 |
 | `identity_unavailable` | 502 | 身份云不可用，接口不自行放行 |
@@ -27,15 +27,16 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 
 ## 端点
 
-> 下列 `/solutions` 四支是保留旧契约（name 寻址、四字段、信封响应）的兼容壳：读写转给 qtcloud-consult 数据面，写操作把 Bearer 透传给数据面验证。认领、反馈与看板由本服务承载。
+> 下列 `/solutions` 五支与 qtcloud-consult 数据面同形（id 寻址、六字段、裸 JSON）：读写转给数据面，写操作把 Bearer 透传给数据面验证。认领、反馈与看板由本服务承载。
 
 | 方法 | 路径 | 鉴权 | 说明 |
 |:-----|:-----|:-----|:-----|
 | GET | `/healthz` | 匿名 | 存活探针 |
-| GET | `/solutions` | 匿名 | 契约列表（方案站首页） |
-| GET | `/solutions/{name}` | 匿名 | 单个契约（方案站详情） |
-| PUT | `/solutions/{name}` | Bearer | 整体覆盖一个契约 |
-| DELETE | `/solutions/{name}` | Bearer | 删除一个契约 |
+| GET | `/solutions` | 匿名 | 契约列表（裸数组，可带 `parent`） |
+| POST | `/solutions` | Bearer | 新建一个契约（id 可省） |
+| GET | `/solutions/{id}` | 匿名 | 单个契约（按 id） |
+| PUT | `/solutions/{id}` | Bearer | 整条替换一个契约 |
+| DELETE | `/solutions/{id}` | Bearer | 删除一个契约 |
 | POST | `/claims` | Bearer | 认领一个方案，幂等 |
 | GET | `/claims` | Bearer | 当前登录人的认领列表 |
 | PUT | `/claims/{solution}/acceptance` | Bearer | 给一条验收标准落结论 |
@@ -45,68 +46,81 @@ qtconsult 的接口分三组：方案契约的读写、认领与验收判定、�
 
 ## 方案契约
 
-### GET /solutions
+与 qtcloud-consult 数据面同形的五动词契约：id 寻址、六字段、裸 JSON 响应。读匿名，写要身份云 Bearer（透传给数据面回查）；本服务不存方案对象，读写转给数据面。
 
-按 `name` 排序返回全部契约（数据面清单读不到回 502 `upstream_unavailable`，不做半截渲染）。
-
-```bash
-curl https://api.quanttide.com/qtconsult/solutions
-```
-
-```json
-{
-  "solutions": [
-    {
-      "name": "vibe-coding",
-      "title": "AI 编程",
-      "description": "一个人把代码改动从自己电脑发到线上，不用人在旁边教。",
-      "content": "## 需求\n\n新同事进项目，要能自己读代码、改代码，把改动发上线。…"
-    }
-  ]
-}
-```
+### 字段
 
 | 字段 | 类型 | 说明 |
 |:-----|:-----|:-----|
-| `name` | string | 标识，也是存储键与认领关联键；`claims` 留给认领目录，不能用作方案名 |
+| `id` | string | UUID；新建可省，由数据面生成 |
+| `name` | string | 标识，也是方案站地址与认领关联键；`claims` 留给认领目录，不能用作方案名 |
+| `parent` | string | 父方案；顶层不填 |
 | `title` | string | 方案标题，方案站与官网第一眼读到的一行 |
 | `description` | string | 一句话说明：这套方案让人能做什么 |
 | `content` | string | markdown 正文，固定四段：需求、意图、方案、验收 |
 
 正文里的验收标准写成任务列表条目（`- [ ] 原文`），判定按原文落 key——标准文字一改，旧判定不再计入。正文不写产品名，产品只落在认领记录的三样产品上。
 
-### GET /solutions/{name}
+### GET /solutions
+
+裸数组返回全部契约，按 `name` 排序，可带 `?parent=` 过滤（数据面清单读不到回 502 `upstream_unavailable`，不做半截渲染）。
 
 ```bash
-curl https://api.quanttide.com/qtconsult/solutions/vibe-coding
+curl https://api.quanttide.com/qtconsult/solutions
 ```
 
 ```json
-{"solution": {"name": "vibe-coding", "title": "AI 编程", "description": "…", "content": "…"}}
+[
+  {
+    "id": "a5424d1f-84ac-41bb-bb9f-ca2ad69729cb",
+    "name": "vibe-coding",
+    "title": "AI 编程",
+    "description": "一个人把代码改动从自己电脑发到线上，不用人在旁边教。",
+    "content": "## 需求\n\n新同事进项目，要能自己读代码、改代码，把改动发上线。…"
+  }
+]
 ```
 
-未知 `name` 返回 404 `not_found`。
+### POST /solutions
 
-### PUT /solutions/{name}
-
-有则替换、无则新建，不合并字段。请求体省略 `name` 时按路径补；给了但与路径不一致返回 400。`name`、`title`、`content` 三者必填，校验在本服务完成后转给数据面（新建缺省 id 由数据面生成）。
+新建，请求体是方案 JSON（`id` 可省，由数据面生成）。`name`、`title`、`content` 必填，校验在本服务过完后转给数据面；校验不过 400 `validation_error`，同 id 冲突 409 `conflict`。
 
 ```bash
-curl -X PUT https://api.quanttide.com/qtconsult/solutions/vibe-coding \
+curl -X POST https://api.quanttide.com/qtconsult/solutions \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d @vibe-coding.json
 ```
 
-成功返回写入后的契约（200，四字段兼容形状）。改正文按新接口口径走数据面或 `qtconsult solution`；本服务的旧接口只做兼容。
+成功返回 201 与写入后的完整方案（裸对象，带 `id`）。
 
-### DELETE /solutions/{name}
+### GET /solutions/{id}
 
 ```bash
-curl -X DELETE https://api.quanttide.com/qtconsult/solutions/ai-coding \
+curl https://api.quanttide.com/qtconsult/solutions/a5424d1f-84ac-41bb-bb9f-ca2ad69729cb
+```
+
+返回 200 单条裸对象；未知 `id` 返回 404 `not_found`。
+
+### PUT /solutions/{id}
+
+整条替换，不合并字段。路径是 id 的唯一来源：请求体里的 `id` 与路径不一致返回 400 `bad_request`；`name`、`title`、`content` 必有，校验在本服务完成后转给数据面。
+
+```bash
+curl -X PUT https://api.quanttide.com/qtconsult/solutions/a5424d1f-84ac-41bb-bb9f-ca2ad69729cb \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d @vibe-coding.json
+```
+
+成功返回 200 与替换后的完整方案；未知 `id` 返回 404 `not_found`。
+
+### DELETE /solutions/{id}
+
+```bash
+curl -X DELETE https://api.quanttide.com/qtconsult/solutions/a5424d1f-84ac-41bb-bb9f-ca2ad69729cb \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-成功返回 `{"deleted": "ai-coding"}`（200）。未知 `name` 返回 404 `not_found`，没带或已失效的 token 返回 401。只删契约对象——认领与实施反馈是独立记录，不随之删。
+成功返回 `{"deleted": "<id>"}`（200）。未知 `id` 返回 404 `not_found`，没带或已失效的 token 返回 401。只删契约对象——认领与实施反馈是独立记录，不随之删。
 
 方案数据在 qtcloud-consult 数据面，删除后不回补；本服务不再本地存方案对象。
 

@@ -136,7 +136,7 @@ dataplane_build() {
 	if [ ! -f "$src/go.mod" ]; then
 		echo "找不到 qtcloud-consult provider 源码：$src" >&2
 		echo "用 QTCLOUD_CONSULT_SRC=/path/to/qtcloud-consult/src/provider 指定。" >&2
-		echo "为什么必须真数据面：旧 /solutions 兼容壳经它读写方案。" >&2
+		echo "为什么必须真数据面：provider 的 /solutions 经它读写方案。" >&2
 		exit 1
 	fi
 	(cd "$src" && go build -o "$E2E_WORK/bin/qtcloud-consult-provider" ./cmd/server)

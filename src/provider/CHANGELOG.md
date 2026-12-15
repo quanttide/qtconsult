@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.5.0-alpha.3] - 2026-12-15
+
+### 变更（破坏性）
+
+- `/solutions` 从旧兼容壳（name 寻址、四字段、信封响应、四动词）换成与 qtcloud-consult 数据面同形的五动词 id 寻址裸 JSON 契约：`GET /solutions?parent=` 裸数组、`POST /solutions`（201，id 可省）、`GET /solutions/{id}`、`PUT /solutions/{id}`、`DELETE /solutions/{id}`；写操作仍过登录守卫并把 Bearer 透传给数据面，领域校验复用标准库 Go 包，保留「name 不能与认领目录重名」规矩。qtconsult-cli 改调自己的 provider 后走这套契约。
+- 版本升到 `0.5.0-alpha.3`。
+
 ## [0.5.0-alpha.2] - 2026-12-14
 
 ### 变更

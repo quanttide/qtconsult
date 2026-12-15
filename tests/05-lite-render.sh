@@ -14,7 +14,7 @@ source "$HERE/lib/assert.sh"
 source "$HERE/lib/stack.sh"
 
 LITE="http://127.0.0.1:$E2E_LITE_PORT"
-SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["solutions"][0]["name"])' "$E2E_WORK/solutions.json" 2>/dev/null || true)"
+SLUG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[0]["name"])' "$E2E_WORK/solutions.json" 2>/dev/null || true)"
 if [ -z "$SLUG" ]; then
   echo "缺前置产物（方案清单）——先跑 02；单跑用 run-e2e.sh --only 02,05" >&2
   exit 2
@@ -35,7 +35,7 @@ DIST="$QTCONSULT_ROOT/src/lite/dist"
 # Lite 读 qtcloud-consult 数据面的裸数组；本地用同源静态文件模拟数据面响应
 python3 - "$E2E_WORK/solutions.json" "$DIST/solutions" << 'PY'
 import json, pathlib, sys
-rows = json.load(open(sys.argv[1]))["solutions"]
+rows = json.load(open(sys.argv[1]))
 pathlib.Path(sys.argv[2]).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
 PY
 lite_serve
@@ -43,7 +43,7 @@ lite_serve
 python3 - "$E2E_WORK/solutions.json" "$E2E_WORK/criteria.json" "$SLUG" "$DIST" << 'PY'
 import json, pathlib, sys
 
-sol = {s["name"]: s for s in json.load(open(sys.argv[1]))["solutions"]}
+sol = {s["name"]: s for s in json.load(open(sys.argv[1]))}
 slug = sys.argv[3]
 dist = pathlib.Path(sys.argv[4])
 s = sol[slug]

@@ -1,6 +1,6 @@
 // Package store 承载业务数据的持久化：看板、方案认领与实施反馈，都按业务域分组落键。
 //
-// 方案契约不在本桶，读写由 qtconsult 的 /solutions 兼容壳转给 qtcloud-consult 数据面。
+// 方案契约不在本桶，读写由 qtconsult 的 /solutions 五动词契约转给 qtcloud-consult 数据面。
 // 桶布局与 qtclass provider 同一惯例（桶名 <应用>-provider，桶内按业务域分组）：
 //
 //	<prefix>/board/<workspace>/<project>.json         交付看板

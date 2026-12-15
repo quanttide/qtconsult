@@ -1,6 +1,6 @@
 # qtconsult-provider
 
-qtconsult 的数据面：看板（工作区 / 项目 / 任务卡）、认领与实施反馈的读写，Go 标准库单二进制，容器部署到阿里云 FC。方案契约由 qtcloud-consult 数据面承载，本服务保留 `/solutions` 兼容壳转给它。
+qtconsult 的数据面：看板（工作区 / 项目 / 任务卡）、认领与实施反馈的读写，Go 标准库单二进制，容器部署到阿里云 FC。方案契约由 qtcloud-consult 数据面承载，本服务以五动词 id 寻址的裸 JSON 契约（与数据面同形）对外转给它。
 
 ## 接口
 
@@ -15,15 +15,16 @@ qtconsult 的数据面：看板（工作区 / 项目 / 任务卡）、认领与�
 | POST | `/workspaces/{wid}/projects/{pid}/cards` | 新建任务卡，阶段由 `type` 决定 | 是 |
 | PUT | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 局部更新任务卡，只覆盖提交的字段 | 是 |
 | DELETE | `/workspaces/{wid}/projects/{pid}/cards/{cid}` | 删除任务卡 | 是 |
-| GET | `/solutions` | 方案契约列表（兼容壳，转 qtcloud-consult 数据面，四字段信封） | 否 |
-| GET | `/solutions/{name}` | 单个方案契约（兼容壳，按 name 定位） | 否 |
-| PUT | `/solutions/{name}` | 写入方案契约（有则替换、无则新建；Bearer 透传数据面） | 是 |
-| DELETE | `/solutions/{name}` | 删除方案契约（Bearer 透传数据面） | 是 |
+| GET | `/solutions` | 方案契约列表（裸数组，可带 `parent`，转 qtcloud-consult 数据面） | 否 |
+| POST | `/solutions` | 新建方案契约（id 可省由数据面生成，Bearer 透传数据面） | 是 |
+| GET | `/solutions/{id}` | 单个方案契约（按 id 定位） | 否 |
+| PUT | `/solutions/{id}` | 整条替换方案契约（id 以路径为准，Bearer 透传数据面） | 是 |
+| DELETE | `/solutions/{id}` | 删除方案契约（Bearer 透传数据面） | 是 |
 | GET | `/claims` | 当前登录人认领的方案（含验收判定） | 身份云 |
 | POST | `/claims` | 认领一个方案，带本企业接入的三个产品（幂等） | 身份云 |
 | PUT | `/claims/{solution}/acceptance` | 给一条验收标准落结论（谁、什么时候由服务端盖章） | 身份云 |
 
-方案契约的事实源是 qtcloud-consult 数据面（六个字段，UUID 定键）；本服务的 `/solutions` 保留旧契约为兼容壳：`Resolve` / `Create` / `Update` / `Delete` 都走标准库 `quanttide-consult-toolkit` 的 Go 包，请求经 `internal/solutionrepo` 转给数据面，写操作把调用方 Bearer 原样透传，由数据面回查身份云。本服务不再存方案对象，也不再持有方案桶写权限。判定是追加式的——`marks` 记当前结论，`history` 留每次判定的原文，「谁在什么时候判的」改判也不冲掉。
+方案契约的事实源是 qtcloud-consult 数据面（六个字段，UUID 定键）；本服务的 `/solutions` 对外提供同形的五动词 id 寻址裸 JSON 契约：`Resolve` / `Create` / `Update` / `Delete` 都走标准库 `quanttide-consult-toolkit` 的 Go 包，请求经 `internal/solutionrepo` 转给数据面，写操作把调用方 Bearer 原样透传，由数据面回查身份云。本服务不再存方案对象，也不再持有方案桶写权限。判定是追加式的——`marks` 记当前结论，`history` 留每次判定的原文，「谁在什么时候判的」改判也不冲掉。
 
 认领接口的凭据不是写令牌，而是身份云的 Bearer：provider 拿它回查 `qtcloud-auth/userinfo`，认领人与判定人由服务端回填，客户端不传用户 id。认领记录落在 `<prefix>/solution/claims/<owner>/<solution>.json`，同一人同一方案只留一条——重复认领返回既有记录，产品组合不被后来的请求覆盖。
 
@@ -40,7 +41,7 @@ oss://<数据桶>/
 └── feedback/   <id>.json                                        实施反馈
 ```
 
-方案契约不在本桶，读写经 `/solutions` 兼容壳转给 qtcloud-consult 数据面；旧桶里的 `solution/<name>.json` 不再读取。
+方案契约不在本桶，读写经 `/solutions` 转给 qtcloud-consult 数据面；旧桶里的 `solution/<name>.json` 不再读取。
 
 - 数据不进二进制、不进镜像：改数据 = 传 OSS，不发版
 - 生产一律走 `QTCONSULT_STORAGE=s3`（桶名由 `QTCONSULT_S3_BUCKET` 给）；`local` 只用于开发与测试，容器盘随实例回收即失，启动时会打警告
@@ -66,7 +67,7 @@ internal/config           默认值 + 环境变量覆盖
 internal/store            Store 接口 + Config{Driver,Path} + file / oss 两种驱动
 internal/model            Project / Task / Workspace；方案名额外规矩
 internal/solutionrepo     方案数据面的 HTTP 仓储（实现标准库 SolutionRepository Port）
-internal/api              路由与处理函数（/solutions 兼容壳）、启动预热、旧数据迁移
+internal/api              路由与处理函数（/solutions 五动词契约）、启动预热、旧数据迁移
 internal/middleware       CORS
 internal/version          构建版本号
 ```

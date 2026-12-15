@@ -204,21 +204,27 @@ func TestClaimsReportIdentityOutage(t *testing.T) {
 }
 
 func TestSolutionsContractRoundTrip(t *testing.T) {
-	h := newClaimsServer(t, http.StatusOK, okUser)
+	h, _ := newClaimsServerWithDataPlane(t, http.StatusOK, okUser)
 
 	body := `{"name":"vibe-working","title":"AI 办公平台选择","description":"员工自己让 AI 读写文档。","content":"## 验收标准\n\n- [ ] 读得到自己的文档。\n"}`
 
 	// 写契约要登录用户：没有共享写令牌了
-	rec := do(t, h, http.MethodPut, "/solutions/vibe-working", body, "")
+	rec := do(t, h, http.MethodPost, "/solutions", body, "")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("无凭据写契约应 401，实际 %d: %s", rec.Code, rec.Body.String())
 	}
-	rec = do(t, h, http.MethodPut, "/solutions/vibe-working", body, "Bearer good-token")
-	if rec.Code != http.StatusOK {
+	rec = do(t, h, http.MethodPost, "/solutions", body, "Bearer good-token")
+	if rec.Code != http.StatusCreated {
 		t.Fatalf("登录用户应能写契约，实际 %d: %s", rec.Code, rec.Body.String())
 	}
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil || created.ID == "" {
+		t.Fatalf("新建响应应带 id：%v %s", err, rec.Body.String())
+	}
 
-	rec = do(t, h, http.MethodGet, "/solutions/vibe-working", "", "")
+	rec = do(t, h, http.MethodGet, "/solutions/"+created.ID, "", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
 	}
@@ -234,7 +240,7 @@ func TestSolutionsContractRoundTrip(t *testing.T) {
 		t.Fatalf("列表里应有该方案：%s", rec.Body.String())
 	}
 
-	rec = do(t, h, http.MethodGet, "/solutions/nope", "", "")
+	rec = do(t, h, http.MethodGet, "/solutions/00000000-0000-4000-8000-999999999999", "", "")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("want 404, got %d", rec.Code)
 	}
@@ -244,22 +250,29 @@ func TestDeleteSolutionRequiresAuthAndRemovesContract(t *testing.T) {
 	h := newClaimsServer(t, http.StatusOK, okUser)
 
 	body := `{"name":"temp-solution","title":"临时方案","description":"删掉用。","content":"## 验收\n\n- [ ] 用完即删。"}`
-	if rec := do(t, h, http.MethodPut, "/solutions/temp-solution", body, "Bearer good-token"); rec.Code != http.StatusOK {
+	rec := do(t, h, http.MethodPost, "/solutions", body, "Bearer good-token")
+	if rec.Code != http.StatusCreated {
 		t.Fatalf("先建契约，实际 %d: %s", rec.Code, rec.Body.String())
+	}
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil || created.ID == "" {
+		t.Fatalf("新建响应应带 id：%v %s", err, rec.Body.String())
 	}
 
 	// 删也要登录：没有共享写令牌了
-	rec := do(t, h, http.MethodDelete, "/solutions/temp-solution", "", "")
+	rec = do(t, h, http.MethodDelete, "/solutions/"+created.ID, "", "")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("无凭据删契约应 401，实际 %d: %s", rec.Code, rec.Body.String())
 	}
 
-	rec = do(t, h, http.MethodDelete, "/solutions/temp-solution", "", "Bearer good-token")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"deleted":"temp-solution"`) {
+	rec = do(t, h, http.MethodDelete, "/solutions/"+created.ID, "", "Bearer good-token")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"deleted":"`+created.ID+`"`) {
 		t.Fatalf("登录用户应能删契约，实际 %d: %s", rec.Code, rec.Body.String())
 	}
 
-	rec = do(t, h, http.MethodGet, "/solutions/temp-solution", "", "")
+	rec = do(t, h, http.MethodGet, "/solutions/"+created.ID, "", "")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("删后取应 404，实际 %d: %s", rec.Code, rec.Body.String())
 	}
@@ -270,7 +283,7 @@ func TestDeleteSolutionRequiresAuthAndRemovesContract(t *testing.T) {
 	}
 
 	// 幂等探测：再删一次 404
-	rec = do(t, h, http.MethodDelete, "/solutions/temp-solution", "", "Bearer good-token")
+	rec = do(t, h, http.MethodDelete, "/solutions/"+created.ID, "", "Bearer good-token")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("重复删除应 404，实际 %d: %s", rec.Code, rec.Body.String())
 	}
