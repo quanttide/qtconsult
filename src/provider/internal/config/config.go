@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+
 	"github.com/quanttide/qtconsult-provider/internal/store"
 )
 
@@ -60,7 +62,7 @@ func Load() *Config {
 }
 
 // AuthBase 身份云基址（qtcloud-auth）；认领与验收判定一律回查它，不本地判定身份。
-func (c *Config) AuthBase() string { return strings.TrimRight(c.APIBaseURL, "/") + "/qtcloud-auth" }
+func (c *Config) AuthBase() string { return identity.AuthBaseURL(c.APIBaseURL) }
 
 // SolutionsBase 方案数据面基址：显式配置优先，空则按 API 网关基址派生。
 func (c *Config) SolutionsBase() string {

@@ -12,7 +12,6 @@ package api
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 	"time"
 
@@ -168,14 +167,7 @@ func (h *ClaimsHandler) authenticate(w http.ResponseWriter, r *http.Request) (id
 func authenticateIdentity(auth *identity.Client, w http.ResponseWriter, r *http.Request) (identity.User, bool) {
 	user, err := auth.UserInfo(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
-		switch {
-		case errors.Is(err, identity.ErrUnauthorized),
-			errors.Is(err, identity.ErrTokenRevoked),
-			errors.Is(err, identity.ErrTokenExpired):
-			WriteError(w, "unauthorized", "登录已失效，请重新登录", http.StatusUnauthorized)
-		default:
-			WriteError(w, "identity_unavailable", "身份服务不可用，稍后再试", http.StatusBadGateway)
-		}
+		identity.WriteHTTPError(w, err)
 		return identity.User{}, false
 	}
 	return user, true

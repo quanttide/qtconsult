@@ -78,6 +78,32 @@ func TestClaimRequiresIdentity(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("want 401, got %d: %s", rec.Code, rec.Body.String())
 	}
+	if got := rec.Header().Get("WWW-Authenticate"); got != "Bearer" {
+		t.Fatalf("WWW-Authenticate = %q, want %q", got, "Bearer")
+	}
+}
+
+func TestClaimMapsRevokedToken(t *testing.T) {
+	h := newClaimsServer(t, http.StatusUnauthorized, `{"error":"token_revoked"}`)
+
+	rec := do(t, h, http.MethodPost, "/claims", `{"solution":"vibe-working"}`, "Bearer qtpat_1")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("want 401, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var payload struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Error.Code != "token_revoked" {
+		t.Fatalf("code = %q, want token_revoked", payload.Error.Code)
+	}
+	if got := rec.Header().Get("WWW-Authenticate"); !strings.Contains(got, `error="invalid_token"`) {
+		t.Fatalf("WWW-Authenticate = %q", got)
+	}
 }
 
 func TestClaimIsIdempotentAndKeepsFirstProducts(t *testing.T) {

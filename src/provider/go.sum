@@ -5,8 +5,8 @@ github.com/kr/pretty v0.2.1/go.mod h1:ipq/a2n7PKx3OHsz4KJII5eveXtPO4qwEXGdVfWzfn
 github.com/kr/pty v1.1.1/go.mod h1:pFQYn66WHrOpPYNljwOMqo10TkYh1fy3cYio2l3bCsQ=
 github.com/kr/text v0.1.0 h1:45sCR5RtlFHMR4UwH9sdQ5TC8v0qDQCHnXt+kaKSTVE=
 github.com/kr/text v0.1.0/go.mod h1:4Jbv+DJW3UT/LiOwJeYQe1efqtUx/iVham/4vfdArNI=
-github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.0 h1:QO0byaXWzCSk37ZUE2iZtdd07yZ6KMssHQZBQHlpVAI=
-github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.0/go.mod h1:ioPOUy4f4xQoQGHpeb77ptIEwkDTa4l9lRsXYeaudPU=
+github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1 h1:j3SLuNBGxt3uMA/fNtYW6jeET+wm1APNRaYM2IdZ4Ug=
+github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1/go.mod h1:ioPOUy4f4xQoQGHpeb77ptIEwkDTa4l9lRsXYeaudPU=
 github.com/quanttide/quanttide-consult-toolkit/packages/go v0.1.1 h1:zwCo9opgixf9cVMaPacjkKOy/Jk1i202yr1W04jVVY8=
 github.com/quanttide/quanttide-consult-toolkit/packages/go v0.1.1/go.mod h1:5fd+qcRX+5Ikkflx7lDlVqUdhB+eohoreFBvJ+tQR5g=
 golang.org/x/time v0.16.0 h1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE=
