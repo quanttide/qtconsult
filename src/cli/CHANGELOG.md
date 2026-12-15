@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-alpha.4] - 2026-12-15
+
+### 变更（破坏性）
+
+- 彻底解除对 `qtcloud-consult-cli` 的依赖：HTTP 仓储改用标准库 `quanttide-consult` 0.1.2 的 `http` feature（`quanttide_consult::http::HttpSolutionRepository`），`Cargo.lock` 不再含 `qtcloud-consult-cli`
+- 默认 provider 改为自己的 provider `https://api.quanttide.com/qtconsult`（原为借用 qtcloud-consult 的默认地址 `https://api.quanttide.com/qtcloud-consult`）
+- 环境变量改名：`QTCLOUD_CONSULT_PROVIDER_URL` / `QTCLOUD_CONSULT_AUTH_URL` → `QTCONSULT_PROVIDER_URL` / `QTCONSULT_AUTH_URL`；共享凭据路径 `QTCLOUD_CREDENTIALS` 不变
+
 ## [0.1.0-alpha.3] - 2026-12-15
 
 ### Changed

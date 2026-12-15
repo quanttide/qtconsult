@@ -181,8 +181,8 @@ fn run_cli_at(base: &str, args: &[&str], envs: &[(&str, &str)]) -> Output {
     cmd.arg("--provider").arg(base);
     cmd.args(args);
     for key in [
-        "QTCLOUD_CONSULT_PROVIDER_URL",
-        "QTCLOUD_CONSULT_AUTH_URL",
+        "QTCONSULT_PROVIDER_URL",
+        "QTCONSULT_AUTH_URL",
         "QTCONSULT_TOKEN",
         "QTCONSULT_USERNAME",
         "QTCONSULT_PASSWORD",

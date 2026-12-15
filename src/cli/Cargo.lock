@@ -376,24 +376,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "qtcloud-consult-cli"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7558a0e44d008732eb62f1d731f7465a77752f0c78309654a6be2246d7c7c2b0"
-dependencies = [
- "clap",
- "quanttide-consult",
- "serde",
- "serde_json",
- "ureq",
-]
-
-[[package]]
 name = "qtconsult-cli"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 dependencies = [
  "clap",
- "qtcloud-consult-cli",
  "quanttide-agent",
  "quanttide-consult",
  "serde_json",
@@ -413,13 +399,14 @@ dependencies = [
 
 [[package]]
 name = "quanttide-consult"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efaeb7ee2c3bc798f13e6e59164f6cdf6fb822acb5a4e0b68eec67850be72c62"
+checksum = "931c63672810b7988ad29d144ae6532f8631dea322f11df3e94621c860f89ca5"
 dependencies = [
  "clap",
  "serde",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

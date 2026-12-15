@@ -1,7 +1,7 @@
 //! qtconsult 命令行库：命令树与方案子命令入口。
 //!
 //! 方案命令形状、执行、排版与错误语义都来自标准库 `quanttide-consult` 的 `cli`
-//! feature；HTTP 仓储来自 `qtcloud-consult` 的库。应用只留全局参数、凭据与四个
+//! feature；HTTP 仓储也来自标准库的 `http` feature。应用只留全局参数、凭据与四个
 //! 转换命令（requirement / research / decision / execution）。
 
 mod credentials;
@@ -11,9 +11,12 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use clap::{Parser, Subcommand};
-use qtcloud_consult::{DEFAULT_PROVIDER_URL, HttpSolutionRepository};
+use quanttide_consult::http::HttpSolutionRepository;
 
 pub use quanttide_consult::cli::SolutionCommand;
+
+/// 自己的 provider：qtconsult 后端默认走这里，不借其他产品的数据面。
+const DEFAULT_PROVIDER_URL: &str = "https://api.quanttide.com/qtconsult";
 
 const DEFAULT_AUTH_URL: &str = "https://api.quanttide.com/qtcloud-auth";
 
@@ -22,11 +25,11 @@ const DEFAULT_AUTH_URL: &str = "https://api.quanttide.com/qtcloud-auth";
 #[command(name = "qtconsult")]
 pub struct Cli {
     /// 数据面地址（provider）
-    #[arg(long, global = true, env = "QTCLOUD_CONSULT_PROVIDER_URL")]
+    #[arg(long, global = true, env = "QTCONSULT_PROVIDER_URL")]
     pub provider: Option<String>,
 
     /// 令牌所属的身份云地址，须与登录时用的地址一致
-    #[arg(long, global = true, env = "QTCLOUD_CONSULT_AUTH_URL")]
+    #[arg(long, global = true, env = "QTCONSULT_AUTH_URL")]
     pub auth: Option<String>,
 
     #[command(subcommand)]
@@ -67,7 +70,7 @@ pub enum Commands {
     },
 }
 
-/// 数据面地址：`--provider` / `QTCLOUD_CONSULT_PROVIDER_URL` 优先，默认与 qtcloud-consult 同一个生产网关。
+/// 数据面地址：`--provider` / `QTCONSULT_PROVIDER_URL` 优先，默认自己的 provider。
 pub fn provider_url(explicit: Option<&str>) -> String {
     explicit
         .map(str::trim)
@@ -77,7 +80,7 @@ pub fn provider_url(explicit: Option<&str>) -> String {
         .to_string()
 }
 
-/// 身份云地址：`--auth` / `QTCLOUD_CONSULT_AUTH_URL` 优先。
+/// 身份云地址：`--auth` / `QTCONSULT_AUTH_URL` 优先。
 pub fn auth_url(explicit: Option<&str>) -> String {
     explicit
         .map(str::trim)
@@ -194,7 +197,7 @@ mod tests {
     fn provider_and_auth_default_to_production_endpoints() {
         assert_eq!(
             provider_url(None),
-            "https://api.quanttide.com/qtcloud-consult"
+            "https://api.quanttide.com/qtconsult"
         );
         assert_eq!(auth_url(None), "https://api.quanttide.com/qtcloud-auth");
         assert_eq!(
